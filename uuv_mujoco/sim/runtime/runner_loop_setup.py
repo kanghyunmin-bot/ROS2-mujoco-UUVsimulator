@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from sim.runtime.ros_bridge_launch_config import sensor_tick_hz
 from sim.runtime.runtime_loop_entry import run_simulation_runtime_loop
 
 
@@ -35,7 +36,7 @@ def run_configured_simulation_loop(
         get_last_buoy_force=lambda: physics.underwater_wrench_runtime.last_buoy_force,
         get_last_buoy_point=lambda: physics.underwater_wrench_runtime.last_buoy_point,
         get_ros_bridge=control_setup.ros_bridge_runtime.get,
-        ros2_sensor_hz=float(args.ros2_sensor_hz),
+        ros2_sensor_hz=sensor_tick_hz(args),
         viewer_fps=float(args.viewer_fps),
         timestep=float(initial_setup.model.opt.timestep),
         thruster_force_max=float(physics.thruster_force_max),

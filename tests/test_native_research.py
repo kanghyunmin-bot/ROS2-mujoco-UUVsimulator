@@ -117,3 +117,15 @@ def test_no_bottom_and_no_raw_fallback():
         assert dvl and all(not p["valid"] and p["velocity_frd_m_s"] is None for p in dvl)
     finally:
         b.shutdown()
+
+
+def test_native_cadence_is_independent_of_ros_display_rate():
+    import run_uuv_mujoco
+    from sim.runtime.ros_bridge_launch_config import ros_bridge_kwargs_from_args
+    args = run_uuv_mujoco.build_parser().parse_args(["--zenoh", "--ros2-sensor-hz", "60"])
+    def rate():
+        return ros_bridge_kwargs_from_args(args=args, model=None, command_callback=lambda *a: None,
+                                           cmd_limit=1.)["sensor_hz"]
+    assert rate() == 100
+    args.zenoh = False
+    assert rate() == 60

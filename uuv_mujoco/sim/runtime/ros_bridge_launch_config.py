@@ -5,6 +5,11 @@ from __future__ import annotations
 from typing import Any, Callable
 
 
+def sensor_tick_hz(args) -> float:
+    """Align both scheduling gates with the native 50 Hz IMU and 10 Hz pressure/DVL clocks."""
+    return 100.0 if getattr(args, "zenoh", False) else float(args.ros2_sensor_hz)
+
+
 def ping360_overrides_from_args(args) -> dict[str, Any]:
     return {
         "requested_range_m": args.ping360_range_m,
@@ -28,7 +33,7 @@ def ros_bridge_kwargs_from_args(
         "publish_images": args.ros2_images,
         "image_width": args.ros2_image_width,
         "image_height": args.ros2_image_height,
-        "sensor_hz": args.ros2_sensor_hz,
+        "sensor_hz": sensor_tick_hz(args),
         "image_hz": args.ros2_image_hz,
         "enable_sitl": args.sitl,
         "sitl_ip": args.sitl_ip,
@@ -61,4 +66,4 @@ def ros_bridge_kwargs_from_args(
     }
 
 
-__all__ = ["ping360_overrides_from_args", "ros_bridge_kwargs_from_args"]
+__all__ = ["sensor_tick_hz", "ping360_overrides_from_args", "ros_bridge_kwargs_from_args"]

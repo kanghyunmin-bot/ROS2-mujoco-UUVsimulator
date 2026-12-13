@@ -84,6 +84,7 @@ Viser, Newton과 OpenFOAM은 검토 대상이다.
 | 센서 전송 | 로컬 Zenoh TCP 7448번 포트에서 `uuv/bluerov2/{imu,bar30,dvl,ping360}`을 발행한다. ROS 2 브리지와 동시 선택하지 않는다. |
 | 제어 | MAVSDK와 ArduSub 사이 MAVLink, ArduSub와 시뮬레이터 사이 JSON UDP를 유지한다. 비행제어기 내부의 동역학 입력과 공개 센서 패킷은 구분한다. |
 
+네이티브 경로는 100 Hz로 센서 전달을 확인해 50 Hz IMU와 10 Hz 압력계·DVL의 수집 시각을 맞춘다. SITL 입력은 별도 400 Hz다.
 센서 수신은 별도 터미널에서 `.venv/bin/python tools/check_zenoh.py --seconds 20`으로 점검한다.
 IMU는 각속도와 가속도, Bar30은 절대압력, A50은 속도·고도와 유효 플래그, Ping360은 각도와 반사 강도 배열을 보낸다.
 센서 생성 과정에서만 물리 상태를 사용한다. 공개 패킷에 기체 위치, 정답 속도, 자세 정답을 넣지 않는다.
@@ -107,7 +108,7 @@ CI에서 선체 가림, 네 빔의 바닥 교차, 바닥 부재, 유효하지 �
 | Newton CPU | 2.1512, 2.1980, 2.2142 | 2.1980 |
 | MuJoCo | 3.4357, 3.4773, 3.4382 | 3.4382 |
 
-`make headless ARGS="--engine newton --profile bluerov2_cfd --zenoh --ros2-sensor-hz 100 --steps 20000 --unpaced"`
+`make headless ARGS="--engine newton --profile bluerov2_cfd --zenoh --steps 20000 --unpaced"`
 에서 엔진만 바꾼다. 실제 GUI에서는 별도로 SITL과 MAVSDK를 연결해 30 FPS와 RTF 1.00을 관찰했다.
 단일 기체에서 Newton의 더 높은 처리량이나 하드 실시간 마감 보장을 주장할 근거는 없다. GPU/MJWarp는 이 시험에 포함되지 않았다.
 
