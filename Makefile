@@ -13,6 +13,7 @@ export NO_MKDOCS_2_WARNING := 1
 .PHONY: help docs-setup docs docs-serve docs-check docs-api docs-snapshot
 
 help:
+	@echo 'make research-setup | research | web-setup | web'
 	@echo 'make setup | run | sitl-setup | sitl | headless [ARGS="--steps 2000"] | test | ros2-build | ros2'
 	@echo 'make docs-setup | docs | docs-serve | docs-check [BASE=origin/main] | docs-api | docs-snapshot VERSION=vX.Y.Z'
 
@@ -36,6 +37,13 @@ research-setup: sitl-setup
 
 research:
 	SIM_ENV=$(SIM_ENV) $(PYTHON) -m uuv_mujoco.sitl --engine newton --zenoh --profile bluerov2_cfd $(ARGS)
+
+.PHONY: web-setup web
+web-setup: research-setup
+	$(PYTHON) -m pip install -r requirements-viewer.txt
+
+web:
+	$(PYTHON) tools/zenoh_view.py $(ARGS)
 
 .PHONY: sitl-setup sitl
 sitl-setup:

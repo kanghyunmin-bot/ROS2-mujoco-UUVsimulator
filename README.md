@@ -9,6 +9,17 @@ ArduPilot의 위치를 `ARDUPILOT_ROOT`로 지정한 다음 `make setup`, `make 
 기본 계수와 비교한 [실시간 성능 및 실측 잔차](docx/architecture.md#newton과-센서-실험)를 먼저 확인한다.
 실험용 CFD 프로필은 12개 평가 구간에서 상대 수심 RMSE가 더 컸다.
 
+## 다른 컴퓨터에서 보기
+
+Ubuntu에서 `make research`로 수조 창을 연다. 같은 그래픽 세션의 새 터미널에서 최초 한 번 `make web-setup` 후 `make web`을 실행한다. X11의 Composite 확장과 `xwininfo`가 필요하다.
+Mac에서는 최초 SSH 연결로 서버 키를 확인한 뒤 [UUV-SIM-Web.command](tools/UUV-SIM-Web.command)를 실행하고 SSH 대상을 입력한다. 또는 아래 명령의 사용자명과 호스트를 바꿔 실행한다.
+
+```bash
+ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:8765:127.0.0.1:8765 user@ubuntu-host
+```
+
+터미널을 열어 둔 채 [웹 뷰어](http://127.0.0.1:8765/)에서 [수조 창과 Zenoh 센서 4종](docx/validation/zenoh-view.png)을 확인한다. 화면은 읽기 전용이며 Ctrl+C로 터널을 닫는다.
+
 ## 브랜치와 문서
 
 시뮬레이터 개발은 `feature/simulator-only`에서 진행한다. Git의 `main` 브랜치는 기존 배포 기준으로 유지한다. `legacy`에는 대회 코드와 기존 실행 환경이 포함돼 있다.

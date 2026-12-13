@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BlueROV2 · UUV-SIM</title>
+<style>
+:root{color-scheme:dark;--ink:#eaf4f7;--muted:#8ba5b1;--rule:#233945;--cyan:#64e7dc;--bg:#09141d;--panel:#0f1f2a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Noto Sans CJK KR",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1700px;margin:auto;padding:0 3vw 22px}header,section,.row,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:80px;border-bottom:1px solid var(--rule);margin-bottom:22px}section{align-items:stretch;gap:20px}h1{font:700 19px/1.2 sans-serif;letter-spacing:1px;margin:0}h2{font-size:17px;margin:0}
+small,footer,button,span{color:var(--muted);font-size:12px}small{letter-spacing:.04em}strong{font-weight:600}
+svg{color:var(--cyan);flex-shrink:0}em{font:600 12px ui-monospace,monospace;letter-spacing:.02em;color:#ffc579;font-style:normal}
+em.ok{color:var(--cyan)}em:before{content:'●';margin-right:6px}nav{height:54px;padding:0 17px}button{background:#122c38;border:1px solid #2a4856;padding:7px 12px;border-radius:7px;color:#d7e6ec;cursor:pointer}button:hover{background:#1f4052}
+article,aside{border:1px solid var(--rule);background:var(--panel);border-radius:13px;overflow:hidden}
+article{flex:1;min-width:0;display:flex;flex-direction:column}aside{width:335px;display:flex;flex-direction:column}
+#screen{position:relative;display:flex;align-items:center;justify-content:center;flex:1;background:#040a0d;min-height:220px}
+#screen:fullscreen{width:100vw;height:100vh}#screen:fullscreen img{height:100%;max-height:100%}
+img{width:100%;object-fit:contain;max-height:74vh;display:block}#warning{position:absolute;inset:0;background:#061018db;display:grid;place-items:center;color:#fed195}#warning[hidden]{display:none}
+footer{padding:14px 18px;flex-wrap:wrap}footer b{color:#dbebf1}
+.group{padding:15px 18px;border-top:1px solid var(--rule);flex:1;display:flex;flex-direction:column;justify-content:center}
+.row>b{font-size:15px;letter-spacing:.015em}.val{display:flex;justify-content:space-between;gap:8px;margin-top:9px;align-items:baseline}
+.val b{font:500 19px/1.3 ui-monospace,"SFMono-Regular",monospace}.val.big b{font-size:25px}i{font-style:normal;color:#81a1af;font-size:11px}#sonar{width:128px;height:128px;flex-shrink:0}
+.acoustic .row+.row{margin-top:12px}#sonarText{flex:1}#sonarText b{font:500 22px ui-monospace,monospace}#sonarText small{display:block;margin:4px 0}#signal{padding:4px 0}
+.under{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;padding-top:15px;flex-wrap:wrap}
+@media(max-width:1000px){aside{width:290px}main{padding:0 16px 18px}.group{padding:13px}section{gap:14px}}
+@media(max-width:820px){section{display:block}aside{margin-top:14px;width:100%}.wide{display:none}header{height:65px;margin-bottom:14px}.group{padding:16px}nav{height:50px}.row{gap:8px}h1{font-size:16px}}
+</style>
+<main>
+<header><div class="row"><svg width="43" height="32" viewBox="0 0 43 32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M2 5h7l6 7h13l6-7h7M2 14h7l6 7h13l6-7h7M15 28h13"/></svg><h1>UUV-SIM</h1><span class="wide">　/　 BlueROV2 Standard</span></div><div class="row"><span class="wide">ArduSub SITL　·　Newton CPU　·　MAVSDK　</span><em id="health">연결 확인 중</em></div></header>
+<section>
+<article><nav><div class="row"><h2>BlueROV2</h2><span class="wide">연구 수조 &nbsp; / &nbsp; Ubuntu</span></div><div class="row"><span id="fps"></span><button id="expand">전체 화면 ↗</button></div></nav>
+<div id="screen"><img id="view" alt="우분투 MuJoCo 창"><div id="warning">영상 연결 중</div></div>
+<footer><span>시뮬레이션 시간 &nbsp; <b id="clock">—</b></span><span>수신 중 &nbsp; <b id="active">0 / 4</b></span><span>누락 패킷 &nbsp; <b id="lost">—</b></span></footer></article>
+<aside><nav><h2>센서 수신</h2><small>Native Zenoh</small></nav>
+<div class="group"><div class="row"><b>IMU</b><em id="imu">—</em></div><div class="val"><span>각속도 <i>rad/s</i></span><i>기체 좌표계</i></div><div class="val" id="gyro"></div><div class="val"><span>가속도 <i>m/s²</i></span></div><div class="val" id="acc"></div></div>
+<div class="group"><div class="row"><b>Bar30</b><em id="bar30">—</em></div><div class="val big"><span>절대압력</span><div><b id="press">—</b> <i>kPa</i></div></div></div>
+<div class="group"><div class="row"><b>DVL A50</b><em id="dvl">—</em></div><div class="val"><span>속도 <i>m/s</i></span><i>FRD</i></div><div class="val" id="vel"></div><div class="val"><span id="lock">바닥 감지</span><div><b id="alt">—</b> <i>m</i></div></div></div>
+<div class="group acoustic"><div class="row"><b>Ping360</b><em id="ping360">—</em></div><div class="row"><canvas id="sonar" width="288" height="288"></canvas><div id="sonarText"><small>스캔 각도</small><b id="angle">—</b><small>반사 강도</small><span>최근 9초 누적</span></div></div></div>
+</aside></section>
+<div class="under"><div>읽기 전용　·　영상은 우분투 창과 동일하며 조작은 우분투에서 가능합니다.</div><div>최근 2초 수신율　/　1초 이상 미수신 시 표시 중지</div></div>
+</main>
+<script>
+
+const $=id=>document.getElementById(id), set=(id,t)=>{$(id).textContent=t}, fmt=(x,n=3)=>Number.isFinite(x)?x.toFixed(n):'—'
+function vec(id,v,labels){
+  const root=$(id)
+  if(!root.children.length)for(const s of labels){
+    const box=document.createElement('div'), tag=document.createElement('i')
+    tag.textContent=s+' ';box.append(tag,document.createElement('b'));root.append(box)
+  }
+  Array.from(root.children).forEach((box,i)=>box.lastChild.textContent=fmt(v?.[i]))
+}
+const ctx=$('sonar').getContext('2d'), lut=new Int32Array(288*288)
+for(let i=0;i<lut.length;i++){
+  let x=i%288-144,y=(i/288|0)-144,r=Math.hypot(x,y)
+  lut[i]=r>=143?-1:((Math.round(Math.atan2(x,-y)*200/Math.PI)+400)%400)*144+Math.floor(r)
+}
+function radar(encoded,a){
+  const signal=atob(encoded||''), im=ctx.createImageData(288,288)
+  for(let i=0;i<lut.length;i++){
+    if(lut[i]<0) continue
+    let v=Math.min(1,(signal.charCodeAt(lut[i])||0)/130)
+    im.data.set([5+115*v,22+230*v,32+200*v,255],4*i)
+  }
+  ctx.putImageData(im,0,0);ctx.strokeStyle='#44636e';ctx.lineWidth=1.5
+  for(const r of [47,94,142]){ctx.beginPath();ctx.arc(144,144,r,0,Math.PI*2);ctx.stroke()}
+  if(Number.isFinite(a)){
+    ctx.beginPath();ctx.moveTo(144,144);ctx.lineTo(144+142*Math.sin(a*Math.PI/200),144-142*Math.cos(a*Math.PI/200));ctx.strokeStyle='#5ce4d9';ctx.lineWidth=2;ctx.stroke()
+  }
+}
+let connected=false, healthy=false
+function status(){
+  $('health').className=healthy&&connected?'ok':''
+  set('health',healthy&&connected?'실시간 연결됨':connected?'센서 확인 필요':'영상 연결 대기')
+}
+function show(response){
+  const rows=response.streams||{}, live={}, keys=['imu','bar30','dvl','ping360']
+  let lost=0
+  for(let name of keys){
+    const r=rows[name]
+    if(r?.live)live[name]=r
+    set(name,r?.live?fmt(r.hz,1)+' Hz':'미수신'); $(name).className=r?.live?'ok':''
+    lost+=r?.gaps||0
+  }
+  const count=Object.keys(live).length
+  healthy=count===4&&!!live.dvl?.valid&&!response.malformed
+  status()
+  vec('gyro',live.imu?.gyro_rad_s,'XYZ');vec('acc',live.imu?.accel_m_s2,'XYZ')
+  set('press',fmt(live.bar30?.pressure_pa/1000,2))
+  vec('vel',live.dvl?.valid?live.dvl.velocity_frd_m_s:null,'FRD')
+  set('lock',live.dvl?.valid?'바닥 고도':'바닥 미감지');set('alt',fmt(live.dvl?.altitude_m,2))
+  const a=live.ping360?.angle_grad
+  set('angle',a==null?'—':fmt(a*.9,1)+'°')
+  radar(a==null?'':response.sonar,a)
+  set('clock',count?fmt(Math.max(...Object.values(live).map(v=>v.capture_s)),2)+' s':'—')
+  set('active',count+' / 4');set('lost',count?String(lost):'—')
+}
+async function request(path){
+  const ctrl=new AbortController(),id=setTimeout(()=>ctrl.abort(),1800)
+  try{
+    const r=await fetch(path,{cache:'no-store',signal:ctrl.signal})
+    if(!r.ok)throw Error()
+    return path.includes('jpg')?await r.blob():await r.json()
+  }finally{clearTimeout(id)}
+}
+async function poll(){
+  if(!document.hidden)try{show(await request('/api/sensors'))}catch{show({})}
+  setTimeout(poll,190)
+}
+let frames=0,epoch=performance.now(),old
+async function frame(){
+  const start=performance.now()
+  if(!document.hidden)try{
+    const link=URL.createObjectURL(await request('/frame.jpg'))
+    const img=new Image();img.src=link;await img.decode()
+    $('view').src=link;if(old)URL.revokeObjectURL(old);old=link
+    connected=true;$('warning').hidden=true;frames++
+    if(start-epoch>=1500){set('fps',fmt(frames*1000/(start-epoch),1)+' FPS');epoch=start;frames=0}
+  }catch{
+    connected=false;set('warning','우분투 창 연결 대기');$('warning').hidden=false;set('fps','—')
+  }
+  status();setTimeout(frame,connected?Math.max(5,80-performance.now()+start):650)
+}
+$('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('screen').requestFullscreen()
+poll();frame()
+</script>
+</html>
