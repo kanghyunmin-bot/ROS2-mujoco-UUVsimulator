@@ -18,6 +18,7 @@ from sim.runtime.env import env_flag as _env_flag
 from sim.runtime.env import env_float as _env_float
 from sim.runtime.parsing import to_float_array as _to_float_array
 from sim.runtime.parsing import to_float_matrix as _to_float_matrix
+from sim.runtime.ros_transport import ros_transport
 from sim.runtime.runner_initial_setup import load_runner_initial_setup
 from sim.runtime.runner_loop_setup import run_configured_simulation_loop
 from sim.runtime.runner_physics_setup import create_runner_physics_setup
@@ -57,6 +58,11 @@ def main() -> None:
     if profile_setup.listed_profiles:
         return
 
+    with ros_transport(args.ros2):
+        _run(args, profile_setup)
+
+
+def _run(args, profile_setup):
     initial_setup = load_runner_initial_setup(
         args=args,
         mujoco_module=mujoco,

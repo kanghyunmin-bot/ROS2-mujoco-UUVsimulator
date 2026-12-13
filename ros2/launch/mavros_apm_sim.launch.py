@@ -30,6 +30,7 @@ def generate_launch_description() -> LaunchDescription:
     mavros_node = Node(
         package="mavros",
         executable="mavros_node",
+        additional_env={"RMW_IMPLEMENTATION": os.getenv("RMW_IMPLEMENTATION", "rmw_zenoh_cpp")},
         namespace=namespace,
         output=log_output,
         parameters=[
