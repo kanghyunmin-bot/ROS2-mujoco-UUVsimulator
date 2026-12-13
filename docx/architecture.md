@@ -65,6 +65,43 @@ To check the physics loop alone, use `make headless ARGS="--steps 20000 --unpace
 
 In the default research configuration, sensors and the simulation clock operate independently of ROS 2. See [communication and validation](communication.md) for vehicle state, battery estimates and the ROS 2 adapter.
 
+## Newton and MuJoCo 4.1 migration plan
+
+**Status on 2026-12-14.** The isolated force probe works on CPU and CUDA. The running station and default requirements remain on the previous stack. The current `--engine newton` option still selects `SolverSemiImplicit`. It does not select the new probe.
+
+### Reproduce the compatibility check
+
+Start at the repository root with Python 3.12 and uv. Each command uses the script's isolated dependencies and loads the original BlueROV2 Standard pool. No SITL, physical vehicle, ROS domain or Zenoh peer is needed.
+
+~~~bash
+uv run --no-project tools/check_newton_hydro.py --device cpu
+uv run --no-project tools/check_newton_hydro.py --device cuda:0
+~~~
+
+The target is [MuJoCo 4.1.0](https://github.com/google-deepmind/mujoco/releases/tag/4.1.0), Newton 1.9.0, MuJoCo Warp 4.1.0, Warp 1.20.1 and NumPy 1.26.4. Use fresh environments for the [MuJoCo 4 package split](https://mujoco.readthedocs.io/en/latest/changelog.html). Keep the original `.venv` usable for rollback.
+
+The probe runs Newton's [SolverMuJoCo](https://newton-physics.github.io/newton/1.9.0/solvers/mujoco.html) with direct site control. A Warp kernel computes fully submerged buoyancy, restoring torque and six-axis diagonal damping from the existing experimental profile. Native fluid density and viscosity are zero on both paths. A separate native MuJoCo simulation evaluates the same equations using NumPy. Compare velocities at the [same world-frame center of mass](https://newton-physics.github.io/newton/1.9.0/concepts/conventions.html). The reference never drives the candidate.
+
+| Check on Ubuntu, baseline source `49b20b9` | Newton with MuJoCo CPU | Newton with MJWarp on RTX 5080 |
+| --- | ---: | ---: |
+| Maximum linear velocity component difference after one step (m/s) | 3.34e-10 | 9.16e-10 |
+| Maximum angular velocity component difference after one step (rad/s) | 1.41e-10 | 2.08e-10 |
+| Position difference after one second (m) | 3.36e-5 | 3.32e-5 |
+
+The 13 single steps cover rest, currents of ±0.5 m/s on each translation axis and a unit command on each of six actuators. The separate 2,000-step run combines current and thrust at 0.5 ms per step. These checks compare numerical implementations. They do not validate the CFD coefficients, T200 transients, contacts, sensors, timing or a coupled tether.
+
+The separate 4.1.0 environment also passed 293 existing tests with ROS 2 Jazzy loaded. Each existing engine path ran 2,000 headless steps. The existing Newton CPU adapter passed the 10 s disarmed SITL check with seven native Zenoh streams. Those runs still use the original sensor path. The converted solver has yet to pass the same integration test.
+
+### Integration sequence and acceptance criteria
+
+1. **Isolate the upgrade.** Maintain separate 3.12.0 and 4.1.0 environments. Test the existing paths with only the dependencies changed. Keep simulator and control ports private and separate. Require clean dependency checks, both headless launches, the Jazzy test suite, rendering and the disarmed SITL transport check. Retain the current deployment until all later integration checks pass.
+2. **Preserve scene and sensor contracts.** The trial import preserved 6 actuator slots, 13 sites and 15 collision geometries. Site names changed, actuator names were empty and 5 MJCF sensor definitions became 0. Verify names, frames, inertia tensors in the same axes, lever arms, collision masks and motor order against the source before using converted IDs. Restore equivalent measurements for `imu_quat`, `imu_gyro`, `imu_acc`, `dvl_vel_body` and `depth_pos`. Test the existing sensor models for bias, noise, latency, timestamps, DVL lock loss and sonar occlusion. Fail on missing inputs. Never fill a public sensor stream with a ground-truth pose or velocity.
+3. **Integrate the force path.** Use one Newton state and one clock. Per step, clear external loads, sample the current, add the hydrodynamic wrench once, apply the existing T200 response once and let `SolverMuJoCo` handle contacts and advance the hull once. Port immersion and frame handling before adding coupling. Keep data on the selected device. Test decay in still water, restoring torque, current reversal, wall contact, reset and timestep convergence. Preserve the legacy route for explicit fallback.
+4. **Identify coefficients offline in parallel.** Freeze the vehicle geometry, payload, reference frame, mass and inertia. Repeat OpenFOAM drag studies in both directions using at least three systematically refined grids. Check domain and wall treatment, force convergence and held-out speeds. Use forced translation and rotation at multiple frequencies to separate damping and added mass. Check time-step convergence and off-axis moments. The current surge grid difference is 19.27%. Keep the profile experimental until the uncertainty and intended operating envelope are documented. Record mesh and input hashes, units, fit cases, excluded cases and uncertainty with the frozen coefficients. Runtime consumes those coefficients without invoking CFD.
+5. **Couple inertia and other bodies.** Test added mass with a consistent effective inertia and corresponding Coriolis term. Require positive-definite total inertia, dissipative damping and stable free decay. Check contact response before enabling added mass. The force-only probe assumes zero added mass. For an independently simulated tether, use Newton's [experimental coupling interface](https://newton-physics.github.io/newton/1.9.0/concepts/coupling.html) with separate ownership of hull and cable. Check equal and opposite attachment loads, energy balance and sensitivity to substeps. A force kernel alone does not constitute a second state solver.
+6. **Qualify the integrated system.** Reuse the same input traces, vehicle, seeds and step size across backends. Run all ten motion directions and eight stick releases, verify Zenoh streams and check optional ROS 2 and Viser independently. Separate headless throughput from paced SITL latency. After warm-up, run three 10-minute trials per configuration. Record p50, p95, p99, missed deadlines, sensor gaps, command age and host/device transfers. Proposed targets are RTF 0.99–1.01 for paced operation and p99 compute time below 0.5 ms at 2 kHz. Report misses even if averages pass. Compare batch throughput separately.
+7. **Promote or roll back.** Compare fixed profiles on identical replays at 1, 3, 5 and 10 s. Keep the previously analyzed DFKI recordings as regression data. Reserve independent runs for external claims. Report pressure, relative depth and body-rate errors, contact counts and failures. The existing CFD profile increased pooled relative depth RMSE from 0.559 to 0.723 m. If any required check fails, stop only the candidate and keep the previous environment, profile and launch commands. Promote with an explicit dependency and configuration change after review.
+
 ## Newton and sensor experiments
 
 Run `make setup` and `make research-setup`, then point `ARDUPILOT_ROOT` at the ArduPilot source tree. `make research` selects BlueROV2 Standard and the experimental `bluerov2_cfd` coefficients. `make research ARGS="--check"` verifies the SITL link, attitude and servo reception and command acceptance, then exits.
