@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import numpy as np
+
 from .ros2_sitl_sensor_altitude import dvl_altitude_from_sensor_or_model
 from .ros2_sitl_sensor_dvl_state import dvl_velocity_from_snapshot
 from .ros2_sitl_sensor_imu_state import imu_body_vectors_from_snapshot
@@ -14,7 +16,16 @@ def build_imu_dvl_state(self, data: Any, base: BaseKinematicState) -> ImuDvlStat
     gyro = self._sensor_slice(self.model, self.sensor_ids, "imu_gyro", data)
     acc_sensor = self._sensor_slice(self.model, self.sensor_ids, "imu_acc", data)
     dvl_vel_sensor = self._sensor_slice(self.model, self.sensor_ids, "dvl_vel_body", data)
-    dvl_altitude_m = dvl_altitude_from_sensor_or_model(self, data)
+    if getattr(self, "native_sensors", None) is not None:
+        depth = self._sensor_slice(self.model, self.sensor_ids, "depth_pos", data)
+        if any(v is None or v.shape != (3,) or not np.isfinite(v).all()
+               for v in (gyro, acc_sensor, dvl_vel_sensor, depth)):
+            raise ValueError("Missing or corrupt native sensor input")
+        # A50 altitude comes exclusively from beam geometry. Do not borrow
+        # the FCU rangefinder or an ideal altitude when lock is unavailable.
+        dvl_altitude_m = None
+    else:
+        dvl_altitude_m = dvl_altitude_from_sensor_or_model(self, data)
     gyro_bmj, acc_bmj = imu_body_vectors_from_snapshot(self, data, base, gyro, acc_sensor)
     dvl_vel_body_bmj = dvl_velocity_from_snapshot(self, data, base, dvl_vel_sensor, gyro_bmj)
 

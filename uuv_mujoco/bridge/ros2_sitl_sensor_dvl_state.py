@@ -39,6 +39,10 @@ def _dvl_site_velocity_body_bmj(
 ) -> np.ndarray:
     """Return DVL-site velocity in base-body axes, including ``omega x r``."""
 
+    if getattr(owner, "native_sensors", None) is not None:
+        if (getattr(owner, "_base_id", -1) < 0 or getattr(owner, "_dvl_site_id", -1) < 0
+                or np.shape(dvl_vel_sensor) != (3,) or not np.isfinite(dvl_vel_sensor).all()):
+            raise ValueError("No valid DVL site velocity input")
     if dvl_vel_sensor is None:
         return _base_velocity_body_bmj(owner, data, base)
     velocity_dvl = np.asarray(dvl_vel_sensor, dtype=np.float64)
@@ -57,6 +61,8 @@ def _dvl_site_velocity_body_bmj(
         ).reshape(3, 3)
         return rotation_world_body.T @ rotation_world_dvl @ velocity_dvl
     except Exception:
+        if getattr(owner, "native_sensors", None) is not None:
+            raise
         return _base_velocity_body_bmj(owner, data, base)
 
 

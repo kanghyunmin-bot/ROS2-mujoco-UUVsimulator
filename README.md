@@ -2,6 +2,13 @@
 
 MuJoCo에서 6개 T200 추진기를 갖춘 BlueROV2 Standard를 실행한다. 기본 장면은 장애물이 없는 10 × 5 × 5 m 수조다. ROS 2와 ArduSub SITL은 필요할 때 연결한다.
 
+## Newton · Zenoh 실험
+
+ArduPilot의 위치를 `ARDUPILOT_ROOT`로 지정한 다음 `make setup`, `make research-setup`, `make research` 순으로 실행한다.
+별도 터미널에서 `.venv/bin/python tools/check_zenoh.py --seconds 20`으로 센서 수신을 확인한다.
+기본 계수와 비교한 [실시간 성능 및 실측 잔차](docx/architecture.md#newton과-센서-실험)를 먼저 확인한다.
+실험용 CFD 프로필은 12개 평가 구간에서 상대 수심 RMSE가 더 컸다.
+
 ## 브랜치와 문서
 
 시뮬레이터 개발은 `feature/simulator-only`에서 진행한다. Git의 `main` 브랜치는 기존 배포 기준으로 유지한다. `legacy`에는 대회 코드와 기존 실행 환경이 포함돼 있다.

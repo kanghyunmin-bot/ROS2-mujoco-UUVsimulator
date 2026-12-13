@@ -20,7 +20,10 @@ def create_ros_bridge_or_exit(
         from bridge.ros2_bridge import Ros2Bridge
 
         enable_ros2 = bool(args.ros2)
-        if not (args.sitl or enable_ros2):
+        native = bool(getattr(args, "zenoh", False))
+        if native and enable_ros2:
+            raise ValueError("Select native --zenoh or the optional --ros2 bridge")
+        if not (args.sitl or enable_ros2 or native):
             return None
 
         ros_bridge = Ros2Bridge(
@@ -31,9 +34,19 @@ def create_ros_bridge_or_exit(
                 cmd_limit=cmd_limit,
             )
         )
-        print_ros_bridge_launch_summary(args, enable_ros2=enable_ros2)
+        if native:
+            from bridge.zenoh_sensors import SensorPublisher
+            try:
+                ros_bridge.native_sensors = SensorPublisher(ros_bridge, args.zenoh_port)
+            except Exception:
+                ros_bridge.shutdown()
+                raise
+        if args.sitl or enable_ros2:
+            print_ros_bridge_launch_summary(args, enable_ros2=enable_ros2)
         return ros_bridge
     except Exception as exc:
+        if getattr(args, "zenoh", False):
+            raise
         return handle_ros_bridge_launch_error(args, exc)
 
 

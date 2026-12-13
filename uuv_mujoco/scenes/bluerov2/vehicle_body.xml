@@ -10,6 +10,9 @@
   <site name="thr_yaw_lr" pos="-.1475 .1000 0" />
   <site name="thr_ver_rf" pos=".0025 -.1105 .0675" />
   <site name="thr_ver_lf" pos=".0025 .1105 .0675" />
+  <!-- Assumed acoustic centers, centered in XY. Ping scans about +Z, A50 FRD beams point down. -->
+  <site name="ping360_site" pos="0 0 .210" />
+  <site name="dvl_site" pos="0 0 -.150" quat="0 1 0 0" />
   <site name="imu_site" pos=".058 -.021 .0905" />
   <site name="bar30_site" pos="-.15 .04 .0925" />
   <site name="cam_left_site" pos=".17 0 .0725" />

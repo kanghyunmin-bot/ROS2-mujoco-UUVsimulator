@@ -24,7 +24,8 @@ def configure_baro_pressure_contract(bridge: object) -> None:
     )
     bridge._bar30_water_density = bridge._env_to_clamped_float(
         "ROS2_UUV_BAR30_WATER_DENSITY",
-        float(bridge.model.opt.density),
+        # Zero disables MuJoCo's built-in drag, not the surrounding water.
+        float(bridge.model.opt.density) if bridge.model.opt.density > 0 else 1000.0,
         900.0,
         1200.0,
     )

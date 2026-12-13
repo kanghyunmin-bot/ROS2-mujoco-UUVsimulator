@@ -132,6 +132,11 @@
   "bridge.imu_sensor_model.ImuSensorSample.orientation_wxyz": "orientation_wxyz: tuple[float, float, float, float]",
   "bridge.imu_sensor_model.ImuSensorSample.sample_index": "sample_index: int",
   "bridge.imu_sensor_model.ImuSensorSample.sample_time_s": "sample_time_s: float",
+  "bridge.zenoh_sensors.SensorPublisher": "class()",
+  "bridge.zenoh_sensors.SensorPublisher.__init__": "(self, owner, port)",
+  "bridge.zenoh_sensors.SensorPublisher.close": "(self)",
+  "bridge.zenoh_sensors.SensorPublisher.publish": "(self, owner, state, data, general_due)",
+  "bridge.zenoh_sensors.measurements": "(owner, state)",
   "cpp:uuv_sim::pose_z_to_positive_down_depth": [
     "double (const double pose_z_m, const double scale, const double offset_m)"
   ],
@@ -141,6 +146,9 @@
   "mavsdk_client.ArduSub.manual": "(self, x, y, z, r)",
   "mavsdk_client.ArduSub.read": "(self, message, timeout=5.0, max_age=3.0)",
   "mavsdk_client.connect_ardusub": "@contextmanager (port=14540, timeout=10.0)",
+  "physics.newton_step.NewtonStep": "class()",
+  "physics.newton_step.NewtonStep.__init__": "(self, mj, model)",
+  "physics.newton_step.NewtonStep.mj_step": "(self, model, data)",
   "physics.thruster_performance.ThrusterPerformance": "@dataclass(frozen=True) class()",
   "physics.thruster_performance.ThrusterPerformance.active": "active: bool",
   "physics.thruster_performance.ThrusterPerformance.force_from_norm": "(self, norm_cmd: float) -> float",

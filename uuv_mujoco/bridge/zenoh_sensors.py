@@ -1,0 +1,72 @@
+"""Native Zenoh measurements. No state or ground-truth topic is exported."""
+import json
+import math
+import numpy as np
+
+
+def measurements(owner, state):
+    """Yield only delivered IMU, pressure and four-beam DVL measurements."""
+    for stream, packets in (
+        ("imu", state.imu_sensor_deliveries),
+        ("bar30", state.bar30_sensor_deliveries),
+        ("dvl", owner._dvl_sensor_new_deliveries),
+    ):
+        for packet in packets:
+            sample = packet.sample
+            payload = dict(capture_s=float(packet.capture_time_s), arrival_s=float(packet.arrival_time_s))
+            if stream == "imu":
+                payload.update(gyro_rad_s=list(map(float, sample.angular_velocity_rad_s)),
+                               accel_m_s2=list(map(float, sample.linear_acceleration_mps2)))
+            elif stream == "bar30":
+                payload["pressure_pa"] = float(sample.measured_pressure_pa)
+            else:
+                velocity = sample.measured_velocity_frd_mps
+                valid = bool(sample.velocity_valid and velocity is not None
+                             and len(velocity) == 3 and np.isfinite(velocity).all())
+                alt = sample.altitude_estimate_m
+                payload.update(valid=valid, velocity_frd_m_s=list(map(float, velocity)) if valid else None,
+                               altitude_m=float(alt) if valid and alt is not None and math.isfinite(alt) else None)
+            yield stream, payload
+
+
+class SensorPublisher:
+    """Local TCP peer. No router, DDS, ROS installation or multicast required."""
+
+    def __init__(self, owner, port):
+        import zenoh
+
+        if not 0 < port < 65536:
+            raise ValueError("Invalid Zenoh port")
+        if not all((owner._imu_sensor_model_enabled, owner._bar30_sensor_model_enabled,
+                    owner._dvl_sensor_model_enabled, owner._dvl_site_id >= 0,
+                    {"imu_gyro", "imu_acc", "depth_pos", "dvl_vel_body"} <= set(owner.sensor_ids))):
+            raise ValueError("Native sensors require modeled IMU, Bar30 and site-mounted A50")
+        if owner._ping360 is not None and not owner._ping360.active:
+            raise ValueError("Enabled Ping360 has no sensor site")
+        config = zenoh.Config()
+        config.insert_json5("listen/endpoints", json.dumps([f"tcp/127.0.0.1:{port}"]))
+        config.insert_json5("scouting/multicast/enabled", "false")
+        self.session = zenoh.open(config)
+        self.count = dict.fromkeys(("imu", "bar30", "dvl", "ping360"), 0)
+        self.pub = {k: self.session.declare_publisher("uuv/bluerov2/" + k) for k in self.count}
+        print(f"[zenoh] tcp/127.0.0.1:{port} uuv/bluerov2/*", flush=True)
+
+    def _send(self, stream, payload):
+        payload["seq"] = self.count[stream]
+        self.pub[stream].put(json.dumps(payload, allow_nan=False, separators=(",", ":")).encode())
+        self.count[stream] += 1
+
+    def publish(self, owner, state, data, general_due):
+        """Publish at packet arrival and advance sonar at the configured scan cadence."""
+        for stream, payload in measurements(owner, state):
+            self._send(stream, payload)
+        if general_due and owner._ping360 is not None:
+            sample = owner._ping360.update(data, state.sim_t)
+            if sample is not None and sample.updated:
+                self._send("ping360", dict(capture_s=float(sample.sim_time_s),
+                           angle_grad=int(sample.angle_grad), profile=sample.profile.tolist()))
+
+    def close(self):
+        """Flush this peer's lifecycle and report the sent packet counts."""
+        self.session.close()
+        print("[zenoh] sent", self.count, flush=True)

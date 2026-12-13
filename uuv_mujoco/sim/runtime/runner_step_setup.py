@@ -68,8 +68,12 @@ def create_runner_step_setup(
             data=initial_setup.data,
         )
 
+    integrator = mujoco_module
+    if getattr(args, "engine", "mujoco") == "newton":
+        from physics.newton_step import NewtonStep
+        integrator = NewtonStep(mujoco_module, initial_setup.model)
     step_runtime = SimulationStepRuntime(
-        mujoco=mujoco_module,
+        mujoco=integrator,
         model=initial_setup.model,
         data=initial_setup.data,
         sitl_enabled=bool(args.sitl),

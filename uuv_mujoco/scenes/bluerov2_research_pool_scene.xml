@@ -35,7 +35,7 @@
     <geom name="water_vis" type="box" pos="0 0 -2.5" size="5 2.5 2.5" rgba="0.04 0.36 0.56 0.08" contype="0" conaffinity="0" group="5" />
     <geom name="water_ripples" type="hfield" hfield="water_ripple_field" pos="0 0 -.02" material="water_ripple_material" density="0" contype="0" conaffinity="0" group="5" />
     <geom name="water_surface" type="box" pos="0 0 0.004" size="5 2.5 .004" rgba="0.38 0.78 0.92 0" contype="0" conaffinity="0" group="5" />
-    <body name="base_link" pos="-4.1920 -0.5230 -2.0000" quat="1 0 0 0">
+    <body name="base_link" pos="-3.25 0 -2.0000" quat="1 0 0 0">
       <include file="bluerov2/vehicle_body.xml" />
       <include file="bluerov2/hull_visuals.xml" />
     </body>
@@ -50,6 +50,7 @@
   </actuator>
   <sensor>
     <framequat name="imu_quat" objtype="site" objname="imu_site" />
+    <velocimeter name="dvl_vel_body" site="dvl_site" />
     <gyro name="imu_gyro" site="imu_site" />
     <accelerometer name="imu_acc" site="imu_site" />
     <framepos name="depth_pos" objtype="site" objname="bar30_site" />

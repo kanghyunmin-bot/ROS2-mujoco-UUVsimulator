@@ -126,5 +126,19 @@
       "yaw_lr": 0.5866656570180308
     },
     "yaw_damping_asymmetry": 0.5999999999999996
+  },
+  "bluerov2_cfd": {
+    "extends": "bluerov2_standard",
+    "profile_note": "Experimental OpenFOAM bare hull, 14 mm grid, positive translation only. No bag fit.",
+    "linear_damping_linear": [
+      0.02418955999999862,
+      0.0037497600000049665,
+      0.019429639999990204
+    ],
+    "quadratic_damping_linear": [
+      39.59068912000001,
+      69.37316992000001,
+      74.69691088000003
+    ]
   }
 }

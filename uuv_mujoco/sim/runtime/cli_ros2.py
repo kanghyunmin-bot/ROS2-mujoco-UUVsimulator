@@ -13,6 +13,9 @@ from sim.contracts.ground_truth import (
 
 
 def add_ros2_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--engine", choices=("newton", "mujoco"), default="mujoco")
+    parser.add_argument("--zenoh", action="store_true", help="Native modeled sensor stream on loopback")
+    parser.add_argument("--zenoh-port", type=int, default=7448)
     parser.add_argument(
         "--ros2",
         action="store_true",

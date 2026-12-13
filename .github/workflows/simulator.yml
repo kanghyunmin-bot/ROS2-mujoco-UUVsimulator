@@ -18,7 +18,11 @@ jobs:
           cache-dependency-path: requirements.txt
       - name: Install the simulator
         run: make setup
+      - name: Install Newton and native sensor dependencies
+        run: make research-setup
       - name: Test physics, sensors, bridges and replay
         run: make test
+      - name: Run Newton with native Zenoh
+        run: make headless ARGS="--engine newton --zenoh --profile bluerov2_cfd --steps 2000 --unpaced"
       - name: Run the standalone pool
         run: make headless ARGS="--steps 2000"

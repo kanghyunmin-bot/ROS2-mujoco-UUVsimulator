@@ -12,6 +12,9 @@ def publish_ros_snapshot(self, data, sim_t: float, snapshot, *, general_due: boo
     # ROS publisher side effect. Advance them even when direct ROS is disabled
     # or an unrelated ROS topic has failed.
     state = prepare_ros_publish_state(self, data, snapshot)
+    native = getattr(self, "native_sensors", None)
+    if native is not None:
+        native.publish(self, state, data, general_due)
     if not self._enable_ros:
         return
     # A device-mode A50 driver uses /clock for its host-receipt headers. Keep

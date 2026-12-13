@@ -32,6 +32,7 @@
   </actuator>
   <sensor>
     <framequat name="imu_quat" objtype="site" objname="imu_site" />
+    <velocimeter name="dvl_vel_body" site="dvl_site" />
     <gyro name="imu_gyro" site="imu_site" />
     <accelerometer name="imu_acc" site="imu_site" />
     <framepos name="depth_pos" objtype="site" objname="bar30_site" />

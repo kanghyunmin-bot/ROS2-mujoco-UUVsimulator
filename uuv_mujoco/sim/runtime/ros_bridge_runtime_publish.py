@@ -20,6 +20,8 @@ def publish_ros_bridge_once(
         runtime.bridge.publish(data)
         real_start_status.publish()
     except Exception as exc:
+        if getattr(runtime.bridge, "native_sensors", None) is not None:
+            raise
         disable_ros_bridge_after_failure(runtime, label="publish", exc=exc)
 
 

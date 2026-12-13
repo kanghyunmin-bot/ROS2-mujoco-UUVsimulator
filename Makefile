@@ -30,6 +30,13 @@ headless:
 test:
 	$(PYTHON) -m pytest -q tests
 
+.PHONY: research-setup research
+research-setup: sitl-setup
+	$(PYTHON) -m pip install -r requirements-research.txt
+
+research:
+	SIM_ENV=$(SIM_ENV) $(PYTHON) -m uuv_mujoco.sitl --engine newton --zenoh --profile bluerov2_cfd $(ARGS)
+
 .PHONY: sitl-setup sitl
 sitl-setup:
 	$(PYTHON) -m pip install -r requirements-mavsdk.txt

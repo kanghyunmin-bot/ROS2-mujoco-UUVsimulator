@@ -42,6 +42,8 @@ def publish(self, data) -> None:
         # loop down and leave ArduSub without sensors/heartbeat.  Keep the
         # bridge (and its SITL poll thread) alive while disabling only ROS
         # topic publication for the remainder of this run.
+        if getattr(self, "native_sensors", None) is not None:
+            raise
         self._ros_ok = False
         print(
             "[ros2] topic publish failed; ROS publishers disabled while "
