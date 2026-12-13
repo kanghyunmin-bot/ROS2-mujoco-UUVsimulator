@@ -25,6 +25,8 @@ def shutdown(self) -> None:
     stop_ros_spin_thread(self)
     stop_sitl_poll_thread(self)
     shutdown_sitl_transport(self)
+    if getattr(self, '_plant_link', None) is not None:
+        self._plant_link.close()
     if not self._enable_ros:
         return
     remove_executor_node(self)

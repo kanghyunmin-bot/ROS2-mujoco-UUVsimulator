@@ -107,13 +107,24 @@ def simulation(ardupilot_root, *, sdk_port=14540, sim_port=9002, ros2=False,
         cleanup.callback(_stop, fcu)
         runner = (["bash", "ros2/run.bash"] if ros2 else
                   [sys.executable, "uuv_mujoco/run_uuv_mujoco.py"])
+        # Keep JSON PWM distinct from the FCU heartbeat used to accept it.
+        parent, child = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+        cleanup.callback(parent.close)
+        cleanup.callback(child.close)
+        parent.setblocking(False)
+        render = "--render-frames" in sim_args
+        sim_args = [a for a in sim_args if a != "--render-frames"]
         sim = subprocess.Popen([
             *runner, "--sitl", "--sitl-ip", "127.0.0.1", "--sitl-port", str(sim_port),
             "--sitl-send-port", str(sim_port + 1), "--sitl-mavlink-endpoint", "none",
             "--ros2-sensor-hz", "100", "--thruster-loop-hz", "100", *sim_args,
-        ], cwd=ROOT, start_new_session=True)
+        ], cwd=ROOT, start_new_session=True, pass_fds=(child.fileno(),),
+           env=dict(os.environ, UUV_LOCAL_PLANT_FD=str(child.fileno()),
+                    UUV_LOCAL_RENDER=str(int(render))))
+        child.close()
         cleanup.callback(_stop, sim, group=True)
         sub = cleanup.enter_context(connect_ardusub(sdk_port))
+        sub._plant_socket = parent
         if fcu.poll() is not None or sim.poll() is not None:
             raise RuntimeError(f"Startup failed, check {work}/ardusub.log and simulator output")
         if options.zenoh:

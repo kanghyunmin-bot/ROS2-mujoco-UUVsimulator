@@ -41,6 +41,14 @@ def build_runtime_physics_setup_result(
     if bridge is not None:
         from bridge.battery import BatteryEstimate
         bridge._battery_estimate = BatteryEstimate(thruster_actuator_runtime)
+        import os
+        if getattr(bridge, "enable_sitl", False) and "UUV_LOCAL_PLANT_FD" in os.environ:
+            import socket
+            from bridge.plant_link import PlantLink
+            bridge._plant_link = PlantLink(
+                socket.socket(fileno=int(os.environ.pop("UUV_LOCAL_PLANT_FD"))),
+                render=os.environ.pop("UUV_LOCAL_RENDER", "0") == "1",
+            )
 
     callbacks = build_step_physics_callbacks(
         args=args,

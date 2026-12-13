@@ -1,0 +1,280 @@
+{
+  "engine": "mujoco",
+  "profile": "bluerov2_cfd",
+  "vehicle": "bluerov2_standard",
+  "armed": false,
+  "passed": 10,
+  "peak_pitch_deg": 4.903,
+  "motions": [
+    {
+      "motion": "Forward",
+      "passed": true,
+      "delta": 0.5992,
+      "unit": "m",
+      "duration_s": 1.56,
+      "sensor_median": 0.5157,
+      "sensor": "DVL m/s",
+      "samples": 17,
+      "contacts": 0,
+      "peak_n": [
+        3.692,
+        3.692,
+        4.519,
+        4.519,
+        0.0,
+        0.0
+      ],
+      "pwm_delta_us": [
+        92,
+        92,
+        92,
+        92,
+        0,
+        0
+      ]
+    },
+    {
+      "motion": "Reverse",
+      "passed": true,
+      "delta": -0.5369,
+      "unit": "m",
+      "duration_s": 1.56,
+      "sensor_median": -0.5051,
+      "sensor": "DVL m/s",
+      "samples": 16,
+      "contacts": 0,
+      "peak_n": [
+        4.519,
+        4.519,
+        3.692,
+        3.692,
+        0.0,
+        0.0
+      ],
+      "pwm_delta_us": [
+        92,
+        92,
+        92,
+        92,
+        0,
+        0
+      ]
+    },
+    {
+      "motion": "Right",
+      "passed": true,
+      "delta": 0.4881,
+      "unit": "m",
+      "duration_s": 1.56,
+      "sensor_median": 0.3951,
+      "sensor": "DVL m/s",
+      "samples": 17,
+      "contacts": 0,
+      "peak_n": [
+        4.519,
+        3.692,
+        4.519,
+        3.692,
+        0.0,
+        0.0
+      ],
+      "pwm_delta_us": [
+        92,
+        92,
+        92,
+        92,
+        0,
+        0
+      ]
+    },
+    {
+      "motion": "Left",
+      "passed": true,
+      "delta": -0.4612,
+      "unit": "m",
+      "duration_s": 1.56,
+      "sensor_median": -0.3912,
+      "sensor": "DVL m/s",
+      "samples": 16,
+      "contacts": 0,
+      "peak_n": [
+        3.692,
+        4.519,
+        3.692,
+        4.519,
+        0.0,
+        0.0
+      ],
+      "pwm_delta_us": [
+        92,
+        92,
+        92,
+        92,
+        0,
+        0
+      ]
+    },
+    {
+      "motion": "Up",
+      "passed": true,
+      "delta": 0.2037,
+      "unit": "m",
+      "duration_s": 1.36,
+      "sensor_median": 0.1993,
+      "sensor": "DVL m/s",
+      "samples": 14,
+      "contacts": 0,
+      "peak_n": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.019,
+        2.019
+      ],
+      "pwm_delta_us": [
+        0,
+        0,
+        0,
+        0,
+        68,
+        68
+      ]
+    },
+    {
+      "motion": "Down",
+      "passed": true,
+      "delta": -0.1937,
+      "unit": "m",
+      "duration_s": 1.36,
+      "sensor_median": -0.2185,
+      "sensor": "DVL m/s",
+      "samples": 15,
+      "contacts": 0,
+      "peak_n": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.473,
+        2.473
+      ],
+      "pwm_delta_us": [
+        0,
+        0,
+        0,
+        0,
+        68,
+        68
+      ]
+    },
+    {
+      "motion": "Yaw R",
+      "passed": true,
+      "delta": 39.8207,
+      "unit": "deg",
+      "duration_s": 1.32,
+      "sensor_median": 0.614,
+      "sensor": "IMU rad/s",
+      "samples": 34,
+      "contacts": 0,
+      "peak_n": [
+        2.963,
+        2.393,
+        2.393,
+        2.963,
+        0.0,
+        0.0
+      ],
+      "pwm_delta_us": [
+        74,
+        74,
+        74,
+        74,
+        0,
+        0
+      ]
+    },
+    {
+      "motion": "Yaw L",
+      "passed": true,
+      "delta": -38.4388,
+      "unit": "deg",
+      "duration_s": 1.28,
+      "sensor_median": -0.611,
+      "sensor": "IMU rad/s",
+      "samples": 33,
+      "contacts": 0,
+      "peak_n": [
+        2.393,
+        2.963,
+        2.963,
+        2.393,
+        0.0,
+        0.0
+      ],
+      "pwm_delta_us": [
+        74,
+        74,
+        74,
+        74,
+        0,
+        0
+      ]
+    },
+    {
+      "motion": "Roll R",
+      "passed": true,
+      "delta": 18.2595,
+      "unit": "deg",
+      "duration_s": 1.12,
+      "sensor_median": 0.297,
+      "sensor": "IMU rad/s",
+      "samples": 29,
+      "contacts": 0,
+      "peak_n": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        3.843,
+        3.069
+      ],
+      "pwm_delta_us": [
+        0,
+        0,
+        0,
+        0,
+        84,
+        84
+      ]
+    },
+    {
+      "motion": "Roll L",
+      "passed": true,
+      "delta": -18.3406,
+      "unit": "deg",
+      "duration_s": 1.16,
+      "sensor_median": -0.3055,
+      "sensor": "IMU rad/s",
+      "samples": 30,
+      "contacts": 0,
+      "peak_n": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        3.069,
+        3.843
+      ],
+      "pwm_delta_us": [
+        0,
+        0,
+        0,
+        0,
+        84,
+        84
+      ]
+    }
+  ]
+}

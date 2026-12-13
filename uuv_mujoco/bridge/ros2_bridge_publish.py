@@ -21,6 +21,10 @@ def publish(self, data) -> None:
         if last >= 0.0 and sim_t + 1e-9 < last + period:
             return
         self._fcu_last_pub_t = sim_t
+        link = getattr(self, "_plant_link", None)
+        if link is not None:
+            link.poll(self._sitl_transport)
+            link.draw(data)
         poll_sitl_servo_if_enabled(self)
         snapshot = self._build_and_send_sitl_sensor_snapshot(data)
         if snapshot is None:

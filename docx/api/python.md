@@ -9,6 +9,16 @@
 
 ::: mavsdk_client
 
+## Viser 및 기동 시험
+
+::: pilot
+
+::: viser_app
+
+::: viser_scene
+
+::: bridge.plant_link
+
 ## Newton 및 Zenoh
 
 ::: physics.newton_step

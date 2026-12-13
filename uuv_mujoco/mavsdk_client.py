@@ -18,6 +18,7 @@ class ArduSub:
         self._sysid = system.get_system_id()
         self._direct = MavlinkDirect(system)
         self._manual = ManualControl(system)
+        self._plant_socket = None
         self._packets = {}
         self._changed = threading.Condition()
 
@@ -26,6 +27,10 @@ class ArduSub:
             return
         with self._changed:
             self._packets[packet.message_name] = (time.monotonic(), json.loads(packet.fields_json))
+            if packet.message_name == "HEARTBEAT" and getattr(self, "_plant_socket", None) is not None:
+                from .bridge.plant_link import forward_heartbeat
+                timestamp, fields = self._packets["HEARTBEAT"]
+                forward_heartbeat(self._plant_socket, fields, timestamp)
             self._changed.notify_all()
 
     def read(self, message, timeout=5.0, max_age=3.0):
@@ -45,6 +50,21 @@ class ArduSub:
             raise ValueError("x/y/r must be in [-1,1] and z in [0,1]")
         self.read("HEARTBEAT", timeout=0)
         return self._manual.set_manual_control_input(x, y, z, r)
+
+    def manual_with_roll(self, x, y, z, r, roll):
+        """Send a local ArduSub MANUAL_CONTROL with the optional roll extension."""
+        from mavsdk.plugins.mavlink_direct import MavlinkMessage
+
+        if not all(-1 <= v <= 1 for v in (x, y, r, roll)) or not 0 <= z <= 1:
+            raise ValueError("Invalid manual axes")
+        self.read("HEARTBEAT", timeout=0)
+        # ArduSub consumes the t extension as a PWM offset from 1500 us.
+        fields = dict(target=self._sysid, x=round(1000*x), y=round(1000*y),
+                      z=round(1000*z), r=round(1000*r), buttons=0,
+                      enabled_extensions=2, t=round(400*roll))
+        return self._direct.send_message(MavlinkMessage(
+            message_name="MANUAL_CONTROL", target_system_id=self._sysid, target_component_id=1,
+            fields_json=json.dumps(fields)))
 
     def check_link(self):
         """Require the FCU to acknowledge a read-only request for AUTOPILOT_VERSION."""

@@ -49,6 +49,22 @@ def _sample(raw):
     return SimpleNamespace(payload=SimpleNamespace(to_bytes=lambda: raw))
 
 
+def test_optional_roll_is_validated_and_returns_to_neutral(monkeypatch):
+    vehicle = zv._Vehicle(_client(), True)
+    monkeypatch.setattr(zv.time, "monotonic", lambda: 10.)
+    for value in (True, 1.2, -1.5, float("nan")):
+        vehicle.receive(_sample(_packet(roll=value)))
+    vehicle.tick()
+    assert vehicle.rejected == 4
+    vehicle.sub.manual_with_roll.assert_not_called()
+    vehicle.receive(_sample(_packet(roll=-.2)))
+    vehicle.tick()
+    vehicle.sub.manual_with_roll.assert_called_once_with(.3, -.2, .6, .1, -.2)
+    monkeypatch.setattr(zv.time, "monotonic", lambda: 10.26)
+    vehicle.tick()
+    vehicle.sub.manual.assert_called_once_with(*zv.NEUTRAL)
+
+
 def test_vehicle_status_missing_link_is_unknown():
     sub = _client()
     vehicle = zv._Vehicle(sub, False)

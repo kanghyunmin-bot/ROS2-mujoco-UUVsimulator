@@ -35,10 +35,12 @@ class _Vehicle:
             if not self.enabled or len(raw) > 512:
                 raise ValueError
             p = json.loads(raw)
-            if not isinstance(p, dict) or p.keys() != {"seq", "monotonic_s", "x", "y", "z", "r"}:
+            if not isinstance(p, dict) or p.keys() - {"roll"} != {"seq", "monotonic_s", "x", "y", "z", "r"}:
                 raise ValueError
             seq, stamp = p["seq"], p["monotonic_s"]
             axes = tuple(p[key] for key in ("x", "y", "z", "r"))
+            if "roll" in p:
+                axes += (p["roll"],)
             if type(seq) is not int or not 0 <= seq < 2**63:
                 raise ValueError
             if any(type(v) not in (int, float) or not math.isfinite(v) for v in (stamp, *axes)):
@@ -73,7 +75,10 @@ class _Vehicle:
                 pending = None
         if pending:
             until, axes = pending
-            self.sub.manual(*axes)
+            if len(axes) == 5:
+                self.sub.manual_with_roll(*axes)
+            else:
+                self.sub.manual(*axes)
             self.until = until
         elif not heartbeat or (self.until is not None and time.monotonic() >= self.until):
             self.neutral()

@@ -2,6 +2,37 @@
 
 MuJoCo에서 6개 T200 추진기를 갖춘 BlueROV2 Standard를 실행한다. 기본 장면은 장애물이 없는 10 × 5 × 5 m 수조다. ROS 2와 ArduSub SITL은 필요할 때 연결한다.
 
+## Viser에서 직접 조종하기
+
+Ubuntu에서 빌드한 ArduSub SITL의 저장소 위치를 `ARDUPILOT_ROOT`에 지정한다. 설치는 첫 두 줄만 한 번 실행한다.
+
+```bash
+make setup
+make viser-setup
+export ARDUPILOT_ROOT=/path/to/ardupilot
+make viser
+```
+
+[Viser 열기](http://127.0.0.1:8765/)에서 `Disarmed`와 `ZENOH 4/4`를 확인한다.
+방향 버튼은 짧은 입력 한 번을 실행한다. **Test all**은 5개 축을 양방향으로 시험하고 자동으로 시동을 끈다.
+**Stop & disarm**은 남은 시험을 취소한다. 중립에서도 관성과 부력 때문에 움직일 수 있다.
+[시험 기준과 측정 기록](docx/communication.md#viser)에서 재현 절차와 한계를 확인할 수 있다.
+
+![수조와 BlueROV2 기동 시험 결과](docx/validation/viser.jpg)
+
+## Mac에서 SSH로 연결하기
+
+Ubuntu의 Viser는 로컬 주소에서만 실행된다. Mac에서 최초 SSH 연결로 서버 키를 확인한 뒤 [UUV-SIM-Web.command](tools/UUV-SIM-Web.command)를 실행하고 SSH 대상을 입력한다. 직접 연결하려면 아래 사용자명과 호스트를 바꿔 실행한다.
+
+```bash
+ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:8765:127.0.0.1:8765 user@ubuntu-host
+```
+
+터미널을 열어 둔 채 Mac의 [Viser](http://127.0.0.1:8765/)에서 조작한다. 터널을 닫으려면 Ctrl+C를 누른다.
+기존 터널이 있으면 같은 주소를 바로 연다. 조종 권한이 있으므로 포트를 외부에 공개하지 않는다.
+
+기존 [읽기 전용 화면](docx/validation/zenoh-view.png)은 별도 실행 방식이다. Ubuntu에서 `make research`와 같은 X11 세션에서 `make web-setup`, `make web`을 사용한다. 두 뷰어의 기본 포트가 같으므로 동시에 실행하려면 Viser의 `ARGS="--port 8766"`과 SSH 포워딩을 함께 변경한다.
+
 ## Newton · Zenoh 실험
 
 ArduPilot의 위치를 `ARDUPILOT_ROOT`로 지정한 다음 `make setup`, `make research-setup`, `make research` 순으로 실행한다.
@@ -9,17 +40,6 @@ ArduPilot의 위치를 `ARDUPILOT_ROOT`로 지정한 다음 `make setup`, `make 
 같은 실행을 ROS 2에서 구독하려면 `make ros2-adapter`를 추가로 실행한다. [통신 구조와 재현 절차](docx/communication.md)에 설정 변경과 명령 만료 시험을 정리했다.
 기본 계수와 비교한 [실시간 성능 및 실측 잔차](docx/architecture.md#newton과-센서-실험)를 먼저 확인한다.
 실험용 CFD 프로필은 12개 평가 구간에서 상대 수심 RMSE가 더 컸다.
-
-## 다른 컴퓨터에서 보기
-
-Ubuntu에서 `make research`로 수조 창을 연다. 같은 그래픽 세션의 새 터미널에서 최초 한 번 `make web-setup` 후 `make web`을 실행한다. X11의 Composite 확장과 `xwininfo`가 필요하다.
-Mac에서는 최초 SSH 연결로 서버 키를 확인한 뒤 [UUV-SIM-Web.command](tools/UUV-SIM-Web.command)를 실행하고 SSH 대상을 입력한다. 또는 아래 명령의 사용자명과 호스트를 바꿔 실행한다.
-
-```bash
-ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:8765:127.0.0.1:8765 user@ubuntu-host
-```
-
-터미널을 열어 둔 채 [웹 뷰어](http://127.0.0.1:8765/)에서 [수조 창과 Zenoh 센서 4종](docx/validation/zenoh-view.png)을 확인한다. 화면은 읽기 전용이며 Ctrl+C로 터널을 닫는다.
 
 ## 브랜치와 문서
 

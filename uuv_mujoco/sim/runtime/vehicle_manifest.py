@@ -56,4 +56,11 @@ def runtime_thruster_mapping(args):
         return parse_thrusters(load_vehicle_manifest(path))
     if path:
         raise ValueError("--vehicle-manifest requires --vehicle custom")
-    return vehicle_thruster_mapping(vehicle, pwm_layout=getattr(args, "pwm_layout", "standard"))
+    mapping = vehicle_thruster_mapping(vehicle, pwm_layout=getattr(args, "pwm_layout", "standard"))
+    if getattr(args, "sitl", False) and getattr(args, "pwm_layout", "standard") == "standard":
+        # ArduSub VECTORED already reverses the first pair for surge. The
+        # research MJCF's geared sites carry their own mounting directions.
+        # Recorded ESC wiring remains separate from the live mixer.
+        horizontal, vertical, channels, _ = mapping
+        return horizontal, vertical, channels, (1,) * len(channels)
+    return mapping

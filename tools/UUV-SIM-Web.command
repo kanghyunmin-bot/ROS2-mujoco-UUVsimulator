@@ -1,10 +1,11 @@
 #!/bin/zsh
-# Open the simulator's read-only viewer through a loopback-only SSH forward.
+# Open Viser or the read-only viewer through a loopback-only SSH forward.
 set -eu
 host=${UUV_SSH_HOST:-}
 url=http://127.0.0.1:8765/
 ready() {
-  /usr/bin/curl -fsS --noproxy '*' --max-time 2 "${url}health" 2>/dev/null | /usr/bin/grep -q 'uuv-sim-zenoh'
+  /usr/bin/curl -fsS --noproxy '*' --max-time 3 "${url}" 2>/dev/null | /usr/bin/grep -F '<title>Viser</title>' >/dev/null ||
+    /usr/bin/curl -fsS --noproxy '*' --max-time 2 "${url}health" 2>/dev/null | /usr/bin/grep -q 'uuv-sim-zenoh'
 }
 if ready; then
   /usr/bin/open "$url"
