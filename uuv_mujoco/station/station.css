@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{color-scheme:dark;--bg:#070e16;--panel:#0e1a27;--line:#213649;--faint:#8299ac;--text:#e6f1fa;--mint:#57e1d4;--amber:#f6b664;--blue:#79baff;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;--gap:clamp(10px,1vw,20px);--pad:clamp(14px,1.35vw,30px);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",sans-serif;background:var(--bg);color:var(--text)}
+:root{color-scheme:dark;--bg:#070e16;--panel:#0e1a27;--line:#213649;--faint:#8299ac;--text:#e6f1fa;--mint:#57e1d4;--amber:#f6b664;--blue:#79baff;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;--gap:clamp(10px,1vw,20px);--pad:clamp(14px,1.35vw,30px);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",sans-serif;background:var(--bg);color:var(--text)}
 [hidden]{display:none!important}
 body{margin:0;padding:0 var(--pad) var(--pad);font-variant-numeric:tabular-nums}
 header,.brand,.bar,.tools,.range,.tabs,.foot,.power,.source,.vehicle,.chip,.chartHead{display:flex;align-items:center}

@@ -1,5 +1,5 @@
 site_name: UUV-SIM
-site_description: BlueROV2 실험을 재현하는 개발자 문서
+site_description: Developer guide to reproducible BlueROV2 experiments
 docs_dir: docx
 site_dir: .docs-build/site
 repo_url: https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator
@@ -11,7 +11,7 @@ hooks:
   - tools/docsite.py
 theme:
   name: material
-  language: ko
+  language: en
   font: false
   palette:
     primary: teal
@@ -22,13 +22,13 @@ theme:
     - content.code.copy
     - content.action.edit
 nav:
-  - 시작하기: index.md
-  - 통신과 검증: communication.md
-  - 구조와 설계 결정: architecture.md
+  - Getting started: index.md
+  - Communication and validation: communication.md
+  - Architecture and design decisions: architecture.md
   - Python API: api/python.md
   - C++ API: cpp/links.md
-  - 변경 및 이전: migration.md
-  - 이전 버전과 재현: legacy.md
+  - Migration guide: migration.md
+  - Reproducing earlier versions: legacy.md
 plugins:
   - search
   - mkdocstrings:

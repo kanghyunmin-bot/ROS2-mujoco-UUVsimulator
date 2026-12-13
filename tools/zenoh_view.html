@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BlueROV2 · UUV-SIM</title>
 <style>
 :root{color-scheme:dark;--ink:#eaf4f7;--muted:#8ba5b1;--rule:#233945;--cyan:#64e7dc;--bg:#09141d;--panel:#0f1f2a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Noto Sans CJK KR",sans-serif;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:1700px;margin:auto;padding:0 3vw 22px}header,section,.row,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header{height:80px;border-bottom:1px solid var(--rule);margin-bottom:22px}section{align-items:stretch;gap:20px}h1{font:700 19px/1.2 sans-serif;letter-spacing:1px;margin:0}h2{font-size:17px;margin:0}
 small,footer,button,span{color:var(--muted);font-size:12px}small{letter-spacing:.04em}strong{font-weight:600}
@@ -26,18 +26,18 @@ footer{padding:14px 18px;flex-wrap:wrap}footer b{color:#dbebf1}
 @media(max-width:820px){section{display:block}aside{margin-top:14px;width:100%}.wide{display:none}header{height:65px;margin-bottom:14px}.group{padding:16px}nav{height:50px}.row{gap:8px}h1{font-size:16px}}
 </style>
 <main>
-<header><div class="row"><svg width="43" height="32" viewBox="0 0 43 32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M2 5h7l6 7h13l6-7h7M2 14h7l6 7h13l6-7h7M15 28h13"/></svg><h1>UUV-SIM</h1><span class="wide">　/　 BlueROV2 Standard</span></div><div class="row"><span class="wide">ArduSub SITL　·　Newton CPU　·　MAVSDK　</span><em id="health">연결 확인 중</em></div></header>
+<header><div class="row"><svg width="43" height="32" viewBox="0 0 43 32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M2 5h7l6 7h13l6-7h7M2 14h7l6 7h13l6-7h7M15 28h13"/></svg><h1>UUV-SIM</h1><span class="wide">　/　 BlueROV2 Standard</span></div><div class="row"><span class="wide">ArduSub SITL　·　Newton CPU　·　MAVSDK　</span><em id="health">Connecting</em></div></header>
 <section>
-<article><nav><div class="row"><h2>BlueROV2</h2><span class="wide">연구 수조 &nbsp; / &nbsp; Ubuntu</span></div><div class="row"><span id="fps"></span><button id="expand">전체 화면 ↗</button></div></nav>
-<div id="screen"><img id="view" alt="우분투 MuJoCo 창"><div id="warning">영상 연결 중</div></div>
-<footer><span>시뮬레이션 시간 &nbsp; <b id="clock">—</b></span><span>수신 중 &nbsp; <b id="active">0 / 4</b></span><span>누락 패킷 &nbsp; <b id="lost">—</b></span></footer></article>
-<aside><nav><h2>센서 수신</h2><small>Native Zenoh</small></nav>
-<div class="group"><div class="row"><b>IMU</b><em id="imu">—</em></div><div class="val"><span>각속도 <i>rad/s</i></span><i>기체 좌표계</i></div><div class="val" id="gyro"></div><div class="val"><span>가속도 <i>m/s²</i></span></div><div class="val" id="acc"></div></div>
-<div class="group"><div class="row"><b>Bar30</b><em id="bar30">—</em></div><div class="val big"><span>절대압력</span><div><b id="press">—</b> <i>kPa</i></div></div></div>
-<div class="group"><div class="row"><b>DVL A50</b><em id="dvl">—</em></div><div class="val"><span>속도 <i>m/s</i></span><i>FRD</i></div><div class="val" id="vel"></div><div class="val"><span id="lock">바닥 감지</span><div><b id="alt">—</b> <i>m</i></div></div></div>
-<div class="group acoustic"><div class="row"><b>Ping360</b><em id="ping360">—</em></div><div class="row"><canvas id="sonar" width="288" height="288"></canvas><div id="sonarText"><small>스캔 각도</small><b id="angle">—</b><small>반사 강도</small><span>최근 9초 누적</span></div></div></div>
+<article><nav><div class="row"><h2>BlueROV2</h2><span class="wide">Research pool &nbsp; / &nbsp; Ubuntu</span></div><div class="row"><span id="fps"></span><button id="expand">Full screen ↗</button></div></nav>
+<div id="screen"><img id="view" alt="MuJoCo viewer on Ubuntu"><div id="warning">Connecting to video…</div></div>
+<footer><span>Sim time &nbsp; <b id="clock">—</b></span><span>Live feeds &nbsp; <b id="active">0 / 4</b></span><span>Lost packets &nbsp; <b id="lost">—</b></span></footer></article>
+<aside><nav><h2>Sensor streams</h2><small>Native Zenoh</small></nav>
+<div class="group"><div class="row"><b>IMU</b><em id="imu">—</em></div><div class="val"><span>Angular velocity <i>rad/s</i></span><i>Body frame</i></div><div class="val" id="gyro"></div><div class="val"><span>Acceleration <i>m/s²</i></span></div><div class="val" id="acc"></div></div>
+<div class="group"><div class="row"><b>Bar30</b><em id="bar30">—</em></div><div class="val big"><span>Absolute pressure</span><div><b id="press">—</b> <i>kPa</i></div></div></div>
+<div class="group"><div class="row"><b>DVL A50</b><em id="dvl">—</em></div><div class="val"><span>Velocity <i>m/s</i></span><i>FRD</i></div><div class="val" id="vel"></div><div class="val"><span id="lock">Bottom lock</span><div><b id="alt">—</b> <i>m</i></div></div></div>
+<div class="group acoustic"><div class="row"><b>Ping360</b><em id="ping360">—</em></div><div class="row"><canvas id="sonar" width="288" height="288"></canvas><div id="sonarText"><small>Scan angle</small><b id="angle">—</b><small>Echo intensity</small><span>Last 9 s</span></div></div></div>
 </aside></section>
-<div class="under"><div>읽기 전용　·　영상은 우분투 창과 동일하며 조작은 우분투에서 가능합니다.</div><div>최근 2초 수신율　/　1초 이상 미수신 시 표시 중지</div></div>
+<div class="under"><div>Read only · Control the simulation from the Ubuntu window.</div><div>Rates cover the last 2 s. Data expires after 1 s.</div></div>
 </main>
 <script>
 
@@ -71,7 +71,7 @@ function radar(encoded,a){
 let connected=false, healthy=false
 function status(){
   $('health').className=healthy&&connected?'ok':''
-  set('health',healthy&&connected?'실시간 연결됨':connected?'센서 확인 필요':'영상 연결 대기')
+  set('health',healthy&&connected?'Live':connected?'Check sensors':'Waiting for video')
 }
 function show(response){
   const rows=response.streams||{}, live={}, keys=['imu','bar30','dvl','ping360']
@@ -79,7 +79,7 @@ function show(response){
   for(let name of keys){
     const r=rows[name]
     if(r?.live)live[name]=r
-    set(name,r?.live?fmt(r.hz,1)+' Hz':'미수신'); $(name).className=r?.live?'ok':''
+    set(name,r?.live?fmt(r.hz,1)+' Hz':'No data'); $(name).className=r?.live?'ok':''
     lost+=r?.gaps||0
   }
   const count=Object.keys(live).length
@@ -88,7 +88,7 @@ function show(response){
   vec('gyro',live.imu?.gyro_rad_s,'XYZ');vec('acc',live.imu?.accel_m_s2,'XYZ')
   set('press',fmt(live.bar30?.pressure_pa/1000,2))
   vec('vel',live.dvl?.valid?live.dvl.velocity_frd_m_s:null,'FRD')
-  set('lock',live.dvl?.valid?'바닥 고도':'바닥 미감지');set('alt',fmt(live.dvl?.altitude_m,2))
+  set('lock',live.dvl?.valid?'Altitude':'No bottom lock');set('alt',fmt(live.dvl?.altitude_m,2))
   const a=live.ping360?.angle_grad
   set('angle',a==null?'—':fmt(a*.9,1)+'°')
   radar(a==null?'':response.sonar,a)
@@ -117,7 +117,7 @@ async function frame(){
     connected=true;$('warning').hidden=true;frames++
     if(start-epoch>=1500){set('fps',fmt(frames*1000/(start-epoch),1)+' FPS');epoch=start;frames=0}
   }catch{
-    connected=false;set('warning','우분투 창 연결 대기');$('warning').hidden=false;set('fps','—')
+    connected=false;set('warning','Waiting for the Ubuntu window');$('warning').hidden=false;set('fps','—')
   }
   status();setTimeout(frame,connected?Math.max(5,80-performance.now()+start):650)
 }

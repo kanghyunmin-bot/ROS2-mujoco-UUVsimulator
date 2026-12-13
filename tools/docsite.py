@@ -65,6 +65,6 @@ def on_files(files, config, **kwargs):
 def on_page_markdown(markdown, page, **kwargs):
     if page.file.src_uri == "architecture.md":
         return markdown.replace(
-            "<!-- imports -->", "![T200 및 센서 모듈의 직접 의존성](assets/imports.svg)"
+            "<!-- imports -->", "![Direct dependencies of T200 and sensor modules](assets/imports.svg)"
         )
     return markdown

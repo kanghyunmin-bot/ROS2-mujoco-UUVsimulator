@@ -29,8 +29,8 @@ const axes=[0,0,0,0], pads=["left","right"];
 const held=new Map();
 function values(){
   const pct=i=>Math.round(axes[i]*Number($("gain").value))+"%";
-  show("leftValue","요 "+pct(3)+"  ·  상하 "+pct(2));
-  show("rightValue","좌우 "+pct(1)+"  ·  전후 "+pct(0));
+  show("leftValue","Yaw "+pct(3)+"  ·  Heave "+pct(2));
+  show("rightValue","Sway "+pct(1)+"  ·  Surge "+pct(0));
 }
 function transmit() {
   if(manual)send("sticks",{axes:axes.map(v=>Math.max(-1,Math.min(1,v*Number($("gain").value)/100)))});
@@ -102,10 +102,9 @@ setInterval(()=>{
   if(gap>500)update();
   else if(manual && !document.hidden)transmit();
 },50);
-const moves={"Forward":"전진","Reverse":"후진","Left":"좌측","Right":"우측","Up":"상승","Down":"하강",
-             "Yaw L":"요 왼쪽","Yaw R":"요 오른쪽","Roll L":"롤 왼쪽","Roll R":"롤 오른쪽"};
-for(const [id,label] of Object.entries(moves)){
-  const b=document.createElement("button");b.textContent=label;b.disabled=true;
+const moves=["Forward","Reverse","Left","Right","Up","Down","Yaw L","Yaw R","Roll L","Roll R"];
+for(const id of moves){
+  const b=document.createElement("button");b.textContent=id;b.disabled=true;
   b.onclick=()=>send(id);$("moves").append(b);
 }
 $("all").onclick=()=>send("Test all");
@@ -139,10 +138,10 @@ $("view2").onclick=()=>switchView(false);
 $$("[data-camera]").forEach(b=>b.onclick=()=>send(b.dataset.camera));
 $("trail").onclick=()=>send("trail",{value:!state?.trail});
 
-const rows=["앞 우","앞 좌","뒤 우","뒤 좌","수직 우","수직 좌"].map((label,i)=>{
+const rows=["FR","FL","RR","RL","VR","VL"].map((label,i)=>{
   const row=document.createElement("div");row.className="row";
   row.innerHTML="<span>T"+(i+1)+"<em>"+label+"</em></span><span class='track'><i></i></span><span>—</span><span>—</span>";
-  row.title=["전방 우측","전방 좌측","후방 우측","후방 좌측","수직 우측","수직 좌측"][i];
+  row.title=["Front right","Front left","Rear right","Rear left","Vertical right","Vertical left"][i];
   $("rows").append(row);return row;
 });
 function chip(id,word,tone=""){
@@ -159,21 +158,21 @@ function update(){
   manual=!!active;
   $("manual").classList.toggle("active",manual);
   $("arm").disabled=!ready&&!manual;
-  show("arm",manual?"스틱 중앙 복귀":s.phase==="Arming"?"시동 확인 중…":"조종 시작");
-  show("hint",!ok?"연결 대기 중":manual?"스틱을 놓으면 중립 · 30초 미입력 시 해제":
-    s.phase==="Arming"?"ArduSub 응답 대기":s.phase==="Disarming"?"시동 해제 확인 중":
-    !ready&&!s.mine?"다른 화면에서 조종 중":"시작 후 스틱을 드래그하세요");
+  show("arm",manual?"Center sticks":s.phase==="Arming"?"Arming…":"Start control");
+  show("hint",!ok?"Connecting…":manual?"Release to center · Disarms after 30 s idle":
+    s.phase==="Arming"?"Waiting for ArduSub":s.phase==="Disarming"?"Disarming…":
+    !ready&&!s.mine?"Another client has control":"Start control, then drag a stick");
   $("testTab").disabled=!ready&&!!s.manual;
   $("manualTab").disabled=!ready&&!s.manual&&ok;
   controls.forEach(b=>b.disabled=!ready);
   for(const id of ["stop","stopTest"])$(id).disabled=!fresh||(!armed&&s.phase!=="Arming"&&s.phase!=="Manual");
   if(ok&&!ready)testTab(!s.manual);
-  show("testStatus",s.status==="Choose a pulse or run all axes"?"시험 방향을 선택하세요":s.status||"—");
+  show("testStatus",s.status||"—");
   const r=s.result;
-  show("lastResult",r?(r.passed?"통과 ":"확인 필요 ")+moves[r.motion]+" "+num(r.delta,3)+" "+r.unit:"각 방향별 단독 시험 가능");
+  show("lastResult",r?(r.passed?"Pass · ":"Check · ")+r.motion+" "+num(r.delta,3)+" "+r.unit:"Choose a direction to test it separately");
   const count=s.sensor_seq?.filter(v=>v!=null).length||0;
-  chip("armStatus",!ok?"오프라인":armed?"시동 켜짐":s.phase==="Warmup"?"초기화 중":"시동 꺼짐",armed?"warn":"");
-  chip("link",ok?"Zenoh "+count+"/4":"연결 대기",ok&&count===4?"good":"warn");
+  chip("armStatus",!ok?"Offline":armed?"Armed":s.phase==="Warmup"?"Warming up":"Disarmed",armed?"warn":"");
+  chip("link",ok?"Zenoh "+count+"/4":"Connecting",ok&&count===4?"good":"warn");
   show("engine",s.engine==="newton"?"Newton CPU":"MuJoCo");
   show("time",s.sim!=null?new Date(s.sim/1e6).toISOString().substring(11,19):"--:--:--");
   show("rtf","RTF "+num(s.rtf,3));
@@ -197,13 +196,13 @@ function update(){
   drawSoon();
 }
 const charts=[
-  ["DVL",2,teal,[["전진","m/s",s=>s.frd?.[0]],["우측","m/s",s=>s.frd?.[1]],["하강","m/s",s=>s.frd?.[2]],["고도","m",s=>s.alt]]],
-  ["IMU",0,blue,[["요","°/s",s=>-s.gyro?.[2]*180/Math.PI],["롤","°/s",s=>s.gyro?.[0]*180/Math.PI],["피치","°/s",s=>-s.gyro?.[1]*180/Math.PI],
-    ...["X","Y","Z"].map((k,i)=>["가속도 "+k,"m/s²",s=>s.accel?.[i]])]],
-  ["Bar30",1,amber,[["절대 압력","kPa",s=>s.pressure==null?null:s.pressure/1000]]]
+  ["DVL",2,teal,[["Forward","m/s",s=>s.frd?.[0]],["Right","m/s",s=>s.frd?.[1]],["Down","m/s",s=>s.frd?.[2]],["Altitude","m",s=>s.alt]]],
+  ["IMU",0,blue,[["Yaw","°/s",s=>-s.gyro?.[2]*180/Math.PI],["Roll","°/s",s=>s.gyro?.[0]*180/Math.PI],["Pitch","°/s",s=>-s.gyro?.[1]*180/Math.PI],
+    ...["X","Y","Z"].map((k,i)=>["Accel. "+k,"m/s²",s=>s.accel?.[i]])]],
+  ["Bar30",1,amber,[["Abs. pressure","kPa",s=>s.pressure==null?null:s.pressure/1000]]]
 ].map(([name,index,color,signals])=>{
   const div=document.createElement("div");div.className="chart";
-  div.innerHTML="<div class='chartHead'><span>"+name+"</span><select aria-label='"+name+" 신호'></select><small></small><b></b></div><div class='plot'><canvas></canvas></div>";
+  div.innerHTML="<div class='chartHead'><span>"+name+"</span><select aria-label='"+name+" signal'></select><small></small><b></b></div><div class='plot'><canvas></canvas></div>";
   const select=div.querySelector("select");
   signals.forEach(([text])=>select.add(new Option(text)));
   select.onchange=drawSoon;
@@ -236,7 +235,7 @@ function freeze(){
   paused=paused?null:{t:state?.sim/1e9,data:charts.map(c=>c.samples.slice())};
   show("freeze",paused?"▶":"Ⅱ");
   $("freeze").classList.toggle("selected",!!paused);
-  $("freeze").title=paused?"그래프 재개":"그래프 일시 정지";
+  $("freeze").title=paused?"Resume plots":"Pause plots";
   $("freeze").setAttribute("aria-label",$("freeze").title);
   drawSoon();
 }
@@ -296,7 +295,7 @@ function plot(chart,k,s,t){
   if(valid)circle(c,x(point[0]),y(point[i]),3,color,true);
   chart.value.style.color=color;
   chart.value.textContent=(valid?num(point[i],unit==="m/s"?3:2):"—")+" "+unit;
-  chart.rate.textContent=paused?"정지":num(s.rates?.[index],1)+" Hz";
+  chart.rate.textContent=paused?"Paused":num(s.rates?.[index],1)+" Hz";
 }
 function gauges(s){
   if(display3)return;
@@ -340,7 +339,7 @@ function drawSoon(){
     raf=0;const s=performance.now()-received<500?state:{};
     const t=paused?paused.t:(state?.sim||0)/1e9;
     charts.forEach((ch,i)=>plot(ch,i,s,t));
-    show("cursor",cursor==null?(paused?"그래프 정지 · 조종은 계속됨":"그래프 위에서 시점별 값 확인"):"시뮬레이션 "+num(t-(1-cursor)*seconds,2)+" s");
+    show("cursor",cursor==null?(paused?"Plots paused · Controls active":"Hover to compare samples"):"Sim time "+num(t-(1-cursor)*seconds,2)+" s");
     gauges(s);
   });
 }

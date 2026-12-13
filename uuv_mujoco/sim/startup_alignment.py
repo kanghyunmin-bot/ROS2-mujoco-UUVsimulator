@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import os
 
-ALIGNMENT_WAIT = "자세 정렬 중 · 정지 유지 / ARM 대기"
+ALIGNMENT_WAIT = "Aligning attitude · Hold still and wait before arming"
 
 
 def alignment_required() -> bool:

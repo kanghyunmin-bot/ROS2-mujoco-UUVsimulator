@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -15,62 +15,62 @@
  <div class="spacer"></div>
  <div class="source"><span id="engine">MuJoCo</span><i></i>ArduSub SITL</div>
  <span class="source" id="time">--:--:--</span><span class="source" id="rtf">RTF —</span>
- <span id="link" class="chip">연결 대기</span>
+ <span id="link" class="chip">Connecting</span>
 </header>
 <main>
  <section class="viewport card">
   <div class="bar">
-   <div class="tabs"><button id="view3" class="selected">3D 수조</button><button id="view2">계기판</button></div>
+   <div class="tabs"><button id="view3" class="selected">3D pool</button><button id="view2">Instruments</button></div>
    <div class="spacer"></div>
-   <div class="tools" id="views"><button data-camera="Orbit">추적</button><button data-camera="Side">측면</button><button data-camera="Pool">전체</button><button id="trail" aria-pressed="true">궤적</button></div>
+   <div class="tools" id="views"><button data-camera="Orbit">Follow</button><button data-camera="Side">Side</button><button data-camera="Pool">Pool</button><button id="trail" aria-pressed="true">Trail</button></div>
    <small id="flatLabel" hidden>ATTITUDE · VELOCITY · SCAN</small>
   </div>
   <div class="scene" id="scene">
-   <div id="loading">Viser 연결 중</div>
+   <div id="loading">Connecting to Viser…</div>
    <div id="gauges" hidden>
-    <div><canvas id="att"></canvas><b>자세각</b><span id="rpy">—</span><small>ArduSub · ATTITUDE</small></div>
-    <div><canvas id="vel"></canvas><b>수평 속도</b><span id="uv">—</span><small>DVL · F / R</small></div>
-    <div><canvas id="scan"></canvas><b>스캔 방위</b><span id="bearing">—</span><small>Ping360 · 스캔 각도</small></div>
+    <div><canvas id="att"></canvas><b>Attitude</b><span id="rpy">—</span><small>ArduSub · ATTITUDE</small></div>
+    <div><canvas id="vel"></canvas><b>Horizontal velocity</b><span id="uv">—</span><small>DVL · F / R</small></div>
+    <div><canvas id="scan"></canvas><b>Bearing</b><span id="bearing">—</span><small>Ping360 · Scan angle</small></div>
    </div>
   </div>
   <div class="stats">
-    <div><label>DVL 속력</label><b id="speed">—</b><small>m/s</small></div>
-    <div><label>바닥 고도</label><b id="alt">—</b><small>m</small></div>
-    <div><label>절대 압력</label><b id="pressure">—</b><small>kPa</small></div>
-    <div><label>요 각속도</label><b id="yaw">—</b><small>°/s</small></div>
+    <div><label>DVL speed</label><b id="speed">—</b><small>m/s</small></div>
+    <div><label>Altitude</label><b id="alt">—</b><small>m</small></div>
+    <div><label>Abs. pressure</label><b id="pressure">—</b><small>kPa</small></div>
+    <div><label>Yaw rate</label><b id="yaw">—</b><small>°/s</small></div>
   </div>
  </section>
  <section class="pilot card">
   <div class="bar">
-   <div class="tabs"><button id="manualTab" class="selected">수동 조종</button><button id="testTab">기동 시험</button></div>
-   <div class="spacer"></div><span class="chip" id="armStatus">대기</span>
+   <div class="tabs"><button id="manualTab" class="selected">Manual</button><button id="testTab">Motion tests</button></div>
+   <div class="spacer"></div><span class="chip" id="armStatus">Standby</span>
   </div>
   <div id="manual">
    <div class="pad">
-    <div id="left" class="stick" role="group" aria-label="상하 이동 및 요 회전"><span class="nub"></span>
-      <strong>상승</strong><strong>하강</strong><strong>좌회전</strong><strong>우회전</strong>
+    <div id="left" class="stick" role="group" aria-label="Heave and yaw"><span class="nub"></span>
+      <strong>Up</strong><strong>Down</strong><strong>Yaw L</strong><strong>Yaw R</strong>
     </div>
-    <output id="leftValue">요 0 · 상하 0</output>
+    <output id="leftValue">Yaw 0 · Heave 0</output>
    </div>
    <div class="center">
-    <div class="range"><label for="gain">입력 감도</label><b id="gainValue">60%</b></div>
+    <div class="range"><label for="gain">Gain</label><b id="gainValue">60%</b></div>
     <input id="gain" type="range" min="10" max="100" step="5" value="60">
-    <button class="accent" id="arm">조종 시작</button>
-    <button class="stop" id="stop">정지 · 시동 해제 <kbd>Esc</kbd></button>
-    <small id="hint">로컬 SITL 연결 대기</small>
+    <button class="accent" id="arm">Start control</button>
+    <button class="stop" id="stop">Stop &amp; disarm <kbd>Esc</kbd></button>
+    <small id="hint">Waiting for local SITL</small>
    </div>
    <div class="pad">
-    <div id="right" class="stick" role="group" aria-label="전후 및 좌우 이동"><span class="nub"></span>
-      <strong>전진</strong><strong>후진</strong><strong>좌</strong><strong>우</strong>
+    <div id="right" class="stick" role="group" aria-label="Surge and sway"><span class="nub"></span>
+      <strong>Fwd</strong><strong>Back</strong><strong>Left</strong><strong>Right</strong>
     </div>
-    <output id="rightValue">좌우 0 · 전후 0</output>
+    <output id="rightValue">Sway 0 · Surge 0</output>
    </div>
   </div>
   <div id="auto" hidden>
     <div id="moves"></div>
     <div class="center">
-     <button class="accent" id="all">전체 10방향 시험</button>
-     <button class="stop" id="stopTest">시험 중지 <kbd>Esc</kbd></button>
+     <button class="accent" id="all">Run all 10 tests</button>
+     <button class="stop" id="stopTest">Stop test <kbd>Esc</kbd></button>
      <span id="testStatus" aria-live="polite"></span>
      <small id="lastResult"></small>
     </div>
@@ -78,20 +78,20 @@
  </section>
  <aside class="instruments">
   <section class="motors card">
-   <div class="bar"><h2>추진기 출력</h2><div class="spacer"></div><small>T200 × 6</small></div>
+   <div class="bar"><h2>Thruster output</h2><div class="spacer"></div><small>T200 × 6</small></div>
    <div class="matrix">
-    <div class="row legend"><span>위치</span><span><i id="negative">−6 N</i><i>0</i><i id="positive">+6 N</i></span><span>추력 N</span><span>PWM µs</span></div>
+    <div class="row legend"><span>Position</span><span><i id="negative">−6 N</i><i>0</i><i id="positive">+6 N</i></span><span>Thrust N</span><span>PWM µs</span></div>
     <div id="rows"></div>
    </div>
-   <div class="power"><span>추진 전력 추정</span><b id="power">—</b><span id="battery"></span></div>
+   <div class="power"><span>Est. propulsion power</span><b id="power">—</b><span id="battery"></span></div>
   </section>
   <section class="graphs card">
-   <div class="bar"><h2>센서 추이</h2><div class="spacer"></div>
-    <div class="tabs" id="period"><button class="selected">10초</button><button>30초</button><button>60초</button></div>
-    <button id="freeze" aria-label="그래프 일시 정지" title="그래프 일시 정지">Ⅱ</button>
+   <div class="bar"><h2>Sensor trends</h2><div class="spacer"></div>
+    <div class="tabs" id="period"><button class="selected">10 s</button><button>30 s</button><button>60 s</button></div>
+    <button id="freeze" aria-label="Pause plots" title="Pause plots">Ⅱ</button>
    </div>
    <div id="chartList"></div>
-   <div class="foot"><span id="cursor">그래프 위에서 시점별 값 확인</span><span id="sonar">Ping360 · —</span></div>
+   <div class="foot"><span id="cursor">Hover to compare samples</span><span id="sonar">Ping360 · —</span></div>
   </section>
  </aside>
 </main>

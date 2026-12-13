@@ -1,80 +1,85 @@
-# 변경 및 이전
+# Migration guide
 
-## 조이스틱과 센서 계기판
+## English interface and documentation
 
-`7ab5332` 이후 `make viser`의 기본 주소에 통합 조종 화면을 제공한다. 최초 업데이트 후 `make viser-setup`을 실행하고 기존 브라우저 탭을 새로 고친다. Viser는 `/scene`에서 선택적으로 연결한다. 기존 SSH 포워딩을 유지할 수 있다. `viser_app.panel`은 HTML 대신 계측값을 반환한다. 수동 조종을 사용하는 `Pilot`에는 새 입력 메서드 `steer`가 추가됐다. [조종 화면](communication.md#viser)에 조작 방법과 연결 해제 동작을 정리했다.
+Refresh the browser tab after updating from `ae0d98b`. The station and read-only viewer now display English labels. Select **Manual** and **Start control** to arm the local simulator. Select **Stop & disarm** or press Esc to disarm. The station URL, SSH forwarding, command identifiers, sensor keys and units are unchanged.
 
-## Viser와 실시간 추진기 매핑
+## Joysticks and sensor instruments
 
-기준 커밋은 `549575a`다. 기본 BlueROV2 SITL은 VECTORED에서 이미 처리된 전방 두 채널의 부호를 다시 반전하지 않는다. 이전 버전에서 수평 추력이 상쇄되거나 횡이동과 요가 뒤바뀐 결과는 다시 측정한다.
-오프라인 재생의 표준 배선과 명시적 `dfki` 배선은 유지한다. 자체 믹서가 있는 기체에 이 보정을 일반화하지 않는다.
+After `7ab5332`, `make viser` serves an integrated control station at its default address. Run `make viser-setup` once after upgrading and refresh any existing browser tabs. The optional Viser client connects at `/scene`. Keep the existing SSH forward. `viser_app.panel` now returns telemetry values in place of HTML. Use `Pilot.steer` for manual input. See [the control station](communication.md#viser) for controls and disconnect behavior.
 
-MAVSDK를 소유한 프로세스는 검증한 FCU 하트비트를 로컬 소켓으로 물리 프로세스에 전달한다. 마지막 유효 하트비트가 2.5초를 넘기면 물리 쪽에서 추진기 입력을 차단한다.
-기존 수동 명령의 네 축은 그대로 지원하고 선택적인 `roll`만 추가했다. Viser와 기동 시험은 전용 로컬 SITL을 시작한다. 기존 읽기 전용 뷰어는 계속 `make web`으로 실행한다.
+## Viser and live thruster mapping
 
-## 네이티브 통신과 소비 전력 전환
+The reference commit is `549575a`. On the default BlueROV2 SITL path, VECTORED already handles the sign of the two front channels. The simulator now applies that sign once. Repeat earlier runs if horizontal thrust canceled out or sway and yaw appeared to be swapped.
+Offline replay retains both standard wiring and the explicit `dfki` mapping. Check the mixer before applying this correction to other vehicles.
 
-이전 기준은 `62f1d24`다. 기존 네 가지 센서의 키와 필드, `make ros2`, `make research` 호출 방법은 유지한다.
-`uuv/bluerov2/*`를 구독하는 코드는 추가된 `clock`, `battery`, `vehicle`을 구별해야 한다.
-기존 `ROS2_UUV_MAVROS_BATTERY_*` 고정값 대신 모델 기반 상태를 사용한다. ROS 방전 전류 부호와 잔량 결측값 처리를 확인한다.
-시뮬레이터 자체에 ROS 2가 필요 없는 경우 `make research`를 사용한다. 같은 세션의 데이터를 ROS 2 토픽으로 받으려면 `make ros2-adapter`를 별도 터미널에 띄운다.
-새 키와 단위, `make transport-check`가 확인하는 범위는 [통신과 검증](communication.md)에 있다. 기존 내장 ROS 2 호환 경로의 종료 일정은 정해지지 않았다.
+The MAVSDK process forwards verified FCU heartbeats to the physics process through a local socket. The physics process cuts thruster input when the last valid heartbeat is more than 2.5 s old.
+The four original manual axes remain available with an optional `roll` input. Viser and motion tests start a dedicated local SITL instance. Use `make web` for the original read-only viewer.
 
-## MAVROS 호환 경로 분리
+## Native communication and power consumption
 
-기준 커밋 `7b15885`의 `make ros2`는 MAVROS 형식의 토픽과 서비스를 기본 제공했다. 이제 기본값은 센서 브리지다. 기존 `/mavros/*` 토픽이나 서비스가 필요한 제어기는 `ros-jazzy-mavros-msgs` 설치 후 `--ros2-mavros-compat`을 추가한다. 외부 MAVROS 노드와 연결하는 경우는 기존 `--ros2-real-pkg-compat`을 유지한다. 두 옵션은 함께 사용할 수 없다.
+The previous baseline is `62f1d24`. The original four sensor keys and fields and the commands `make ros2` and `make research` remain compatible.
+Subscribers to `uuv/bluerov2/*` must distinguish the new `clock`, `battery` and `vehicle` streams.
+The battery model replaces the fixed `ROS2_UUV_MAVROS_BATTERY_*` values. Check the sign of ROS discharge current and the handling of missing charge estimates.
 
-새 코드에서는 `uuv_mujoco.sitl.simulation`으로 시뮬레이터를 시작하거나, 이미 실행 중인 별도 ArduSub의 MAVLink 포트에는 `uuv_mujoco.mavsdk_client.connect_ardusub`으로 연결한다. 두 클라이언트가 같은 포트를 점유하지 않게 한다. 수동 입력과 상태 조회가 제공되며 기존 서비스 전체와 일대일 대응하지 않는다. 이전 벤치마크와 비교할 때는 활성 토픽 구성도 기록한다.
+Use `make research` for a simulator independent of ROS 2. Run `make ros2-adapter` in another terminal to receive the same session on ROS 2 topics.
+[Communication and validation](communication.md) lists the new keys, units and scope of `make transport-check`. The embedded ROS 2 compatibility path has no scheduled retirement date.
 
-## 호환성 규칙
+## MAVROS compatibility
 
-| 상태 | 적용 기준 |
+At `7b15885`, `make ros2` provided MAVROS-style topics and services by default. It now starts the sensor bridge. For controllers that need the old `/mavros/*` topics or services, install `ros-jazzy-mavros-msgs` and add `--ros2-mavros-compat`. For an external MAVROS node, keep `--ros2-real-pkg-compat`. The flags are mutually exclusive.
+
+In new code, start the simulator with `uuv_mujoco.sitl.simulation` or use `uuv_mujoco.mavsdk_client.connect_ardusub` to connect to the MAVLink port of an existing ArduSub instance. Give each client a distinct port. The client supports manual commands and status queries. Some older services have no direct equivalent. Record the active topics when comparing benchmarks.
+
+## Compatibility policy
+
+| Status | Expectations |
 | --- | --- |
-| Experimental | 동작과 오류 조건을 검증 중이다. |
-| Stable | 문서화한 호출 방법과 단위를 유지한다. |
-| Deprecated | 대체 경로와 종료 예정 버전을 공지하고 기존 호출을 검증한다. |
-| Legacy | 과거 실험 재현을 위해 기준 커밋과 설정을 유지한다. |
-| Removed | 마지막 지원 버전과 대체 방법을 남긴다. |
+| Experimental | Behavior and failure conditions are under evaluation. |
+| Stable | Preserve the documented calling conventions and units. |
+| Deprecated | Announce the replacement and planned retirement version. Keep testing existing calls. |
+| Legacy | Preserve the baseline commit and settings needed to reproduce earlier experiments. |
+| Removed | Identify the last supported version and the replacement. |
 
-## 공개 인터페이스가 바뀔 때
+## Changing a public interface
 
-1. Python 모듈은 `docx/api/python.md`에 `::: 모듈.경로`를 추가한다. C++ 헤더는 `mkdocs.yml`의 MkDoxy 입력 폴더와 파일 패턴에 등록한다. 새 폴더를 쓴다면 Makefile의 미리보기 감시 경로도 갱신한다.
-2. 공개 함수와 클래스의 코드 주석을 보완한다. `make docs-api`로 기준 목록을 재생성하고 `git diff -- docx/api/signatures.json`에서 변경을 확인한다.
-3. 기존 항목을 바꾸거나 삭제했다면 이 파일의 변경 이력에 영향받는 호출, 대체 방법, 단위 변환, 지원 종료 시점, 검증 명령을 적는다. 사용 방법이 유지되는 변경도 근거를 기록한다.
-4. 경로를 이동했다면 `mkdocs.yml`의 `redirect_maps`에 기존 페이지와 새 페이지를 연결한다. 예전 버전의 고유 주소는 유지한다.
-5. `make docs-check BASE=origin/main`으로 검사한다. 코드, 주석, 기준 목록과 이전 안내를 같은 변경에 포함한다.
+1. Register Python modules with `::: package.module` in `docx/api/python.md`. Add C++ header directories and file patterns to MkDoxy in `mkdocs.yml`. Update the Makefile preview watch paths when adding a directory.
+2. Document public functions and classes in the source. Regenerate the baseline with `make docs-api` and review `git diff -- docx/api/signatures.json`.
+3. For a changed or removed entry, record affected calls, alternatives, unit conversions, retirement dates and verification commands in the change history below. Explain why existing calls still work when applicable.
+4. When moving a page, map the old path to the new one under `redirect_maps` in `mkdocs.yml`. Preserve permanent URLs for historical versions.
+5. Run `make docs-check BASE=origin/main`. Include code, comments, the baseline and migration notes in the same change.
 
-검사는 등록된 Python 클래스, 공개 필드, 함수와 메서드, C++ 공개 함수 선언을 대상으로 한다.
-물리식, 좌표계, 전압 보간 방식처럼 시그니처가 유지되는 변화는 별도 수치 시험과 리뷰가 필요하다.
+The check covers registered Python classes, public fields, functions and methods, plus public C++ function declarations.
+Changes to physics equations, coordinate frames and voltage interpolation can leave signatures intact. Review these changes and add numerical tests.
 
-## 변경 이력
+## Change history
 
-### 시뮬레이터 전용 브랜치
+### Simulator-only branch
 
-- C++ 코드는 `#include "depth_conversion.hpp"`와 `uuv_sim::pose_z_to_positive_down_depth`를 사용한다. 기존 `auv_buoy_vision_control` 네임스페이스를 쓰는 대회 코드와 헤더는 [전체 버전](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/tree/legacy)에 남겨 두었다. 인자 순서와 단위, 부호 처리 방식은 같다.
-- 기존 `bridge.sitl_contract` 호환 모듈은 `sim.contracts`의 해당 하위 모듈에서 직접 가져온다. 사용하지 않는 GUI 준비 상태 표시, 대회 접촉 재질, 구형 SLAM 평가·입력 검증 도구, 실험 전용 센서 설정과 장착하지 않은 소나 외형은 전체 버전에서 확인한다. Ping360 센서 모델과 메시지는 유지한다.
-- `make docs-check BASE=origin/legacy`로 API 변경을 확인하고 `make test`로 추진기·센서 회귀 시험을 실행한다.
+- In C++, use `#include "depth_conversion.hpp"` and `uuv_sim::pose_z_to_positive_down_depth`. The [full version](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/tree/legacy) retains competition code and headers in the `auv_buoy_vision_control` namespace. Argument order, units and sign handling are unchanged.
+- Import the corresponding `sim.contracts` submodule directly in place of `bridge.sitl_contract`. The full version retains unused GUI readiness indicators, competition contact materials, older SLAM evaluation and input checks, experiment-specific sensor settings and geometry for unmounted sonar. The simulator keeps the Ping360 model and messages.
+- Run `make docs-check BASE=origin/legacy` to compare APIs and `make test` to check thruster and sensor behavior.
 
-### BlueROV2 독립 실행 구조
+### Standalone BlueROV2 layout
 
-[분리 전 전체 프로젝트](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/tree/89000c154978aa106a6b4eccedf40ad01f8aa735)에 대회 제어, 인식·학습, 구형 GUI와 이전 실험이 보존돼 있다. 기존 실험을 재현할 때는 해당 커밋을 사용한다.
+The [original project](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/tree/89000c154978aa106a6b4eccedf40ad01f8aa735) preserves competition control, perception and training, the previous GUI and earlier experiments. Use that commit for historical reproduction.
 
-| 기존 경로 또는 동작 | 현재 사용법 |
+| Previous path or behavior | Current equivalent |
 | --- | --- |
-| `uuv_mujoco/current/run_uuv_mujoco.py` | `make run` 또는 `uuv_mujoco/run_uuv_mujoco.py` |
-| 대회 미션이 포함된 수조 | 기본 BlueROV2 수조와 DFKI 재생 전용 장면 |
-| `rospkg/src/` | `ros2/src/`에서 메시지 3종만 빌드 |
-| 8개 추진기와 대회 기체의 센서 위치 기본값 | BlueROV2 6개 추진기와 MJCF 센서 위치 사용 |
-| ROS 2 초기화 실패 후 단독 실행 | `--ros2`를 명시한 경우 실패 상태로 종료 |
-| 기존 물리·브리지 문서 | `make docs-check`로 공개 API와 링크 검사 |
+| `uuv_mujoco/current/run_uuv_mujoco.py` | `make run` or `uuv_mujoco/run_uuv_mujoco.py` |
+| Pool with competition missions | Default BlueROV2 pool and a separate DFKI replay scene |
+| `rospkg/src/` | Build only the three message packages in `ros2/src/` |
+| Eight thrusters and competition vehicle sensor locations | Six BlueROV2 thrusters and sensor locations from MJCF |
+| Standalone fallback when ROS 2 initialization fails | Exit with an error when `--ros2` was requested explicitly |
+| Earlier physics and bridge documentation | Run `make docs-check` to check public APIs and links |
 
-`make test`와 `make headless ARGS="--steps 2000"`으로 기본 실행을 확인한다.
+Verify startup with `make test` and `make headless ARGS="--steps 2000"`.
 
-### 문서 자동화 도입
+### Automated documentation
 
-기준 커밋 `24708fee09`의 호출 방법과 실험 경로를 유지한다. 기존 사용자가 바꿀 설정은 없다.
-새 진입점은 `docx/index.md`다. 문서 사이트에서 `reference/`는 Python API로 연결된다.
+Existing calls and experiment paths from `24708fee09` remain valid. No configuration changes are required.
+Start at `docx/index.md`. The site redirects `reference/` to the Python API.
 
-## Newton과 Zenoh 실험 경로
+## Newton and Zenoh experiments
 
-기존 실행 명령은 그대로 사용할 수 있다. `make research`로 CPU 적분기와 네 센서의 네이티브 전송을 선택한다. 연구 수조의 기체 시작 위치와 두 음향 센서 장착점이 달라졌다. 기존 좌표에 의존한 실험과 수압계 밀도 설정은 [실험 조건](architecture.md)을 확인한다.
+Existing commands still work. Use `make research` for CPU integration and native transport of the four sensor streams. The initial vehicle position and both acoustic sensor mounts changed in the research pool. See [experimental conditions](architecture.md) for coordinate-dependent runs and pressure sensor density settings.

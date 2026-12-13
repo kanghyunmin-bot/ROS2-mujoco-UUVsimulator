@@ -1,15 +1,14 @@
 # Python API
 
-## ArduSub SITL과 MAVSDK
+## ArduSub SITL and MAVSDK
 
-프로젝트 루트에서 `from uuv_mujoco.sitl import simulation`으로 시작한다.
-패키지는 `make sitl-setup`으로 설치한다.
+Install the dependencies with `make sitl-setup`. From the project root, import the session manager with `from uuv_mujoco.sitl import simulation`.
 
 ::: sitl
 
 ::: mavsdk_client
 
-## Viser 및 기동 시험
+## Viser and motion tests
 
 ::: pilot
 
@@ -19,7 +18,7 @@
 
 ::: bridge.plant_link
 
-## Newton 및 Zenoh
+## Newton and Zenoh
 
 ::: physics.newton_step
 
@@ -27,7 +26,7 @@
 
 ::: zenoh_vehicle
 
-## 센서 실행과 공통 시간
+## Sensor runtime and shared clock
 
 ::: bridge.sensor_runtime
 
@@ -35,34 +34,34 @@
 
 ::: bridge.ping360_inbox
 
-## 소비 전력
+## Power consumption
 
 ::: bridge.battery
 
-## T200 추진기
+## T200 thrusters
 
-실시간 경로와 오프라인 곡선 선택은 전압 처리 방식이 다르다. 로그를 비교할 때 경로와 실제로 적용한 전압을 함께 기록한다.
+The real-time and offline paths handle voltage differently. When comparing logs, record the path and the effective voltage used for each run.
 
-### 실시간 전압 보간
+### Real-time voltage interpolation
 
 ::: sim.physics.thruster_performance_loader
 
-### 정규화 명령의 과도 응답
+### Transient response to normalized commands
 
 ::: sim.physics.thruster_dynamics
 
-### 오프라인 단일 전압 곡선
+### Offline curve at a single voltage
 
 ::: physics.thruster_performance
 
-## 관성 센서
+## Inertial measurement unit
 
 ::: bridge.imu_sensor_model
 
-## Bar30 압력 센서
+## Bar30 pressure sensor
 
 ::: bridge.bar30_sensor_model
 
-## A50 도플러 속도계
+## A50 Doppler velocity log
 
 ::: bridge.dvl_a50_sensor_model

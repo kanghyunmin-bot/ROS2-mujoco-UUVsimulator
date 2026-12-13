@@ -1,10 +1,10 @@
-# BlueROV2 통신과 검증
+# BlueROV2 communication and validation
 
-기본 실험은 ROS 2가 설치되지 않은 Ubuntu에서 실행할 수 있다. ROS 2 알고리즘을 함께 쓸 때는 별도 프로세스가 측정값을 ROS 메시지로 변환한다. 이 프로세스를 종료해도 센서와 ArduSub는 계속 동작한다.
+The default experiment runs on Ubuntu without ROS 2. To connect ROS 2 algorithms, a separate process converts measurements to ROS messages. Sensors and ArduSub continue running when that process exits.
 
-## 실행 순서
+## Start a session
 
-BlueROV2 Standard 수조와 로컬 ArduSub SITL을 기준으로 한다. 저장소 루트에서 실행한다.
+Run the BlueROV2 Standard pool with local ArduSub SITL from the repository root.
 
 ```bash
 export ARDUPILOT_ROOT=/path/to/ardupilot
@@ -13,158 +13,163 @@ make research-setup
 make research ARGS="--headless"
 ```
 
-두 번째 터미널에서 읽기 전용 검사를 실행한다.
+Run the read-only check in a second terminal.
 
 ```bash
 .venv/bin/python tools/check_zenoh.py --seconds 10 --vehicle
 ```
 
-이 검사는 수조 바닥과 벽 반사가 존재하는 연속 실행 구간을 가정한다. 시간 역행, 순번 누락, 비유한 값, 바닥 감지 실패, 잘못된 센서 필드, 배터리 전력 불일치가 있으면 실패한다. 해당 구간에서 모든 센서가 도착해도 실물과의 오차를 알 수는 없다.
+The check assumes continuous operation with returns from the pool floor and walls. It fails on backward time jumps, sequence gaps, nonfinite values, lost bottom lock, malformed sensor fields or inconsistent battery power. Successful reception alone cannot establish agreement with hardware.
 
-## 구현 순서와 판정 기준
+## Implementation and acceptance criteria
 
-| 단계 | 동작 | 확인 방법 |
+| Stage | Behavior | Verification |
 | --- | --- | --- |
-| 1. 핵심 코드 분리 | `SensorRuntime`이 센서와 SITL을 관리한다. 기존 `Ros2Bridge`는 선택형 어댑터다. | `tests/test_sensor_runtime.py`에서 ROS 모듈 로딩을 차단한 채 실행 |
-| 2. 공통 시간과 배터리 | 물리 시각과 T200 전류 추정치를 공유한다. | `tests/test_clock_config.py`, `tests/test_battery_estimate.py`에서 역행, 적산, 결측 확인 |
-| 3. 양방향 통신 | Ping360 설정과 응답, ArduSub 상태, 선택형 수동 입력을 지원한다. | `make transport-check`로 별도 SITL에서 설정 변경, 재전송 거부와 중립 복귀 확인 |
-| 4. ROS 2 호환 | 같은 실행의 Zenoh 데이터를 ROS 2 노드로 전달한다. | 별도 구독자로 아래 토픽을 확인하고 어댑터 종료 후 네이티브 전송 재확인 |
-| 5. 실물 검증 계획 | 기체별 배터리 전압·전류 측정과 장치 시각의 기준을 맞춘다. | 독립된 실측 구간에서 소비 Wh 오차, 시각 편차와 드리프트를 보고한다. 현재 미검증 |
+| 1. Isolate the core | `SensorRuntime` manages sensors and SITL. The existing `Ros2Bridge` is optional. | Run `tests/test_sensor_runtime.py` with ROS imports blocked. |
+| 2. Share time and power estimates | Components share physics time and T200 current estimates. | Check backward jumps, integration and missing values in `tests/test_clock_config.py` and `tests/test_battery_estimate.py`. |
+| 3. Enable two-way communication | Support Ping360 configuration and acknowledgments, ArduSub state and optional manual commands. | Run `make transport-check` on a separate SITL instance. Check configuration changes, duplicate rejection and return to neutral. |
+| 4. Connect ROS 2 | Forward Zenoh data from the same session to ROS 2 nodes. | Check the topics below with a separate subscriber and repeat the native checks after stopping the adapter. |
+| 5. Validate on hardware | Align voltage, current and device timestamps for each vehicle. | Report energy error in Wh, time offset and drift on independent recordings. Hardware validation is pending. |
 
-## 데이터의 출처와 시간
+## Data sources and time
 
-물리 루프는 함수로 센서를 갱신한다. 공개 센서 패킷에는 모델이 전달한 측정값만 실린다. 제어기는 MAVSDK와 MAVLink로 ArduSub에 연결하며, ArduSub와 물리엔진은 JSON/UDP로 데이터를 교환한다. 두 경로는 Zenoh 구독자 수와 관계없이 유지된다.
+The physics loop updates sensors through direct function calls. Public sensor packets carry only measurements supplied by the models. The controller connects to ArduSub using MAVSDK and MAVLink. ArduSub exchanges data with the physics engine over JSON/UDP. Both links remain active regardless of the number of Zenoh subscribers.
 
-기본 연결은 `tcp/127.0.0.1:7448`이다. 키 앞에는 `uuv/bluerov2/`를 붙인다. 아래 주기는 기본 수조의 목표값이다. 각 발행자는 스트림마다 독립적인 `seq`를 붙인다.
+The default endpoint is `tcp/127.0.0.1:7448`. Prefix each key with `uuv/bluerov2/`. The rates below are targets for the default pool. Each publisher assigns an independent `seq` to each stream.
 
-| 키 | 기준 및 주기 | 의미 |
+| Key | Clock and target rate | Payload |
 | --- | --- | --- |
-| `clock` | 시뮬레이션 100 Hz | 물리엔진의 정수 나노초 `sim_ns`, 시간 역행 횟수 `epoch` |
-| `imu` | 시뮬레이션 50 Hz | FLU 각속도 rad/s 및 선형 가속도 m/s² |
-| `bar30` | 시뮬레이션 10 Hz | 절대압력 Pa |
-| `dvl` | 시뮬레이션 10 Hz | A50의 FRD 속도 m/s, 고도 m, `valid`. 바닥 미감지 시 속도와 고도는 null |
-| `ping360` | 장치 주기, 기본 약 100 Hz | 0~399 grad 각도와 거리별 반사 강도 배열 |
-| `battery` | 시뮬레이션 1 Hz | 전압 V, 방전 전류 A, 전력 W, 누적 Ah·Wh, 잔량 비율, 유효성, 전압 출처 |
-| `vehicle` | 호스트 약 5 Hz | 관리형 SITL의 MAVSDK HEARTBEAT. 연결, 시스템 ID, 시동 여부, 모드, 수동 입력 상태 |
+| `clock` | Simulation, 100 Hz | Integer physics time in nanoseconds (`sim_ns`) and backward time jump count (`epoch`) |
+| `imu` | Simulation, 50 Hz | Angular velocity (rad/s) and linear acceleration (m/s²) in the forward-left-up (FLU) frame |
+| `bar30` | Simulation, 10 Hz | Absolute pressure (Pa) |
+| `dvl` | Simulation, 10 Hz | A50 velocity in the forward-right-down (FRD) frame (m/s), altitude (m) and `valid`. Velocity and altitude are null without bottom lock. |
+| `ping360` | Device cycle, about 100 Hz by default | Angle from 0 to 399 grad and echo intensity by range bin |
+| `battery` | Simulation, 1 Hz | Voltage (V), discharge current (A), power (W), accumulated Ah and Wh, charge fraction, validity and voltage source |
+| `vehicle` | Host, about 5 Hz | MAVSDK HEARTBEAT from managed SITL, including connection, system ID, arming state, mode and manual input status |
 
-`capture_s`는 센서 측정 시각이며 IMU·Bar30·DVL에는 모델이 패킷을 전달한 `arrival_s`도 있다. 둘 다 시뮬레이션 초 단위다. Ping360에는 별도 도착 시각이 없다. 물리가 멈추면 시뮬레이션 시각이 정지하며, 초기화로 시간이 역행하면 새 `epoch`가 시작된다. 구독자는 이전 구간의 보간 버퍼를 비운다. 프로세스를 다시 시작하면 순번과 epoch가 처음부터 시작한다.
+`capture_s` is the sensor measurement time. IMU, Bar30 and DVL also report `arrival_s`, the time when the model delivered the packet. Both fields use simulation seconds. Ping360 has no separate arrival timestamp. Simulation time stops when physics pauses. A reset that moves time backward starts a new `epoch`. Subscribers should clear interpolation buffers from the previous epoch. Restarting the process resets sequence numbers and the epoch.
 
-`vehicle.monotonic_s`와 수동 입력 만료 판정은 같은 Ubuntu 호스트의 단조 시계를 쓴다. 물리 일시정지 중에도 명령 유효시간은 흐른다. 이 구현은 시뮬레이션 시계 공유까지 다룬다. 실제 FCU·DVL·다른 PC 사이의 하드웨어 시계 오프셋과 드리프트는 별도로 측정해야 한다.
+`vehicle.monotonic_s` and manual command expiry use the monotonic clock on the same Ubuntu host. Commands continue to age while physics is paused. The shared simulation clock does not correct hardware clock offsets or drift across a physical FCU, DVL and other computers. Measure those separately.
 
-## 쓰기 경로
+## Write paths
 
 ### Ping360
 
-`config/ping360`에 JSON으로 `{"seq":1,"requested_range_m":3.0,"gain_setting":1,"num_steps":2}`를 발행한다. 한 개 이상의 설정을 보낸다. 센서를 다시 구성하면 스캔이 다시 시작된다. 기본 허용 범위는 거리 0.75~50 m, 이득 0~2, 각도 스텝 1~10이다. 실제 상한과 하한은 활성 설정을 따른다.
+Publish JSON such as `{"seq":1,"requested_range_m":3.0,"gain_setting":1,"num_steps":2}` to `config/ping360`. Include at least one setting. Reconfiguration restarts the scan. The default limits are 0.75–50 m for range, 0–2 for gain and 1–10 for the angular step. The active configuration determines the actual limits.
 
-시뮬레이터는 다음 센서 갱신 시점에 설정을 반영하고 `ack/ping360`에 `request_seq`, `ok`, 시각과 적용값 또는 거부 사유를 보낸다. 수신 버퍼는 최대 8개다. 한 번에 하나씩 요청하고 응답을 확인한다. 이전에 적용한 순번 이하의 요청은 거부한다. 지원하지 않는 키는 장치에 반영되지 않는다.
+At the next sensor update, the simulator applies the settings and publishes `request_seq`, `ok`, the timestamp and the applied values or rejection reason to `ack/ping360`. The inbox holds up to eight requests. Send one request at a time and wait for its acknowledgment. The simulator rejects sequence numbers at or below the last applied value. Unsupported keys have no effect on the device.
 
-### 로컬 SITL 수동 입력
+### Manual input for local SITL
 
-기본 실행에는 명령 구독자가 없다. `make research ARGS="--headless --zenoh-manual"`로 명시적으로 켠 경우에만 같은 호스트의 `cmd/manual` 패킷을 MAVSDK로 전달한다. 명령에는 증가하는 정수 `seq`, 발행 직전의 `time.monotonic()` 값인 `monotonic_s`, 정규화된 `x, y, z, r`이 필요하다. z는 0~1, 나머지는 −1~1이다. 중립은 (0, 0, 0.5, 0)이다. 선택 필드 `roll`은 −1~1 범위이며 VECTORED에서 롤 시험을 할 때만 사용한다. Viser와 기동 검사는 자체 세션에 수동 입력을 활성화한다.
+The default session has no command subscriber. Run `make research ARGS="--headless --zenoh-manual"` to forward same-host `cmd/manual` packets through MAVSDK. Each command requires an increasing integer `seq`, a `monotonic_s` value from `time.monotonic()` immediately before publication and normalized `x, y, z, r` inputs. The range is 0–1 for z and −1 to 1 for the other axes. Neutral is (0, 0, 0.5, 0). The optional `roll` field ranges from −1 to 1 and is reserved for VECTORED roll tests. Viser and the motion checks enable manual input in their own sessions.
 
-입력은 **발행 후 250 ms**에 만료된다. 약 50 ms마다 검사하며 마지막 입력이 만료되면 중립 전송을 시도한다. FCU 연결 자체가 끊어지면 전송을 보장할 수 없다. `last_manual_seq`는 입력 검사를 통과한 순번이다. 펌웨어가 기동을 수행했다는 확인으로 사용하지 않는다. 해당 키로 시동과 모드 변경은 지원하지 않는다. 신뢰하는 로컬 실험 환경에서만 켠다.
+Inputs expire **250 ms after publication**. The subscriber checks about every 50 ms and attempts to send neutral when the latest input expires. A broken FCU link can prevent delivery. `last_manual_seq` identifies the last command that passed input validation. It cannot confirm that firmware executed the maneuver. This key cannot arm the vehicle or change modes. Enable it only in a trusted local test environment.
 
 ## Viser
 
-`make setup`과 `make viser-setup`을 한 번 실행한 다음 빌드된 ArduPilot의 루트를 `ARDUPILOT_ROOT`로 지정한다. GUI는 `make viser`, 터미널 검사는 `make motion-check`로 실행한다. 두 명령에 `ARGS="--engine newton"`을 추가하면 Newton CPU로 바뀐다. GUI와 터미널 검사는 각각 별도 프로세스와 포트를 쓴다.
+Run `make setup` and `make viser-setup` once. Set `ARDUPILOT_ROOT` to the root of the built ArduPilot checkout. Use `make viser` for the GUI or `make motion-check` for the terminal tests. Add `ARGS="--engine newton"` to either command to use Newton CPU. The GUI and terminal tests have separate processes and ports.
 
-| 실행 | SITL 인스턴스 | SDK UDP | JSON UDP | Zenoh TCP | 화면 TCP |
+| Session | SITL instance | SDK UDP | JSON UDP | Zenoh TCP | Browser TCP |
 | --- | --- | --- | --- | --- | --- |
 | Viser | 75 | 14642 | 9106, 9107 | 7550 | 8765 |
-| 기동 검사 | 74 | 14641 | 9104, 9105 | 7549 | 없음 |
+| Motion check | 74 | 14641 | 9104, 9105 | 7549 | None |
 
-`http://127.0.0.1:8765/`를 열고 준비 표시를 기다린다. Mac에서는 SSH 로컬 포워딩을 사용한다. 한 브라우저에서 **조종 시작**을 누르면 해당 창에 조종 권한이 부여된다. 다른 창은 상태를 볼 수 있고 정지를 요청할 수 있다. 기동 시험과 수동 조종은 동시에 실행되지 않는다. Viser를 끄려면 **계기판**을 선택한다. 선택한 화면은 브라우저에 저장된다. 물리 계산과 조종은 두 화면에서 동일하며 3D는 필요할 때만 별도의 루프백 포트에서 시작한다. Mac에서는 8765 한 포트로 조종과 3D를 함께 전달한다. 시점과 궤적 표시 설정은 연결된 3D 화면이 공유한다.
+Open `http://127.0.0.1:8765/` and wait for the station to become ready. Use SSH local forwarding on a Mac. Selecting **Start control** gives that browser window control. Other windows can monitor the session and request a stop. Motion tests and manual control are mutually exclusive.
 
-### 수동 조종
+Select **Instruments** to disconnect the 3D client. The browser remembers the selected view. Both views use the same physics and controls. The 3D server starts on a separate loopback port on demand. A single SSH forward on port 8765 carries controls and 3D to the Mac. Connected 3D clients share camera and trail settings.
 
-| 입력 | 위·아래 | 왼쪽·오른쪽 |
+### Manual control
+
+| Stick | Up and down | Left and right |
 | --- | --- | --- |
-| 왼쪽 스틱 | 상승·하강 | 좌회전·우회전 |
-| 오른쪽 스틱 | 전진·후진 | 좌측·우측 평행 이동 |
+| Left | Ascend and descend | Yaw left and right |
+| Right | Move forward and backward | Move sideways left and right |
 
-마우스 드래그와 터치 포인터를 지원한다. 감도는 10~100%이며 초기값은 60%다. 100%에서 전후와 좌우는 각각 ±0.46, 상하는 0.5 ± 0.17, 요는 ±0.37 범위다. 수동 조종에서 롤은 사용하지 않는다.
-스틱을 놓으면 해당 축을 중립으로, **스틱 중앙 복귀**를 누르면 모든 축을 중립으로 돌린다. **정지 · 시동 해제** 또는 Esc로 시동을 끈다. 그래프 정지 버튼은 차트만 멈춘다.
+Use a mouse or touch pointer. **Gain** ranges from 10% to 100% and defaults to 60%. At 100%, surge and sway each span ±0.46, heave spans 0.5 ± 0.17 and yaw spans ±0.37. Manual sticks do not command roll.
 
-브라우저는 서버가 보낸 시각을 입력에 되돌려 보낸다. 250 ms 이상 지난 입력과 이전 순번의 시각은 버린다. 250 ms 동안 유효 입력이 없으면 중립으로 보내고, 1초 이상 통신이 끊기거나 30초 이상 스틱이 중립이면 시동 해제를 요청한다. 조종 창을 닫으면 진행 중인 조종과 시험을 취소한다. 로컬 시뮬레이션 전용이다.
+Release a stick to center its axes. Select **Center sticks** to neutralize all axes. Select **Stop & disarm** or press Esc to disarm. **Pause plots** freezes only the charts.
 
-### 계기와 그래프
+The browser echoes a server timestamp with each input. The station discards inputs at least 250 ms old and timestamps from earlier sequences. With no valid input for 250 ms it sends neutral. It requests disarming after 1 s of lost communication or 30 s with the sticks centered. Closing the controlling window cancels active manual control or tests. These controls are for local simulation only.
 
-- T1~T6은 각각 오른쪽 앞, 왼쪽 앞, 오른쪽 뒤, 왼쪽 뒤, 오른쪽 수직, 왼쪽 수직 추진기다. 각 막대는 모델에 적용한 부호 있는 추력(N)이다. 표시 범위는 여섯 채널의 최대 절댓값에 따라 함께 바뀐다. PWM은 ArduSub에 20 Hz로 요청하는 `SERVO_OUTPUT_RAW` 값(µs)이다. 전력은 1 Hz로 갱신되는 추정치여서 출력과 표시 시점에 차이가 있다.
-- 자세계에는 ArduSub의 `ATTITUDE`를 사용한다. 수평 속도계는 유효한 DVL 전방·우측 속도를 표시한다. Ping360의 부채꼴은 현재 스캔 방향만 나타낸다. 소나 강도 영상은 포함하지 않는다.
-- DVL·IMU·Bar30 차트는 센서의 캡처 시각을 따른다. 수신율은 서버가 수신한 메시지 순번의 변화율이다. 10·30·60초 범위를 선택하고 포인터로 같은 시점을 비교한다. DVL 바닥 추적이 끊기면 속도와 고도에 결측을 표시한다.
+### Instruments and plots
 
-[수동 조종 화면](validation/station-manual.jpg)과 [3D 수조 화면](validation/station-3d.jpg)을 참조한다. 2026-12-14 Chrome에서 감도 60%로 두 스틱의 네 방향씩 총 8회를 검사했다. 약 0.75초간 한 방향씩 입력했으며 해제 0.35초 후 샘플에서 8회 모두 6채널 PWM이 1500 µs였다. [각 입력의 추력과 PWM 기록](validation/stick-check.json)은 해당 시점의 샘플이며 응답 지연의 상한을 보증하지 않는다.
+- T1–T6 correspond to front right (FR), front left (FL), rear right (RR), rear left (RL), vertical right (VR) and vertical left (VL). Bars show signed thrust applied by the model in newtons. All channels share a scale determined by the largest absolute thrust. PWM comes from `SERVO_OUTPUT_RAW` in µs, requested from ArduSub at 20 Hz. Estimated power updates at 1 Hz and can lag the thrust display.
+- The attitude indicator uses ArduSub `ATTITUDE`. The horizontal velocity gauge shows valid forward and rightward DVL velocity. The Ping360 sector indicates the current scan direction only. It carries no sonar intensity image.
+- DVL, IMU and Bar30 plots follow sensor capture time. The displayed rate tracks changes in received message sequence numbers at the server. Select 10, 30 or 60 s and hover to compare signals at the same instant. DVL speed and altitude show missing values when bottom lock is lost.
 
-**측정 경로**
+See [manual control](validation/station-manual.jpg) and [the 3D pool](validation/station-3d.jpg). On 2026-12-14, we tested four directions on each stick in Chrome at 60% gain. Each of the eight inputs lasted about 0.75 s. At 0.35 s after release, all six PWM channels read 1500 µs in all eight trials. The [thrust and PWM records](validation/stick-check.json) are point samples. They provide no upper bound on response latency.
 
-수동 입력은 Zenoh, MAVSDK, ArduSub SITL, JSON PWM 순서로 전달된다. IMU, Bar30, DVL, Ping360은 Zenoh 측정값을 표시한다. 4/4는 네 토픽의 최근 수신 여부이며 DVL이 유효하지 않으면 속도와 고도를 비워 둔다. 전력은 추진기 모델 추정값이다. 시동·해제는 로컬 SITL 전용으로 명령 응답과 FCU 하트비트를 확인한다.
+### Measurement paths
 
-렌더링과 변위 채점에는 전용 소켓에서 받은 물리 상태를 사용한다. 25 Hz로 샘플링한 자세와 모터 관절각으로 원래 MJCF 메시를 그린다. 이 상태를 센서 결측값이나 항법 입력에 채우지 않는다. 노란 선은 기체 중심의 시뮬레이션 궤적이다.
+Manual input travels through Zenoh, MAVSDK and ArduSub SITL to PWM over JSON. The IMU, Bar30, DVL and Ping360 panels use Zenoh measurements. **Zenoh 4/4** indicates recent reception on all four topics. Invalid DVL readings leave speed and altitude blank. Power is a thruster model estimate. Arming and disarming are limited to local SITL and checked against the command acknowledgment and FCU heartbeat.
 
-**기동 판정**
+Rendering and displacement scoring use physics state received over a dedicated socket. The renderer samples pose and motor joint angles at 25 Hz to draw the original MJCF meshes. The yellow line traces the simulated vehicle center. This state never replaces missing sensor readings or supplies navigation inputs.
 
-BlueROV2 Standard의 VECTORED 믹서에서 전후·좌우·상하 이동, 요·롤을 양방향으로 시험한다. 피치는 수동 반응만 기록한다. 기동 시험의 각 버튼은 1.15~1.55초간 작동하며 전체 시험에서는 동작 사이에 2.4초간 중립을 보낸다. 변위는 각 구간 시작 자세에 대한 상대값이다. 오른쪽, 위쪽, 오른쪽 요·롤을 각각 양수로 둔다.
+### Motion test criteria
 
-- 지정 시간과 측정 시간의 차이가 0.20초 이내이고 샘플링한 장면에서 접촉이 없어야 한다.
-- 해당하는 수평 4개 또는 수직 2개 추진기 **각각**에서 PWM의 중립 대비 최대 편차가 25 µs, 최대 절대 추력이 0.25 N을 넘어야 한다.
-- 지정 방향으로 이동량 5 cm 또는 회전각 3°를 넘고 DVL 또는 IMU 샘플이 5개 이상이어야 한다. 처음 1/3을 제외한 중앙값도 지시 방향으로 0.02 m/s 또는 0.02 rad/s를 넘어야 한다.
+The BlueROV2 Standard VECTORED mixer supports bidirectional tests for surge, sway, heave, yaw and roll. Pitch is recorded as a passive response. Each motion button commands a 1.15–1.55 s pulse. **Run all 10 tests** inserts 2.4 s of neutral input between maneuvers. Displacements are relative to the starting pose of each interval. Rightward translation, ascent, right yaw and right roll are positive.
 
-**2026-12-14 실행 기록**
+- Measured duration must be within 0.20 s of the command. Sampled frames must be free of contacts.
+- **Each** of the four horizontal or two vertical thrusters involved must exceed both 25 µs peak PWM deviation from neutral and 0.25 N peak absolute thrust.
+- Travel in the requested direction must exceed 5 cm for translation or 3° for rotation. At least five DVL or IMU samples are required. After excluding the first third, the median in the commanded direction must exceed 0.02 m/s or 0.02 rad/s, respectively.
 
-ArduPilot `6271e15bd4`, MuJoCo 3.12.0, Newton 1.9.0, Viser 1.1.1, 프로필 `bluerov2_cfd`로 시험했다. 아래 값은 각 실행의 입력 구간 안에서 측정한 값이다. 실측 일치도와 속도 비교는 별도 평가가 필요하다.
+### Runs on 2026-12-14
 
-| 실행 기록 | 판정 | 전진 (m) | 우측 (m) | 상승 (m) | 우측 요 (°) | 우측 롤 (°) | 최대 절대 피치 (°) |
+The tests used ArduPilot `6271e15bd4`, MuJoCo 3.12.0, Newton 1.9.0, Viser 1.1.1 and the `bluerov2_cfd` profile. Values were measured within each commanded interval. Agreement with hardware and computational performance require separate evaluations.
+
+| Run | Passed | Forward (m) | Right (m) | Up (m) | Right yaw (°) | Right roll (°) | Peak absolute pitch (°) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [MuJoCo](validation/motion-mujoco.json) | 10/10 | 0.594 | 0.480 | 0.202 | 39.821 | 18.608 | 4.904 |
 | [Newton CPU](validation/motion-newton.json) | 10/10 | 0.610 | 0.480 | 0.200 | 39.472 | 18.493 | 4.903 |
 | [SSH · Viser · MuJoCo](validation/viser-mujoco.json) | 10/10 | 0.599 | 0.488 | 0.204 | 39.821 | 18.259 | 4.903 |
 
-[초기 기동 시험 화면](validation/viser.jpg)과 각 실행의 JSON에 시험 결과를 남겼다. 새 실행 결과는 `logs/motion-<engine>.json`과 `logs/viser-<engine>.json`에 저장한다. 중간에 정지한 시험은 완주 기록을 덮어쓰지 않는다. 재현 시 실제 시간을 기준으로 명령을 보내므로 구간별 이동량이 조금 달라질 수 있다.
+See the [original motion test screen](validation/viser.jpg) and the linked JSON results. New runs write `logs/motion-<engine>.json` and `logs/viser-<engine>.json`. Interrupted tests preserve the previous complete record. Wall-clock command scheduling can cause small variations in displacement across runs.
 
-## 배터리 추정 범위
+## Battery estimate
 
-T200의 회전 응답에 해당하는 PWM과 선택 전압의 전류 곡선을 이용한다. 각 추진기의 전류를 더하고 선택적으로 보조 장치 전력을 더한다. 전류와 전력을 시뮬레이션 시간에 대해 사다리꼴 적분한다. 기본 CFD 프로필의 14.8 V는 설정값이다. 전압 강하, 온도, 노화 및 부하에 따른 실효 용량 변화는 모델링하지 않는다.
+The estimator uses PWM corresponding to the T200 rotational response and the current curve at the selected voltage. It sums current across thrusters and optionally includes auxiliary power. It integrates current and power over simulation time using the trapezoidal rule. The default CFD profile sets voltage to 14.8 V. The model omits voltage sag, temperature, aging and load-dependent effective capacity.
 
-| 환경변수 | 의미 | 미설정 시 |
+| Environment variable | Meaning | If unset |
 | --- | --- | --- |
-| `UUV_BATTERY_CAPACITY_AH` | 팩의 유효 용량 Ah | 잔량 미확인 |
-| `UUV_BATTERY_INITIAL_SOC` | 초기 잔량 0~1 | 잔량 미확인 |
-| `UUV_BATTERY_AUX_W` | 컴퓨터·센서 등의 소비전력 W | 0 W 가정 |
+| `UUV_BATTERY_CAPACITY_AH` | Effective pack capacity (Ah) | Charge fraction unknown |
+| `UUV_BATTERY_INITIAL_SOC` | Initial state of charge from 0 to 1 | Charge fraction unknown |
+| `UUV_BATTERY_AUX_W` | Computer, sensor and other auxiliary loads (W) | Assume 0 W |
 
-가용한 전류 곡선이 없으면 `valid=false`다. 용량 또는 초기 잔량이 없으면 `soc_fraction=null`이다. 누락 구간이 생기면 누적값과 잔량을 해석하지 않는다. 네이티브 방전 전류는 양수이고 ROS `BatteryState` 방전 전류는 음수다. ROS의 미확인 잔량은 NaN이다.
+Without an available current curve the estimator reports `valid=false`. Missing capacity or initial charge yields `soc_fraction=null`. Disregard cumulative values and remaining charge after gaps in the data. Discharge current is positive in native packets and negative in ROS `BatteryState`. ROS uses NaN for unknown charge.
 
-## ROS 2 사용자가 같은 실행에 연결하기
+## Connect ROS 2 to the same session
 
-ROS 2 Jazzy 및 `rmw_zenoh_cpp`가 있는 Ubuntu에서 다음을 별도 터미널로 실행한다. `ROS_DOMAIN_ID`는 소비 노드와 맞춘다. 기존 `make ros2`는 별도의 시뮬레이션을 시작하므로 동일한 기체를 볼 때는 아래 어댑터만 실행한다.
+On Ubuntu with ROS 2 Jazzy and `rmw_zenoh_cpp`, run the following command in another terminal. Match `ROS_DOMAIN_ID` to the consuming nodes. Use only the adapter to observe the same vehicle because `make ros2` starts a separate simulation.
 
 ```bash
 ROS_DOMAIN_ID=187 make ros2-adapter
 ```
 
-다른 노드가 이미 같은 도메인의 시계를 발행하면 어댑터가 종료된다. 그 도메인의 시각 기준과 일치하는지 확인한 뒤 `ARGS="--no-clock"`을 쓰거나 다른 도메인으로 분리한다. ROS 시뮬레이션 시각을 사용할 노드는 `use_sim_time=true`로 설정한다. Zenoh 포트를 바꿨다면 `ARGS="--zenoh-port 7548"`처럼 일치시킨다.
+If another node already publishes a clock in that domain, the adapter exits. Check that the time bases agree before using `ARGS="--no-clock"` or use another domain. Set `use_sim_time=true` on nodes that need simulation time. If you changed the Zenoh port, pass the corresponding value, for example `ARGS="--zenoh-port 7548"`.
 
-| 토픽 | 메시지 | 해석 |
+| Topic | Message | Interpretation |
 | --- | --- | --- |
-| `/clock` | Clock | 최신 값 1개, best effort |
-| `/imu/data` | Imu | 측정 시각, orientation 미제공 |
-| `/bar30/pressure_pa` | Float32 | 절대압력, 기존 호환 형식으로 헤더 없음 |
-| `/dvl/velocity` | TwistStamped | 감지된 속도를 FLU 방향으로 변환한다. 각속도 관측은 제공하지 않는다. |
-| `/dvl/altitude` | Range | 유효한 바닥 고도만 전달 |
-| `/battery` | BatteryState | 모델 추정값. 미지원 데이터는 NaN |
-| `/uuv/vehicle` | String | ArduSub 연결 상태 JSON |
-| `/uuv/ping360/echo` | String | 반사 강도 JSON. 기존 SonarEcho 형식과 분리 |
+| `/clock` | Clock | Latest value only, best effort |
+| `/imu/data` | Imu | Measurement timestamp, orientation unavailable |
+| `/bar30/pressure_pa` | Float32 | Absolute pressure, header omitted for compatibility |
+| `/dvl/velocity` | TwistStamped | Measured velocity converted to FLU, angular velocity unavailable |
+| `/dvl/altitude` | Range | Valid altitude above the bottom only |
+| `/battery` | BatteryState | Model estimate, unsupported fields set to NaN |
+| `/uuv/vehicle` | String | ArduSub link state as JSON |
+| `/uuv/ping360/echo` | String | Echo intensity as JSON, separate from the previous SonarEcho format |
 
-기본 A50은 기체와 정렬한다. 설치각을 변경하면 `ROS2_UUV_DVL_FRAME_ROLL_DEG`, `ROS2_UUV_DVL_FRAME_PITCH_DEG`, `ROS2_UUV_DVL_FRAME_YAW_DEG`를 두 프로세스에 동일하게 설정한다. 바닥 미감지 시 DVL 토픽은 갱신되지 않으므로 소비자가 최신성을 검사해야 한다. 어댑터는 읽기 전용이다. 기존 MAVROS 서비스와 토픽이 필요한 경우 [호환 실행 경로](migration.md)를 참고한다.
+By default the A50 aligns with the body. For a rotated installation, set `ROS2_UUV_DVL_FRAME_ROLL_DEG`, `ROS2_UUV_DVL_FRAME_PITCH_DEG` and `ROS2_UUV_DVL_FRAME_YAW_DEG` identically in both processes. DVL topics stop updating when bottom lock is lost. Consumers must check freshness. The adapter is read only. See [compatibility options](migration.md) for existing MAVROS services and topics.
 
-## 재현과 제한
+## Reproduction and limitations
 
-`make test`는 외부 시뮬레이터 없이 실행 가능한 단위 테스트를 포함한다. `make transport-check`는 로컬 ArduPilot 빌드가 필요하다. 별도 인스턴스 73과 TCP 7548, UDP 14640·9102·9103을 사용하고 시동이 걸리지 않은 상태에서 중립 입력 한 건과 재전송을 검사한다. 실제 기체에 연결하지 않는다. `make docs-check`로 등록된 공개 API의 서명과 문서 링크를 검사한다.
+`make test` includes unit tests that run without an external simulator. `make transport-check` requires a local ArduPilot build. It uses dedicated instance 73, TCP 7548 and UDP 14640, 9102 and 9103. While disarmed, it tests one neutral command and its retransmission. It never connects to a physical vehicle. `make docs-check` checks registered public API signatures and documentation links.
 
-ROS 2가 설치된 호스트에서는 아래 명령으로 같은 검사를 반복할 수 있다. 전용 ROS 도메인 187에서 토픽 8개를 수신한 뒤 어댑터를 종료한다. 이어서 독립적인 Zenoh 구독자가 7개 스트림을 다시 검사한다.
+On a ROS 2 host, repeat the test below. It receives eight topics in dedicated ROS domain 187, stops the adapter, then uses an independent Zenoh subscriber to recheck all seven streams.
 
 ~~~bash
 make transport-check ARGS="--with-ros2 --seconds 10"
 ~~~
 
-2026년 12월 13일 Ubuntu에서 Newton CPU, BlueROV2 Standard, 실험용 CFD 프로필로 검증했다. 설정 시험 후 10초간 IMU 500개, Bar30 100개, DVL 100개, Ping360 997개, 시계 1,000개, 배터리 10개, 기체 상태 50개를 받았다. 수신 구간에서 순번이 건너뛴 스트림은 없었다. Ping360은 400방향, DVL은 100회 모두 바닥을 감지했다. 별도 Jazzy 통합 시험에서는 8개 ROS 토픽이 모두 수신됐고 어댑터를 종료한 뒤 7개 네이티브 스트림이 모두 유지됐다. 이 결과는 로컬 수신 검증이다. 네트워크 지연의 상한, 실제 배터리 정확도, 다른 전송 방식에 대한 우위를 보여주지는 않는다.
+On 2026-12-13, we tested Newton CPU, BlueROV2 Standard and the experimental CFD profile on Ubuntu. In the 10 s after the configuration test, we received 500 IMU, 100 Bar30, 100 DVL, 997 Ping360, 1,000 clock, 10 battery and 50 vehicle state messages. No stream showed a sequence gap. Ping360 covered 400 directions and the DVL had bottom lock in all 100 samples.
+
+A separate Jazzy integration test received all eight ROS topics. All seven native streams remained active after the adapter stopped. This verifies local reception only. It establishes neither a network latency bound nor physical battery accuracy or a performance advantage over other transports.
