@@ -1,6 +1,6 @@
 # UUV-Sim · MuJoCo Underwater Robotics Simulator
 
-[한국어](README.md) · **English**
+[한국어](README.md) · **English** · [Developer documentation and API build (Korean)](docx/index.md)
 
 A MuJoCo-based underwater robotics simulator. Select and pilot the UT27 research-pool vehicle or a six-thruster BlueROV2 Standard model, with ArduSub SITL, sensor and camera output, ROS 2 integration, and recorded-command replay workflows.
 

@@ -1,0 +1,74 @@
+site_name: UUV-SIM
+site_description: BlueROV2 실험을 재현하는 개발자 문서
+docs_dir: docx
+site_dir: .docs-build/site
+repo_url: https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator
+edit_uri: edit/main/docx/
+exclude_docs: |
+  requirements.txt
+  api/signatures.json
+hooks:
+  - tools/docsite.py
+theme:
+  name: material
+  language: ko
+  font: false
+  palette:
+    primary: teal
+    accent: cyan
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+nav:
+  - 시작하기: index.md
+  - 구조와 설계 결정: architecture.md
+  - Python API: api/python.md
+  - C++ API: cpp/links.md
+  - 변경 및 이전: migration.md
+  - 이전 버전과 재현: legacy.md
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [uuv_mujoco/current]
+          options:
+            allow_inspection: false
+            show_root_heading: true
+            show_source: false
+            show_signature_annotations: true
+            docstring_style: google
+            members_order: source
+            show_if_no_docstring: true
+  - mkdoxy:
+      save-api: .docs-build/doxygen
+      projects:
+        cpp:
+          src-dirs: "rospkg/src/kmu26_auv_buoy_vision_control/include/auv_buoy_vision_control"
+          full-doc: true
+          doxy-cfg:
+            QUIET: "YES"
+            EXTRACT_ALL: "YES"
+            FILE_PATTERNS: "depth_conversion.hpp"
+            XML_PROGRAMLISTING: "NO"
+            HAVE_DOT: "YES"
+            WARN_IF_UNDOCUMENTED: "NO"
+  - redirects:
+      redirect_maps:
+        reference.md: api/python.md
+  - mike
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: true
+  - tables
+  - pymdownx.highlight
+  - pymdownx.superfences
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+extra:
+  version:
+    provider: mike

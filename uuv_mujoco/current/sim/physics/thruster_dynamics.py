@@ -10,6 +10,21 @@ from physics.hydrodynamics_math import first_order_response
 
 
 def thruster_response(current: float, target: float, dt: float, tau_up: float, tau_down: float) -> float:
+    """Advance normalized drive by one step, braking through zero on reversal.
+
+    Args:
+        current: Effective drive at the start of the step, dimensionless.
+        target: Requested drive in the same normalized coordinates.
+        dt: Step duration in seconds. Non-positive values keep the current drive.
+        tau_up: Response time constant in seconds for increasing drive magnitude.
+        tau_down: Braking time constant in seconds.
+
+    Returns:
+        Effective normalized drive. RPM and thrust require separate conversion.
+
+    Raises:
+        ValueError: If any input is non-finite.
+    """
     if not all(math.isfinite(x) for x in (current, target, dt, tau_up, tau_down)):
         raise ValueError("thruster dynamics require finite values")
     if dt <= 0:

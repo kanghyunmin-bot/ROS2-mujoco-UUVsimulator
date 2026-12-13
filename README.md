@@ -1,6 +1,6 @@
 # UUV-Sim · MuJoCo 수중로봇 시뮬레이션
 
-**한국어** · [English](README.en.md)
+**한국어** · [English](README.en.md) · [개발자 문서와 API 빌드](docx/index.md)
 
 MuJoCo 기반 수중 로봇 시뮬레이터입니다. UT27 연구 수조 환경과 BlueROV2 Standard 6추진기 모델을 선택해 조종할 수 있으며, ArduSub SITL, 센서·카메라, ROS 2 연동 및 실측 명령 재생 경로를 제공합니다.
 
