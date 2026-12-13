@@ -1,0 +1,9 @@
+# Tested with Python 3.12. ROS 2 Jazzy cv_bridge uses NumPy 1.x.
+mujoco==3.12.0
+numpy==1.26.4
+scipy==1.15.3
+opencv-python-headless==4.11.0.86
+Pillow>=10,<14
+pymavlink>=2.4.41,<3
+PyYAML>=6,<7
+pytest>=8,<10

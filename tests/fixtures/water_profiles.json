@@ -1,0 +1,1037 @@
+{
+  "research_pool_distributed": {
+    "free_surface": {
+      "mode": "flat",
+      "reference_height_world_m": 0.0,
+      "calibration_status": "uncalibrated_pool_prior",
+      "provenance": "Scene waterline at world z=0; replace with measured pool level and wave records."
+    },
+    "distributed_hydrodynamics": {
+      "active": true,
+      "calibration_status": "uncalibrated_prior",
+      "coefficient_provenance": "Projected-area hull and open-frame engineering prior from current profile dimensions; identify Cd and patch areas with tow/free-decay data.",
+      "fluid_density_kg_m3": 1000.0,
+      "gravity_mps2": 9.81,
+      "normal_drag_coefficient": 0.9,
+      "skin_drag_coefficient": 0.008,
+      "max_relative_speed_mps": 4.0,
+      "max_patch_force_n": 500.0,
+      "max_total_force_n": 1200.0,
+      "max_total_torque_nm": 350.0,
+      "patches": [
+        {
+          "name": "center_buoy_lower",
+          "position_body_m": [
+            -0.0052,
+            0.0,
+            -0.012
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "area_m2": 0.0,
+          "volume_share_m3": 0.00075,
+          "half_height_m": 0.036,
+          "normal_drag_coefficient": 0.0,
+          "skin_drag_coefficient": 0.0
+        },
+        {
+          "name": "center_buoy_mid",
+          "position_body_m": [
+            -0.0052,
+            0.0,
+            0.06
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "area_m2": 0.0,
+          "volume_share_m3": 0.001508,
+          "half_height_m": 0.036,
+          "normal_drag_coefficient": 0.0,
+          "skin_drag_coefficient": 0.0
+        },
+        {
+          "name": "center_buoy_upper",
+          "position_body_m": [
+            -0.0052,
+            0.0,
+            0.132
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "area_m2": 0.0,
+          "volume_share_m3": 0.00075,
+          "half_height_m": 0.036,
+          "normal_drag_coefficient": 0.0,
+          "skin_drag_coefficient": 0.0
+        },
+        {
+          "name": "port_buoy_lower",
+          "position_body_m": [
+            -0.0042,
+            0.248,
+            0.0
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "area_m2": 0.0,
+          "volume_share_m3": 0.0015,
+          "half_height_m": 0.02,
+          "normal_drag_coefficient": 0.0,
+          "skin_drag_coefficient": 0.0
+        },
+        {
+          "name": "port_buoy_mid",
+          "position_body_m": [
+            -0.0042,
+            0.248,
+            0.04
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "area_m2": 0.0,
+          "volume_share_m3": 0.003,
+          "half_height_m": 0.02,
+          "normal_drag_coefficient": 0.0,
+          "skin_drag_coefficient": 0.0
+        },
+        {
+          "name": "port_buoy_upper",
+          "position_body_m": [
+            -0.0042,
+            0.248,
+            0.08
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "area_m2": 0.0,
+          "volume_share_m3": 0.0015,
+          "half_height_m": 0.02,
+          "normal_drag_coefficient": 0.0,
+          "skin_drag_coefficient": 0.0
+        },
+        {
+          "name": "starboard_buoy_lower",
+          "position_body_m": [
+            -0.0042,
+            -0.248,
+            0.0
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "area_m2": 0.0,
+          "volume_share_m3": 0.0015,
+          "half_height_m": 0.02,
+          "normal_drag_coefficient": 0.0,
+          "skin_drag_coefficient": 0.0
+        },
+        {
+          "name": "starboard_buoy_mid",
+          "position_body_m": [
+            -0.0042,
+            -0.248,
+            0.04
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "area_m2": 0.0,
+          "volume_share_m3": 0.003,
+          "half_height_m": 0.02,
+          "normal_drag_coefficient": 0.0,
+          "skin_drag_coefficient": 0.0
+        },
+        {
+          "name": "starboard_buoy_upper",
+          "position_body_m": [
+            -0.0042,
+            -0.248,
+            0.08
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "area_m2": 0.0,
+          "volume_share_m3": 0.0015,
+          "half_height_m": 0.02,
+          "normal_drag_coefficient": 0.0,
+          "skin_drag_coefficient": 0.0
+        },
+        {
+          "name": "center_drag_x_front",
+          "position_body_m": [
+            0.203,
+            0.0,
+            0.01
+          ],
+          "normal_body": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "area_m2": 0.0192,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.054,
+          "quadrature_spans_body_m": [
+            [
+              0.0,
+              0.113,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.108
+            ]
+          ],
+          "normal_drag_coefficient": 0.85
+        },
+        {
+          "name": "center_drag_x_rear",
+          "position_body_m": [
+            -0.213,
+            0.0,
+            0.01
+          ],
+          "normal_body": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "area_m2": 0.0192,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.054,
+          "quadrature_spans_body_m": [
+            [
+              0.0,
+              0.113,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.108
+            ]
+          ],
+          "normal_drag_coefficient": 0.85
+        },
+        {
+          "name": "center_drag_y_port",
+          "position_body_m": [
+            -0.005,
+            0.113,
+            0.01
+          ],
+          "normal_body": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "area_m2": 0.0468,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.054,
+          "quadrature_spans_body_m": [
+            [
+              0.208,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.108
+            ]
+          ],
+          "normal_drag_coefficient": 0.95
+        },
+        {
+          "name": "center_drag_y_starboard",
+          "position_body_m": [
+            -0.005,
+            -0.113,
+            0.01
+          ],
+          "normal_body": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "area_m2": 0.0468,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.054,
+          "quadrature_spans_body_m": [
+            [
+              0.208,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.108
+            ]
+          ],
+          "normal_drag_coefficient": 0.95
+        },
+        {
+          "name": "center_drag_z_top",
+          "position_body_m": [
+            -0.005,
+            0.0,
+            0.118
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "area_m2": 0.047,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.005,
+          "quadrature_spans_body_m": [
+            [
+              0.208,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.113,
+              0.0
+            ]
+          ],
+          "normal_drag_coefficient": 1.0
+        },
+        {
+          "name": "center_drag_z_bottom",
+          "position_body_m": [
+            -0.005,
+            0.0,
+            -0.098
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "area_m2": 0.047,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.005,
+          "quadrature_spans_body_m": [
+            [
+              0.208,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.113,
+              0.0
+            ]
+          ],
+          "normal_drag_coefficient": 1.0
+        },
+        {
+          "name": "port_drag_x_front",
+          "position_body_m": [
+            0.351,
+            0.248,
+            -0.082
+          ],
+          "normal_body": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "area_m2": 0.0046,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.0305,
+          "quadrature_spans_body_m": [
+            [
+              0.0,
+              0.048,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.061
+            ]
+          ]
+        },
+        {
+          "name": "port_drag_x_rear",
+          "position_body_m": [
+            -0.359,
+            0.248,
+            -0.082
+          ],
+          "normal_body": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "area_m2": 0.0046,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.0305,
+          "quadrature_spans_body_m": [
+            [
+              0.0,
+              0.048,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.061
+            ]
+          ]
+        },
+        {
+          "name": "port_drag_y_outer",
+          "position_body_m": [
+            -0.004,
+            0.296,
+            -0.082
+          ],
+          "normal_body": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "area_m2": 0.0433,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.0305,
+          "quadrature_spans_body_m": [
+            [
+              0.355,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.061
+            ]
+          ]
+        },
+        {
+          "name": "port_drag_y_inner",
+          "position_body_m": [
+            -0.004,
+            0.2,
+            -0.082
+          ],
+          "normal_body": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "area_m2": 0.0433,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.0305,
+          "quadrature_spans_body_m": [
+            [
+              0.355,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.061
+            ]
+          ]
+        },
+        {
+          "name": "port_drag_z_top",
+          "position_body_m": [
+            -0.004,
+            0.248,
+            -0.021
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "area_m2": 0.0341,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.005,
+          "quadrature_spans_body_m": [
+            [
+              0.355,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.048,
+              0.0
+            ]
+          ]
+        },
+        {
+          "name": "port_drag_z_bottom",
+          "position_body_m": [
+            -0.004,
+            0.248,
+            -0.143
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "area_m2": 0.0341,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.005,
+          "quadrature_spans_body_m": [
+            [
+              0.355,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.048,
+              0.0
+            ]
+          ]
+        },
+        {
+          "name": "starboard_drag_x_front",
+          "position_body_m": [
+            0.351,
+            -0.248,
+            -0.082
+          ],
+          "normal_body": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "area_m2": 0.0046,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.0305,
+          "quadrature_spans_body_m": [
+            [
+              0.0,
+              0.048,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.061
+            ]
+          ]
+        },
+        {
+          "name": "starboard_drag_x_rear",
+          "position_body_m": [
+            -0.359,
+            -0.248,
+            -0.082
+          ],
+          "normal_body": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "area_m2": 0.0046,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.0305,
+          "quadrature_spans_body_m": [
+            [
+              0.0,
+              0.048,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.061
+            ]
+          ]
+        },
+        {
+          "name": "starboard_drag_y_inner",
+          "position_body_m": [
+            -0.004,
+            -0.2,
+            -0.082
+          ],
+          "normal_body": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "area_m2": 0.0433,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.0305,
+          "quadrature_spans_body_m": [
+            [
+              0.355,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.061
+            ]
+          ]
+        },
+        {
+          "name": "starboard_drag_y_outer",
+          "position_body_m": [
+            -0.004,
+            -0.296,
+            -0.082
+          ],
+          "normal_body": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "area_m2": 0.0433,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.0305,
+          "quadrature_spans_body_m": [
+            [
+              0.355,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.061
+            ]
+          ]
+        },
+        {
+          "name": "starboard_drag_z_top",
+          "position_body_m": [
+            -0.004,
+            -0.248,
+            -0.021
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "area_m2": 0.0341,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.005,
+          "quadrature_spans_body_m": [
+            [
+              0.355,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.048,
+              0.0
+            ]
+          ]
+        },
+        {
+          "name": "starboard_drag_z_bottom",
+          "position_body_m": [
+            -0.004,
+            -0.248,
+            -0.143
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "area_m2": 0.0341,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.005,
+          "quadrature_spans_body_m": [
+            [
+              0.355,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.048,
+              0.0
+            ]
+          ]
+        },
+        {
+          "name": "frame_drag_x_front",
+          "position_body_m": [
+            0.3,
+            0.0,
+            0.05
+          ],
+          "normal_body": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "area_m2": 0.015,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.08,
+          "quadrature_spans_body_m": [
+            [
+              0.0,
+              0.3,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.16
+            ]
+          ],
+          "normal_drag_coefficient": 1.1,
+          "skin_drag_coefficient": 0.015
+        },
+        {
+          "name": "frame_drag_x_rear",
+          "position_body_m": [
+            -0.3,
+            0.0,
+            0.05
+          ],
+          "normal_body": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "area_m2": 0.015,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.08,
+          "quadrature_spans_body_m": [
+            [
+              0.0,
+              0.3,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.16
+            ]
+          ],
+          "normal_drag_coefficient": 1.1,
+          "skin_drag_coefficient": 0.015
+        },
+        {
+          "name": "frame_drag_y_port",
+          "position_body_m": [
+            0.0,
+            0.3,
+            0.05
+          ],
+          "normal_body": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "area_m2": 0.025,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.08,
+          "quadrature_spans_body_m": [
+            [
+              0.3,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.16
+            ]
+          ],
+          "normal_drag_coefficient": 1.1,
+          "skin_drag_coefficient": 0.015
+        },
+        {
+          "name": "frame_drag_y_starboard",
+          "position_body_m": [
+            0.0,
+            -0.3,
+            0.05
+          ],
+          "normal_body": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "area_m2": 0.025,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.08,
+          "quadrature_spans_body_m": [
+            [
+              0.3,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.16
+            ]
+          ],
+          "normal_drag_coefficient": 1.1,
+          "skin_drag_coefficient": 0.015
+        },
+        {
+          "name": "frame_drag_z_top",
+          "position_body_m": [
+            0.0,
+            0.0,
+            0.2
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "area_m2": 0.03,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.01,
+          "quadrature_spans_body_m": [
+            [
+              0.3,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.3,
+              0.0
+            ]
+          ],
+          "normal_drag_coefficient": 1.1,
+          "skin_drag_coefficient": 0.015
+        },
+        {
+          "name": "frame_drag_z_bottom",
+          "position_body_m": [
+            0.0,
+            0.0,
+            -0.12
+          ],
+          "normal_body": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "area_m2": 0.03,
+          "volume_share_m3": 0.0,
+          "half_height_m": 0.01,
+          "quadrature_spans_body_m": [
+            [
+              0.3,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.3,
+              0.0
+            ]
+          ],
+          "normal_drag_coefficient": 1.1,
+          "skin_drag_coefficient": 0.015
+        }
+      ]
+    },
+    "current_field": {
+      "active": true,
+      "calibration_status": "uncalibrated_pool_prior",
+      "base_velocity_world_mps": [
+        0.01,
+        0.0,
+        0.0
+      ],
+      "origin_world_m": [
+        0.0,
+        0.0,
+        -1.5
+      ],
+      "gradient_per_s": [
+        [
+          0.0,
+          0.0015,
+          0.0
+        ],
+        [
+          -0.001,
+          0.0,
+          0.0005
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "spatial_modes": [
+        {
+          "amplitude_mps": [
+            0.01,
+            0.003,
+            0.0
+          ],
+          "wave_vector_rad_per_m": [
+            0.0,
+            0.5,
+            0.0
+          ],
+          "phase_rad": 0.4
+        },
+        {
+          "amplitude_mps": [
+            0.0,
+            0.008,
+            0.002
+          ],
+          "wave_vector_rad_per_m": [
+            0.25,
+            0.0,
+            0.35
+          ],
+          "phase_rad": -0.7
+        }
+      ],
+      "turbulence": {
+        "active": true,
+        "seed": 260827,
+        "modes": [
+          {
+            "amplitude_mps": [
+              0.006,
+              0.002,
+              0.001
+            ],
+            "frequency_hz": 0.03
+          },
+          {
+            "amplitude_mps": [
+              0.002,
+              0.005,
+              0.001
+            ],
+            "frequency_hz": 0.07
+          },
+          {
+            "amplitude_mps": [
+              0.001,
+              0.001,
+              0.002
+            ],
+            "frequency_hz": 0.11
+          }
+        ]
+      },
+      "max_speed_mps": 0.08,
+      "note": "Deterministic low-order indoor-pool prior. It is not CFD and has not been fitted to ADV/current-meter measurements."
+    }
+  },
+  "research_pool_distributed_hybrid": {
+    "extends": "research_pool_distributed",
+    "distributed_hydrodynamics_calibration": {
+      "calibration_status": "stonefish_ellipsoid_hybrid_prior",
+      "residual_linear_damping": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "residual_quadratic_damping": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "coefficient_provenance": "Patch scales/restoring: existing Stonefish/ellipsoid virtual prior. Residual linear damping is implemented but disabled: the former crossover-speed candidate was not measurement-backed and increased reverse yaw excursion in recorded final-SERVO replay.",
+      "buoyancy_position_offset_body_m": [
+        0.0,
+        0.0,
+        -0.0092608788
+      ],
+      "normal_drag_axis_scale": [
+        3.1392846302,
+        1.8974781726,
+        2.0601653105
+      ],
+      "residual_restoring": {
+        "active": true,
+        "roll_stiffness_nm_per_rad": 41.5,
+        "pitch_stiffness_nm_per_rad": 110.0
+      }
+    }
+  },
+  "research_pool_distributed_waves": {
+    "extends": "research_pool_distributed",
+    "free_surface": {
+      "mode": "harmonic",
+      "reference_height_world_m": 0.0,
+      "calibration_status": "uncalibrated_pool_prior",
+      "provenance": "Small deterministic finite-depth indoor-pool ripple example; replace amplitudes, directions and spectra with measured surface records.",
+      "wave_kinematics": "finite_depth_gravity",
+      "water_depth_m": 5.0,
+      "gravity_mps2": 9.81,
+      "max_orbital_speed_mps": 0.25,
+      "harmonics": [
+        {
+          "amplitude_m": 0.012,
+          "wave_vector_rad_per_m": [
+            1.2,
+            0.0
+          ],
+          "phase_rad": 0.0
+        },
+        {
+          "amplitude_m": 0.006,
+          "wave_vector_rad_per_m": [
+            0.0,
+            2.0
+          ],
+          "phase_rad": 1.1
+        }
+      ]
+    }
+  }
+}

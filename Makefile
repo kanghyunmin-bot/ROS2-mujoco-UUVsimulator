@@ -1,15 +1,41 @@
 # The documentation toolchain is independent of the simulator and ROS workspace.
 .DEFAULT_GOAL := help
+SIM_ENV ?= .venv
+PYTHON ?= $(SIM_ENV)/bin/python
+RUNNER := uuv_mujoco/run_uuv_mujoco.py
 DOC_ENV ?= .venv-docs
-export PATH := $(abspath $(DOC_ENV))/bin:$(abspath $(DOC_ENV))/os/usr/bin:$(PATH)
-export LD_LIBRARY_PATH := $(abspath $(DOC_ENV))/os/usr/lib/x86_64-linux-gnu$(if $(LD_LIBRARY_PATH),:$(LD_LIBRARY_PATH))
+DOC_TARGETS := docs-setup docs docs-serve docs-api docs-check docs-snapshot
+$(DOC_TARGETS): export PATH := $(abspath $(DOC_ENV))/bin:$(abspath $(DOC_ENV))/os/usr/bin:$(PATH)
+$(DOC_TARGETS): export LD_LIBRARY_PATH := $(abspath $(DOC_ENV))/os/usr/lib/x86_64-linux-gnu$(if $(LD_LIBRARY_PATH),:$(LD_LIBRARY_PATH))
 export PYTHONDONTWRITEBYTECODE := 1
 export DISABLE_MKDOCS_2_WARNING := true
 export NO_MKDOCS_2_WARNING := 1
 .PHONY: help docs-setup docs docs-serve docs-check docs-api docs-snapshot
 
 help:
+	@echo 'make setup | run | headless [ARGS="--steps 2000"] | test | ros2-build | ros2'
 	@echo 'make docs-setup | docs | docs-serve | docs-check [BASE=origin/main] | docs-api | docs-snapshot VERSION=vX.Y.Z'
+
+.PHONY: setup run headless test
+setup:
+	python3 -m venv $(SIM_ENV)
+	$(PYTHON) -m pip install -r requirements.txt
+
+run:
+	$(PYTHON) $(RUNNER) $(ARGS)
+
+headless:
+	$(PYTHON) $(RUNNER) --headless $(ARGS)
+
+test:
+	$(PYTHON) -m pytest -q tests
+
+.PHONY: ros2-build ros2
+ros2-build:
+	bash -ec 'source /opt/ros/jazzy/setup.bash && cd ros2 && colcon build --base-paths src'
+
+ros2:
+	SIM_ENV=$(SIM_ENV) bash ros2/run.bash $(ARGS)
 
 docs-setup:
 	python3 -m venv $(DOC_ENV)
@@ -20,7 +46,7 @@ docs:
 	$(DOC_ENV)/bin/mkdocs build --strict
 
 docs-serve:
-	$(DOC_ENV)/bin/mkdocs serve --dev-addr 127.0.0.1:8000 --watch uuv_mujoco/current/bridge --watch uuv_mujoco/current/physics --watch uuv_mujoco/current/sim/physics --watch rospkg/src/kmu26_auv_buoy_vision_control/include
+	$(DOC_ENV)/bin/mkdocs serve --dev-addr 127.0.0.1:8000 --watch uuv_mujoco/bridge --watch uuv_mujoco/physics --watch uuv_mujoco/sim/physics --watch include
 
 docs-api: docs
 	$(DOC_ENV)/bin/python tools/check_doc_api.py --update

@@ -23,6 +23,27 @@
 
 ## 변경 이력
 
+### 시뮬레이터 전용 브랜치
+
+- C++ 코드는 `#include "depth_conversion.hpp"`와 `uuv_sim::pose_z_to_positive_down_depth`를 사용한다. 기존 `auv_buoy_vision_control` 네임스페이스를 쓰는 대회 코드와 헤더는 [전체 버전](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/tree/legacy)에 남겨 두었다. 인자 순서와 단위, 부호 처리 방식은 같다.
+- 기존 `bridge.sitl_contract` 호환 모듈은 `sim.contracts`의 해당 하위 모듈에서 직접 가져온다. 사용하지 않는 GUI 준비 상태 표시, 대회 접촉 재질, 구형 SLAM 평가·입력 검증 도구, 실험 전용 센서 설정과 장착하지 않은 소나 외형은 전체 버전에서 확인한다. Ping360 센서 모델과 메시지는 유지한다.
+- `make docs-check BASE=origin/legacy`로 API 변경을 확인하고 `make test`로 추진기·센서 회귀 시험을 실행한다.
+
+### BlueROV2 독립 실행 구조
+
+[분리 전 전체 프로젝트](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/tree/89000c154978aa106a6b4eccedf40ad01f8aa735)에 대회 제어, 인식·학습, 구형 GUI와 이전 실험이 보존돼 있다. 기존 실험을 재현할 때는 해당 커밋을 사용한다.
+
+| 기존 경로 또는 동작 | 현재 사용법 |
+| --- | --- |
+| `uuv_mujoco/current/run_uuv_mujoco.py` | `make run` 또는 `uuv_mujoco/run_uuv_mujoco.py` |
+| 대회 미션이 포함된 수조 | 기본 BlueROV2 수조와 DFKI 재생 전용 장면 |
+| `rospkg/src/` | `ros2/src/`에서 메시지 3종만 빌드 |
+| 8개 추진기와 대회 기체의 센서 위치 기본값 | BlueROV2 6개 추진기와 MJCF 센서 위치 사용 |
+| ROS 2 초기화 실패 후 단독 실행 | `--ros2`를 명시한 경우 실패 상태로 종료 |
+| 기존 물리·브리지 문서 | `make docs-check`로 공개 API와 링크 검사 |
+
+`make test`와 `make headless ARGS="--steps 2000"`으로 기본 실행을 확인한다.
+
 ### 문서 자동화 도입
 
 기준 커밋 `24708fee09`의 호출 방법과 실험 경로를 유지한다. 기존 사용자가 바꿀 설정은 없다.

@@ -2,11 +2,32 @@
 
 import ast
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
+from urllib.parse import quote
 
 from mkdocs.structure.files import File
+
+
+def on_config(config, **kwargs):
+    """Point edits at the branch being documented, including Actions checkouts."""
+    branch = os.getenv("GITHUB_HEAD_REF") or os.getenv("GITHUB_REF_NAME")
+    if not branch:
+        ref = subprocess.run(
+            ["git", "branch", "--show-current"], capture_output=True, text=True
+        )
+        branch = ref.stdout.strip()
+    config.edit_uri = f"edit/{quote(branch, safe='/')}/docx/" if branch else ""
+    return config
+
+
+def on_page_context(context, page, config, **kwargs):
+    """Doxygen and other synthetic pages have no editable Markdown source."""
+    if not (Path(config.docs_dir) / page.file.src_uri).is_file():
+        page.edit_url = None
+    return context
 
 
 def on_files(files, config, **kwargs):

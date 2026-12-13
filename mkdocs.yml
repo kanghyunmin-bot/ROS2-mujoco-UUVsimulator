@@ -3,7 +3,7 @@ site_description: BlueROV2 실험을 재현하는 개발자 문서
 docs_dir: docx
 site_dir: .docs-build/site
 repo_url: https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator
-edit_uri: edit/main/docx/
+edit_uri: ""  # tools/docsite.py resolves the branch at build time.
 exclude_docs: |
   requirements.txt
   api/signatures.json
@@ -20,6 +20,7 @@ theme:
     - navigation.sections
     - navigation.top
     - content.code.copy
+    - content.action.edit
 nav:
   - 시작하기: index.md
   - 구조와 설계 결정: architecture.md
@@ -32,7 +33,7 @@ plugins:
   - mkdocstrings:
       handlers:
         python:
-          paths: [uuv_mujoco/current]
+          paths: [uuv_mujoco]
           options:
             allow_inspection: false
             show_root_heading: true
@@ -45,7 +46,7 @@ plugins:
       save-api: .docs-build/doxygen
       projects:
         cpp:
-          src-dirs: "rospkg/src/kmu26_auv_buoy_vision_control/include/auv_buoy_vision_control"
+          src-dirs: "include"
           full-doc: true
           doxy-cfg:
             QUIET: "YES"
