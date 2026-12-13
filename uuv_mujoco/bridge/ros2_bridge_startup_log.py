@@ -23,6 +23,7 @@ def log_ros2_bridge_startup(self) -> None:
     self.node.get_logger().info(
         build_ros2_bridge_active_log(
             mavros_surface_enabled=bool(self._mavros_surface_enabled),
+            real_pkg_compat=bool(self._real_pkg_compat),
             strict_sitl_sensor_transport=bool(
                 getattr(self, "_strict_sitl_sensor_transport", False)
             ),

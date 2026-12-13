@@ -7,6 +7,7 @@ def build_bridge_topic_summary(
     *,
     enable_ping360: bool,
     real_pkg_compat: bool,
+    mavros_surface_enabled: bool = False,
     strict_sitl_sensor_transport: bool = False,
     unsafe_legacy_ground_truth_odometry_filtered: bool = False,
 ) -> str:
@@ -56,7 +57,7 @@ def build_bridge_topic_summary(
         bridge_topics += (
             ", /odometry/filtered(UNSAFE LEGACY exact-state alias; not an estimate)"
         )
-    if not real_pkg_compat:
+    if mavros_surface_enabled and not real_pkg_compat:
         bridge_topics += (
             ", /mavros/state, /mavros/imu/*, /mavros/vfr_hud, "
             "/mavros/local_position/pose, /mavros/local_position/velocity_local, "
@@ -88,6 +89,7 @@ def build_sitl_transport_summary(*, sitl_mavlink_endpoint: str | None) -> str:
 def build_ros2_bridge_active_log(
     *,
     mavros_surface_enabled: bool,
+    real_pkg_compat: bool = False,
     strict_sitl_sensor_transport: bool = False,
     unsafe_legacy_ground_truth_odometry_filtered: bool = False,
 ) -> str:
@@ -110,6 +112,8 @@ def build_ros2_bridge_active_log(
                 "/odometry/filtered"
             )
         return summary
+    if not real_pkg_compat:
+        return "ROS2 sensor bridge active, MAVROS compatibility disabled"
     strict_sensor_summary = (
         "/mavros/imu/data_raw, /mavros/imu/static_pressure "
         "(bridge delivery-driven), /mavros/imu/data (external MAVROS AHRS), "

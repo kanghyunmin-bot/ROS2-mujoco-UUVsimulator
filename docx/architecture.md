@@ -60,4 +60,12 @@ bash tools/compare_transport.bash
 
 물리 루프만 확인할 때는 `make headless ARGS="--steps 20000 --unpaced"`를 사용한다. 외부 시간에 맞춰야 하는 SITL에는 이 옵션을 쓸 수 없다.
 
-MAVSDK, Viser, Newton과 OpenFOAM은 검토 대상이다.
+## ArduSub와 상위 제어
+
+`make sitl`은 로컬 ArduSub와 MuJoCo를 실행한다. MuJoCo가 생성한 센서 상태와 펌웨어의 서보 출력은 JSON UDP로 교환한다. Python 제어기는 MAVSDK로 ArduSub에 직접 연결한다. 기본 연결은 루프백 UDP 14540이다. 펌웨어와 시뮬레이터는 별도 프로세스로 실행된다. 실행별 펌웨어 로그와 파라미터는 `logs/sitl/`에 분리한다.
+
+- `make sitl ARGS="--check"`는 기체 식별, 자세, 서보 출력과 버전 조회 응답을 검사하고 종료한다. 시동이나 모드 전환 명령은 보내지 않는다.
+- `make sitl ARGS="--ros2"`는 센서용 ROS 2 브리지를 추가한다. MAVSDK의 제어 링크와 독립적이다. `--qgc`는 별도로 UDP 14550에 QGroundControl용 출력을 연다.
+- `make ros2 ARGS="--ros2-mavros-compat"`는 이전 토픽과 서비스를 사용하는 제어기를 위한 실행 경로다. 기존 외부 MAVROS 실행법은 [이전 안내](migration.md)에 정리했다.
+
+Viser, Newton과 OpenFOAM은 검토 대상이다.

@@ -50,6 +50,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.steps is not None and (not args.headless or args.steps < 1):
         parser.error("--steps requires --headless and a positive count")
+    if args.ros2_mavros_compat and not args.ros2:
+        parser.error("--ros2-mavros-compat requires --ros2")
     if args.unpaced and (not args.headless or not args.steps or args.sitl):
         parser.error("--unpaced requires --headless --steps N without SITL")
     profile_setup = load_runner_profile_setup(
@@ -137,4 +139,7 @@ def _install_debug_traceback_signal() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        raise SystemExit(130) from None

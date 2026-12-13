@@ -1,5 +1,11 @@
 # 변경 및 이전
 
+## MAVROS 호환 경로 분리
+
+기준 커밋 `7b15885`의 `make ros2`는 MAVROS 형식의 토픽과 서비스를 기본 제공했다. 이제 기본값은 센서 브리지다. 기존 `/mavros/*` 토픽이나 서비스가 필요한 제어기는 `ros-jazzy-mavros-msgs` 설치 후 `--ros2-mavros-compat`을 추가한다. 외부 MAVROS 노드와 연결하는 경우는 기존 `--ros2-real-pkg-compat`을 유지한다. 두 옵션은 함께 사용할 수 없다.
+
+새 코드에서는 `uuv_mujoco.sitl.simulation`으로 시뮬레이터를 시작하거나, 이미 실행 중인 별도 ArduSub의 MAVLink 포트에는 `uuv_mujoco.mavsdk_client.connect_ardusub`으로 연결한다. 두 클라이언트가 같은 포트를 점유하지 않게 한다. 수동 입력과 상태 조회가 제공되며 기존 서비스 전체와 일대일 대응하지 않는다. 이전 벤치마크와 비교할 때는 활성 토픽 구성도 기록한다.
+
 ## 호환성 규칙
 
 | 상태 | 적용 기준 |

@@ -34,7 +34,7 @@ def configure_ros_runtime_state(self) -> None:
 
 
 def init_ros_runtime(self) -> None:
-    imports = load_ros2_runtime_imports()
+    imports = load_ros2_runtime_imports(mavros=self._mavros_surface_enabled)
     bind_ros2_runtime_imports(self, imports)
     direct_dvl_ros = not self._dvl_device_emulator_enabled
     if (

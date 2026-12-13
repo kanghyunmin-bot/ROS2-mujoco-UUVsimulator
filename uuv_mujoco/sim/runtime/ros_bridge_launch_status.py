@@ -14,6 +14,7 @@ def print_ros_bridge_launch_summary(args, *, enable_ros2: bool) -> None:
             build_bridge_topic_summary(
                 enable_ping360=not args.no_ping360,
                 real_pkg_compat=bool(args.ros2_real_pkg_compat),
+                mavros_surface_enabled=bool(getattr(args, "ros2_mavros_compat", False)),
                 strict_sitl_sensor_transport=bool(
                     args.ros2 and args.sitl and args.ros2_real_pkg_compat
                 ),

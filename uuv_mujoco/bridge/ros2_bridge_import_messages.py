@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 
-def load_ros2_message_imports() -> dict[str, object]:
+def load_ros2_message_imports(*, mavros: bool) -> dict[str, object]:
     from geometry_msgs.msg import (
         PoseStamped,
         PoseWithCovarianceStamped,
@@ -12,11 +12,6 @@ def load_ros2_message_imports() -> dict[str, object]:
         TwistWithCovarianceStamped,
         Vector3Stamped,
     )
-    from mavros_msgs.msg import ManualControl, OverrideRCIn, PositionTarget, RCIn, VfrHud
-    from mavros_msgs.msg import State as MavrosState
-    from mavros_msgs.srv import CommandBool as MavrosCommandBool
-    from mavros_msgs.srv import CommandLong as MavrosCommandLong
-    from mavros_msgs.srv import SetMode as MavrosSetMode
     from nav_msgs.msg import Odometry
     from rosgraph_msgs.msg import Clock
     from sensor_msgs.msg import BatteryState, CameraInfo, CompressedImage, FluidPressure, Image, Imu, LaserScan, Range
@@ -45,6 +40,31 @@ def load_ros2_message_imports() -> dict[str, object]:
         "String": String,
         "Trigger": Trigger,
         "TFMessage": TFMessage,
+        **_mavros_types(mavros),
+    }
+
+
+def _mavros_types(enabled: bool) -> dict[str, object | None]:
+    if not enabled:
+        return dict.fromkeys((
+            "ManualControl", "OverrideRCIn", "RCIn", "RCOut", "PositionTarget", "VfrHud",
+            "MavrosState", "MavrosCommandBool", "MavrosCommandLong", "MavrosSetMode",
+        ))
+    try:
+        from mavros_msgs.msg import ManualControl, OverrideRCIn, PositionTarget, RCIn, VfrHud
+        from mavros_msgs.msg import State as MavrosState
+        from mavros_msgs.srv import CommandBool as MavrosCommandBool
+        from mavros_msgs.srv import CommandLong as MavrosCommandLong
+        from mavros_msgs.srv import SetMode as MavrosSetMode
+    except ImportError as exc:
+        raise RuntimeError("--ros2-mavros-compat requires mavros_msgs") from exc
+    try:
+        from mavros_msgs.msg import RCOut
+    except ImportError:
+        RCOut = None
+
+    return {
+        "RCOut": RCOut,
         "ManualControl": ManualControl,
         "OverrideRCIn": OverrideRCIn,
         "RCIn": RCIn,
@@ -58,11 +78,6 @@ def load_ros2_message_imports() -> dict[str, object]:
 
 
 def load_optional_ros2_message_imports() -> dict[str, object | None]:
-    try:
-        from mavros_msgs.msg import RCOut
-    except Exception:
-        RCOut = None
-
     try:
         from auv_dvl_a50_msg.msg import DVL as DVLMsg
         from auv_dvl_a50_msg.msg import DVLDR as DVLDRMsg
@@ -94,7 +109,6 @@ def load_optional_ros2_message_imports() -> dict[str, object | None]:
         AudioInfo = None
 
     return {
-        "RCOut": RCOut,
         "DVLMsg": DVLMsg,
         "DVLDRMsg": DVLDRMsg,
         "DVLPackage": DVLPackage,

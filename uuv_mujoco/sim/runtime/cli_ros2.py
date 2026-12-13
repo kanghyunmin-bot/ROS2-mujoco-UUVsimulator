@@ -18,10 +18,15 @@ def add_ros2_args(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="Enable ROS2 transport topics (/cmd_vel as TwistStamped, /imu/data, /dvl/*)",
     )
-    parser.add_argument(
+    compat = parser.add_mutually_exclusive_group()
+    compat.add_argument(
+        "--ros2-mavros-compat", action="store_true",
+        help="Enable the legacy simulator /mavros topics and services (requires mavros_msgs)",
+    )
+    compat.add_argument(
         "--ros2-real-pkg-compat",
         action="store_true",
-        help="Keep ROS2 sensor topics but reduce the simulator MAVROS surface to compat-only (/mavros/vfr_hud) for external MAVROS.",
+        help="Keep the raw sensor interface for an external MAVROS node.",
     )
     parser.add_argument(
         UNSAFE_LEGACY_GROUND_TRUTH_ODOMETRY_FILTERED_CLI,

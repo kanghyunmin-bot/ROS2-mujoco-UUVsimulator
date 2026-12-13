@@ -34,9 +34,36 @@ make test
 | `uuv_mujoco/real2sim/` | DFKI 기록 전처리, 모델 추정, 독립 시험 재생 |
 | `tests/` · `docx/` · `tools/` | 회귀 테스트, [개발 문서](docx/index.md), API 검사 |
 
-## 외부 연결
+## MAVSDK로 ArduSub SITL 실행
 
-ROS 2 Jazzy 환경에는 colcon, rclpy, 표준 센서·항법 메시지 및 `ros-jazzy-mavros-msgs`, `ros-jazzy-rmw-zenoh-cpp`가 필요하다. 별도 셸에서 아래 명령으로 센서 브리지를 실행한다. ROS 2 노드 간 통신을 시험할 때는 동일한 `ROS_DOMAIN_ID`를 사용한다.
+ArduPilot 빌드 디렉터리에 `build/sitl/bin/ardusub`와 `Tools/autotest/default_params/sub.parm`이 필요하다.
+`make setup` 이후 프로젝트 루트에서 실행한다. ROS 2 환경을 불러올 필요가 없다.
+
+```bash
+export ARDUPILOT_ROOT=/path/to/ardupilot
+make sitl-setup
+make sitl ARGS="--check"
+make sitl
+```
+
+`--check`는 별도 창 없이 기체의 응답을 확인하고 종료한다. `make sitl`은 뷰어와 로컬 펌웨어를 함께 실행한다.
+Python에서 직접 제어할 경우 위 실행을 종료한 뒤 다음처럼 세션을 연다. SDK 버전은 네이티브 바인딩 4.5.0을 사용한다.
+
+```python
+import os
+from uuv_mujoco.sitl import simulation
+
+with simulation(os.environ["ARDUPILOT_ROOT"], sim_args=["--headless"]) as (sub, process):
+    print(sub.read("ATTITUDE"))
+    print(sub.check_link())
+```
+
+`sub.manual(x, y, z, r)`은 정규화된 수동 입력 한 건을 보낸다. 중립값은 `(0, 0, 0.5, 0)`이다.
+[API](docx/api/python.md)와 [기존 MAVROS 제어기 이전 방법](docx/migration.md)을 참조한다.
+
+## 선택형 ROS 2 센서 브리지
+
+ROS 2 Jazzy 환경에는 colcon, rclpy, 표준 센서·항법 메시지 및 `ros-jazzy-rmw-zenoh-cpp`가 필요하다. MAVSDK 세션에도 `make sitl ARGS="--ros2"`로 이 브리지를 추가할 수 있다. 별도 셸에서 아래 명령으로 센서 브리지를 실행한다. ROS 2 노드 간 통신을 시험할 때는 동일한 `ROS_DOMAIN_ID`를 사용한다.
 
 ```bash
 make ros2-build

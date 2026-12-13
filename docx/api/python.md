@@ -1,5 +1,14 @@
 # Python API
 
+## ArduSub SITL과 MAVSDK
+
+프로젝트 루트에서 `from uuv_mujoco.sitl import simulation`으로 시작한다.
+패키지는 `make sitl-setup`으로 설치한다.
+
+::: sitl
+
+::: mavsdk_client
+
 ## T200 추진기
 
 실시간 경로와 오프라인 곡선 선택은 전압 처리 방식이 다르다. 로그를 비교할 때 경로와 실제로 적용한 전압을 함께 기록한다.

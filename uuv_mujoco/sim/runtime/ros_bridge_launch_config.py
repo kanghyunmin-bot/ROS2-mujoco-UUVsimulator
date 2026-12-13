@@ -43,7 +43,7 @@ def ros_bridge_kwargs_from_args(
         "camera_calib_left": args.ros2_camera_calib_left,
         "camera_calib_right": args.ros2_camera_calib_right,
         "enable_ros": bool(args.ros2),
-        "enable_mavros_surface": not args.ros2_real_pkg_compat,
+        "enable_mavros_surface": bool(args.ros2 and getattr(args, "ros2_mavros_compat", False)),
         "real_pkg_compat": bool(args.ros2_real_pkg_compat),
         "unsafe_legacy_ground_truth_odometry_filtered": bool(
             getattr(args, "unsafe_legacy_ground_truth_odometry_filtered", False)

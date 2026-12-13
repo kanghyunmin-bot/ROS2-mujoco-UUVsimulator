@@ -47,7 +47,7 @@ class Ros2Bridge:
         camera_calib_left: str = "",
         camera_calib_right: str = "",
         enable_ros: bool = True,
-        enable_mavros_surface: bool = True,
+        enable_mavros_surface: bool = False,
         real_pkg_compat: bool = False,
         enable_ping360: bool = True,
         ping360_config_path: str = "",

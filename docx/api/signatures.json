@@ -135,6 +135,12 @@
   "cpp:uuv_sim::pose_z_to_positive_down_depth": [
     "double (const double pose_z_m, const double scale, const double offset_m)"
   ],
+  "mavsdk_client.ArduSub": "class()",
+  "mavsdk_client.ArduSub.__init__": "(self, system)",
+  "mavsdk_client.ArduSub.check_link": "(self)",
+  "mavsdk_client.ArduSub.manual": "(self, x, y, z, r)",
+  "mavsdk_client.ArduSub.read": "(self, message, timeout=5.0, max_age=3.0)",
+  "mavsdk_client.connect_ardusub": "@contextmanager (port=14540, timeout=10.0)",
   "physics.thruster_performance.ThrusterPerformance": "@dataclass(frozen=True) class()",
   "physics.thruster_performance.ThrusterPerformance.active": "active: bool",
   "physics.thruster_performance.ThrusterPerformance.force_from_norm": "(self, norm_cmd: float) -> float",
@@ -145,5 +151,7 @@
   "physics.thruster_performance.ThrusterPerformance.selected_voltage": "selected_voltage: float | None",
   "physics.thruster_performance.load_thruster_performance": "(path: Path, requested_voltage: float) -> tuple[ThrusterPerformance, str | None]",
   "sim.physics.thruster_dynamics.thruster_response": "(current: float, target: float, dt: float, tau_up: float, tau_down: float) -> float",
-  "sim.physics.thruster_performance_loader.load_thruster_performance_config": "(path: Path, *, requested_voltage: float, direct: bool, include_rpm: bool=False) -> dict"
+  "sim.physics.thruster_performance_loader.load_thruster_performance_config": "(path: Path, *, requested_voltage: float, direct: bool, include_rpm: bool=False) -> dict",
+  "sitl.main": "()",
+  "sitl.simulation": "@contextmanager (ardupilot_root, *, sdk_port=14540, sim_port=9002, ros2=False, qgc=False, sim_args=())"
 }

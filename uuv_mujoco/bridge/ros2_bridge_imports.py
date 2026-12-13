@@ -7,21 +7,20 @@ from .ros2_bridge_import_core import load_ros2_core_imports
 from .ros2_bridge_import_messages import load_optional_ros2_message_imports, load_ros2_message_imports
 
 
-def load_ros2_runtime_imports() -> dict[str, object]:
+def load_ros2_runtime_imports(*, mavros: bool) -> dict[str, object]:
     try:
         core_imports = load_ros2_core_imports()
-        message_imports = load_ros2_message_imports()
+        message_imports = load_ros2_message_imports(mavros=mavros)
         optional_imports = load_optional_ros2_message_imports()
     except ImportError as exc:
         raise RuntimeError(
-            f"ROS 2 import failed ({exc}). Source ROS 2 and install the required message packages, including mavros_msgs."
+            f"ROS 2 import failed ({exc}). Source ROS 2 and install the required message packages for the selected interface."
         ) from exc
 
     log_optional = lambda text: print(text, flush=True)
     return {
         **core_imports,
         **message_imports,
-        "RCOut": optional_message_type("mavros_msgs/RCOut", optional_imports["RCOut"], log=log_optional),
         "DVLMsg": optional_message_type(
             f"{optional_imports['DVLPackage'] or 'auv_dvl_a50_msg'}/DVL",
             optional_imports["DVLMsg"],
