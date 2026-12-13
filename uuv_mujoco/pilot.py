@@ -125,6 +125,7 @@ class Pilot:
         self.sub, self.process, self.link, self.options = sub, process, link, options
         self.events = queue.SimpleQueue()
         self.latest, self.arrivals = {}, {}
+        self.imu_queue = deque(maxlen=20)
         self.seq = 0
         self.frame = None
         self.last_frame = 0.
@@ -139,6 +140,9 @@ class Pilot:
         self.busy = False
         self.done = False
         self.peak_pitch = 0.
+        self.manual = False
+        self.sticks = NEUTRAL
+        self.last_input = self.last_activity = 0.
         self._last_sample = -1
         self._last_sensor = -1
 
@@ -148,14 +152,31 @@ class Pilot:
         if key in ("clock", "battery", "dvl", "bar30", "imu", "ping360", "vehicle"):
             self.latest[key] = json.loads(sample.payload.to_bytes())
             self.arrivals[key] = time.monotonic()
+            if key == 'imu':
+                self.imu_queue.append(self.latest[key])
 
     def fresh(self, key):
         """Return whether a packet has arrived within the topic's time limit."""
         return key in self.arrivals and time.monotonic() - self.arrivals[key] < (2.5 if key == "battery" else 1.)
 
-    def _send(self, name=None):
+    def steer(self, axes, stamp):
+        """Accept only fresh, ordered sticks belonging to the armed simulation."""
+        now = time.monotonic()
+        if not (self.manual and self.phase == "Manual" and self.last_input < stamp <= now
+                and now - stamp < .25 and isinstance(axes, (list, tuple)) and len(axes) == 4
+                and all(type(v) in (float, int) and -1 <= v <= 1 for v in axes)):
+            return False
+        x, y, up, yaw = axes
+        # Keep the same full-scale inputs as the directional tests.
+        self.sticks = (.46*x, .46*y, .5 + .17*up, .37*yaw)
+        self.last_input = stamp
+        if self.sticks != NEUTRAL:
+            self.last_activity = now
+        return True
+
+    def _send(self, name=None, axes=None):
         self.seq += 1
-        x, y, z, r, roll = _command(name)
+        x, y, z, r, roll = _command(name) if axes is None else (*axes, 0.)
         row = dict(seq=self.seq, monotonic_s=time.monotonic(), x=x, y=y, z=z, r=r)
         if roll:
             row["roll"] = roll
@@ -197,6 +218,7 @@ class Pilot:
 
     def stop(self):
         """Cancel the sequence, send neutral, then request a normal disarm."""
+        self.sticks = NEUTRAL
         self.pending.clear()
         self.current = None
         self._send()
@@ -207,8 +229,9 @@ class Pilot:
         _set_armed(self.sub, False)
 
     def _begin(self, request, now):
+        self.manual = request == "Manual"
         self.full = request == "Test all"
-        self.pending = deque(MOVES if self.full else [request])
+        self.pending = deque() if self.manual else deque(MOVES if self.full else [request])
         self.results, self.peak_pitch = [], 0.
         self.done = False
         self.busy = True
@@ -221,6 +244,10 @@ class Pilot:
         self.busy = False
         self.phase = "Ready"
         self.done = True
+        if self.manual:
+            self.manual = False
+            self.status = "Manual stopped"
+            return
         ok = sum(r["passed"] for r in self.results)
         count = len(MOVES) if self.full else 1
         self.status = f"{ok}/{count} passed" if len(self.results) == count else f"Stopped · {len(self.results)}/{count} run"
@@ -252,7 +279,7 @@ class Pilot:
                 if self.busy and self.phase != "Disarming":
                     self.stop()
                 return
-            if self.phase == "Ready" and online and armed is False and event in (*MOVES, "Test all"):
+            if self.phase == "Ready" and online and armed is False and event in (*MOVES, "Test all", "Manual"):
                 self._begin(event, now)
         if not self.busy:
             return
@@ -273,12 +300,27 @@ class Pilot:
             return
         if self.phase == "Arming":
             if armed:
-                self.phase, self.until = "Settle", now + .75
+                if self.manual:
+                    self.phase, self.status = "Manual", "Manual control"
+                    self.last_input = self.last_activity = now
+                    self.sticks = NEUTRAL
+                else:
+                    self.phase, self.until = "Settle", now + .75
             elif now > self.until:
                 self.stop()
                 return
         elif not armed:
             self.stop()
+            return
+        if self.phase == "Manual":
+            age = now - self.last_input
+            if age >= 1. or now - self.last_activity >= 30.:
+                self.stop()
+                return
+            if age >= .25:
+                self.sticks = NEUTRAL
+            if now - self.last_send >= .038:
+                self._send(axes=self.sticks)
             return
         if self.phase == "Settle" and now >= self.until:
             if not self.pending:

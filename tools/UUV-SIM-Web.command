@@ -4,8 +4,8 @@ set -eu
 host=${UUV_SSH_HOST:-}
 url=http://127.0.0.1:8765/
 ready() {
-  /usr/bin/curl -fsS --noproxy '*' --max-time 3 "${url}" 2>/dev/null | /usr/bin/grep -F '<title>Viser</title>' >/dev/null ||
-    /usr/bin/curl -fsS --noproxy '*' --max-time 2 "${url}health" 2>/dev/null | /usr/bin/grep -q 'uuv-sim-zenoh'
+  /usr/bin/curl -fsS --noproxy '*' --max-time 3 "${url}" 2>/dev/null | /usr/bin/grep -E '<title>(Viser|UUV-SIM)' >/dev/null ||
+    /usr/bin/curl -fsS --noproxy '*' --max-time 2 "${url}health" 2>/dev/null | /usr/bin/grep -Eq 'uuv-sim-(zenoh|station)'
 }
 if ready; then
   /usr/bin/open "$url"

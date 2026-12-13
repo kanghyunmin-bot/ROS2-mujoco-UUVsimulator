@@ -85,7 +85,7 @@ class PoolScene:
         client.camera.up_direction = (0.,0.,1.)
         client.camera.position = target + offsets[self.camera_mode]
         client.camera.look_at = target.copy()
-        client.camera.fov = .74
+        client.camera.fov = .74 if self.camera_mode == "Pool" else .50
         client.camera.near = .008
 
     def view(self, mode):

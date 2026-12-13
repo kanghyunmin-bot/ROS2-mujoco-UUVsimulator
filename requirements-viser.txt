@@ -1,1 +1,2 @@
 viser==1.1.1
+websockets>=15,<17

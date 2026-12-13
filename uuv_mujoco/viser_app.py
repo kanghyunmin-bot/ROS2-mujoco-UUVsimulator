@@ -1,155 +1,285 @@
-"""Interactive MuJoCo pool view. All control is confined to a local SITL instance."""
-
+"""Loopback-only BlueROV2 control station with an optional embedded Viser view."""
 import argparse
+import asyncio
 from collections import deque
+import json
+import math
 from pathlib import Path
 import signal
 import time
+from urllib.parse import urlsplit
 
-import numpy as np
-
-from .pilot import Options, SCENE, bench
+from .pilot import MOVES, Options, SCENE, bench
 from .viser_scene import PoolScene
+
+STATIC = Path(__file__).with_name("station")
+SENSORS = ("imu", "bar30", "dvl", "ping360")
 
 
 def panel(pilot):
-    """Display measured data only, hiding stale readings."""
-    def packet(name):
-        return pilot.latest.get(name, {}) if pilot.fresh(name) else {}
+    """Sample telemetry. Never substitute pose, commanded sticks or zeros for missing sensors."""
+    def packet(key):
+        return pilot.latest.get(key, {}) if pilot.fresh(key) else {}
 
-    def fmt(value, unit="", digits=2):
-        return "—" if value is None else f"{value:.{digits}f} {unit}"
+    def fcu(message, names):
+        try:
+            row = pilot.sub.read(message, timeout=0, max_age=.2 if message=="SERVO_OUTPUT_RAW" else .6)
+            values = [row[key] for key in names]
+            if all(math.isfinite(v) for v in values):
+                return values
+        except (TimeoutError, KeyError, TypeError):
+            pass
+        return None
 
-    dvl, pressure, power = packet("dvl"), packet("bar30"), packet("battery")
-    gyro, ping, clock = packet("imu"), packet("ping360"), packet("clock")
-    if not dvl.get("valid"):
-        dvl = {}
-    speeds = dvl.get("velocity_frd_m_s")
-    rates = gyro.get("gyro_rad_s")
-    pa = pressure.get("pressure_pa")
-    live = sum(pilot.fresh(n) for n in ["imu", "bar30", "dvl", "ping360"])
-    sec = clock.get("sim_ns", 0)*1e-9
-    rows = [
-        ("DVL speed", fmt(np.linalg.norm(speeds) if speeds else None, "m/s")),
-        ("Altitude", fmt(dvl.get("altitude_m"), "m")),
-        ("Bar30", fmt(pa/1000 if pa else None, "kPa")),
-        ("IMU yaw rate", fmt(-np.degrees(rates[2]) if rates else None, "°/s", 1)),
-        ("Ping360", fmt(ping["angle_grad"]*.9 if ping else None, "°", 1)),
-        ("Power est.", fmt(power.get("power_w"), "W", 1)),
-    ]
-    cards = "".join(f'<div><div style="color:#91acbe;font-size:11px">{k}</div>'
-                    f'<b style="font:500 15px monospace;color:#e4f6fa">{v}</b></div>' for k, v in rows)
-    return (f'<div style="background:#102431;border:1px solid #2a495b;padding:12px;border-radius:9px">'
-            f'<div style="color:#61ded0;font-size:12px;font-weight:600">ZENOH　{live}/4'
-            f'<span style="float:right;color:#9dbbcc">{sec:.1f} s</span></div>'
-            f'<div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:9px">{cards}</div></div>')
+    stamp = time.monotonic()
+    vehicle, power = packet("vehicle"), packet("battery")
+    imu, bar, dvl, ping = map(packet, SENSORS)
+    valid = dvl.get("valid")
+    clock = packet("clock")
+    frame = pilot.frame if stamp - pilot.last_frame < .4 else None
+    angle = ping.get("angle_grad")
+    attitude = fcu("ATTITUDE", ("roll", "pitch", "yaw"))
+    return dict(
+        stamp=stamp, sim=clock.get("sim_ns"), phase=pilot.phase, status=pilot.status,
+        online=bool(clock and vehicle.get("connected") and frame is not None),
+        armed=vehicle.get("armed"), manual=pilot.manual, engine=pilot.options.engine,
+        enabled=vehicle.get("manual_enabled"), feedback=vehicle.get("manual_active"),
+        input_seq=vehicle.get("last_manual_seq"), rejected=vehicle.get("rejected"),
+        result=pilot.results[-1] if pilot.results else None,
+        sensor_seq=[s.get("seq") for s in (imu, bar, dvl, ping)],
+        capture=[s.get("capture_s") for s in (imu, bar, dvl)],
+        gyro=imu.get("gyro_rad_s"), accel=imu.get("accel_m_s2"),
+        frd=dvl.get("velocity_frd_m_s") if valid else None,
+        alt=dvl.get("altitude_m") if valid else None,
+        pressure=bar.get("pressure_pa"), ping=None if angle is None else .9*angle,
+        power=power.get("power_w"), amps=power.get("current_a"), volts=power.get("voltage_v"),
+        attitude=[math.degrees(a) for a in attitude] if attitude else None,
+        pwm=fcu("SERVO_OUTPUT_RAW", [f"servo{i}_raw" for i in range(1,7)]),
+        force=frame[-6:].round(3).tolist() if frame is not None else None,
+    )
+
+
+def _request_servo_stream(sub):
+    # Request 20 Hz on the local simulated FCU so released sticks do not leave
+    # the previous PWM visible until the next slow default status packet.
+    from mavsdk.plugins.mavlink_direct import MavlinkMessage
+    if not getattr(sub, "_plant_socket", None):
+        raise RuntimeError("Local SITL required")
+    fields = dict(command=511, param1=36, param2=50000, target_system=sub._sysid, target_component=1)
+    request = MavlinkMessage(message_name="COMMAND_LONG", target_system_id=sub._sysid,
+                             target_component_id=1, fields_json=json.dumps(fields))
+    reply = sub._direct.send_command(request)
+    ack = json.loads(reply.fields_json)
+    if (reply.message_name != "COMMAND_ACK" or reply.system_id != sub._sysid or reply.component_id != 1
+            or ack.get("command") != 511 or ack.get("result") != 0):
+        raise RuntimeError(f"SERVO_OUTPUT_RAW rate request failed: {ack}")
+    print("[station] FCU accepted SERVO_OUTPUT_RAW at 20 Hz", flush=True)
 
 
 class Console:
-    """Translate UI events to finite commands and camera presets on the main thread."""
+    """Coordinate one operator and any number of observers on one SSH forward."""
 
-    def __init__(self, server, pilot):
-        self.pilot = pilot
-        self.server = server
-        self.camera = deque(maxlen=1)
-        self.last = 0.
-        self.last_state = None
-        self.scene = PoolScene(server, SCENE)
-        gui = server.gui
-        gui.main_panel.dock_right()
-        gui.configure_theme(control_width="medium", dark_mode=True,
-                            show_logo=False, show_share_button=False, brand_color=(14,155,157))
-        gui.set_panel_label("UUV-SIM   /   BlueROV2")
-        self.badge = gui.add_html("Starting")
-        self.presets = gui.add_button_group("View", ("Orbit", "Side", "Pool"))
-        self.presets.on_click(lambda e: self.camera.append(e.target.value))
-        self.info = gui.add_html(panel(pilot))
-        for title, actions in (("Surge", ("Forward", "Reverse")), ("Sway", ("Left", "Right")),
-                               ("Heave", ("Up", "Down")), ("Yaw", ("Yaw L", "Yaw R")),
-                               ("Roll", ("Roll L", "Roll R"))):
-            button = gui.add_button_group(title, actions)
-            button.on_click(lambda e: pilot.events.put(e.target.value))
-        check = gui.add_button("Test all  ·  10 directions", color="teal", disabled=True)
-        check.on_click(lambda _: pilot.events.put("Test all"))
-        self.check = check
-        self.stop = gui.add_button("Stop & disarm", color="red", disabled=True)
-        self.stop.on_click(lambda _: pilot.events.put("Stop"))
-        self.summary = gui.add_html("")
-        self.trail = gui.add_checkbox("Show path", initial_value=True)
-        gui.add_markdown("**Local SITL only** · One click runs one short input. Drag to orbit, scroll to zoom.")
-        server.on_client_disconnect(self._disconnect)
+    def __init__(self, pilot, port):
+        self.pilot, self.port = pilot, port
+        self.owner = None
+        self.viewer = self.scene = None
+        self.show_path = True
+        self.samples = deque(maxlen=24)
+        self.screen = {}
+        self.next_sample = 0.
+        self.clients = set()
+        self._imu_seq = -1
 
-    def _disconnect(self, _):
-        if self.pilot.busy and not self.server.get_clients():
-            self.pilot.events.put("Stop")
+    def command(self, client, msg):
+        """Only the active browser may steer. All local clients may stop the simulation."""
+        p = self.pilot
+        if not isinstance(msg, dict):
+            return
+        action = msg.get("action")
+        if action == "Stop":
+            p.events.put("Stop")
+            return
+        stamp = msg.get("stamp")
+        if type(stamp) not in (int, float) or not 0 <= time.monotonic() - stamp < .25:
+            return
+        if action == "sticks":
+            if self.owner is client:
+                p.steer(msg.get("axes"), stamp)
+        elif action in ("Pool", "Orbit", "Side") and self.scene:
+            self.scene.view(action)
+        elif action == "trail" and type(msg.get("value")) is bool:
+            self.show_path = msg["value"]
+        elif (action in (*MOVES, "Manual", "Test all") and p.phase == "Ready"
+              and self.owner is None and self.screen.get("online")
+              and self.screen.get("armed") is False and self.screen.get("enabled")):
+            self.owner = client
+            p.events.put(action)
 
     def update(self):
-        """Refresh the 3D view and the lower-rate instrument panel."""
+        """Render only when requested and sample instrument values at 20 Hz."""
         p = self.pilot
-        if self.camera:
-            self.scene.view(self.camera.popleft())
-        self.scene.draw(p.frame)
-        if self.scene.track is not None and self.scene.track.visible != self.trail.value:
-            self.scene.track.visible = self.trail.value
+        p.tick()
+        if not p.busy:
+            self.owner = None
+        if self.viewer and self.viewer.get_clients():
+            self.scene.draw(p.frame)
+            track = self.scene.track
+            if track is not None and track.visible != self.show_path:
+                track.visible = self.show_path
         now = time.monotonic()
-        if now - self.last < .2:
+        if now < self.next_sample or not self.clients:
             return
-        self.last = now
-        self.info.content = panel(p)
-        vehicle = p.latest.get("vehicle", {})
-        online = (p.fresh("vehicle") and vehicle.get("connected") and p.fresh("clock")
-                  and now - p.last_frame < 1.)
-        state = (p.phase, p.status, bool(online), vehicle.get("armed"), len(p.results))
-        if state == self.last_state:
-            return
-        self.last_state = state
-        ready = p.phase == "Ready" and online and vehicle.get("armed") is False
-        self.check.disabled = not ready
-        self.stop.disabled = not p.busy
-        label = "Offline" if not online else ("Armed" if vehicle.get("armed") else "Disarmed")
-        tint = "#f4b658" if p.busy or not online else "#56dace"
-        engine = "MuJoCo" if p.options.engine == "mujoco" else "Newton CPU"
-        self.badge.content = (f'<div style="font-size:12px;color:#a9bdcb">{engine}　/　ArduSub SITL'
-                              f'<b style="float:right;color:{tint}">● {label}</b></div>'
-                              f'<div style="font-size:16px;font-weight:600;margin-top:5px">{p.status}</div>')
-        if p.results:
-            r = p.results[-1]
-            mark = "PASS" if r["passed"] else "CHECK"
-            self.summary.content = (f'<div style="color:#bdd5dc;font:12px monospace">{mark}　'
-                                    f'{r["motion"]}　{r["delta"]:+.3f} {r["unit"]}</div>')
+        self.next_sample = now + .05
+        row = panel(p)
+        # Preserve every delivered IMU sample between screen refreshes.
+        row["imu_batch"] = []
+        while self.pilot.imu_queue:
+            sample = self.pilot.imu_queue.popleft()
+            if sample["seq"] > self._imu_seq:
+                row["imu_batch"].append([sample["capture_s"], sample["gyro_rad_s"], sample["accel_m_s2"]])
+                self._imu_seq = sample["seq"]
+        self.samples.append(row)
+        first = self.samples[0]
+        dt = row["stamp"] - first["stamp"]
+        row["rates"] = [round((v-u)/dt, 1) if u is not None and v is not None and dt > .75 and v >= u else None
+                        for u,v in zip(first["sensor_seq"],row["sensor_seq"])]
+        t0, t1 = first["sim"], row["sim"]
+        row["rtf"] = (t1-t0)/1e9/dt if t0 is not None and t1 is not None and dt > .75 and t1 >= t0 else None
+        row["view"] = self.scene.camera_mode if self.scene else "Orbit"
+        row["trail"] = self.show_path
+        row["scene"] = bool(self.viewer and self.viewer.get_clients())
+        self.screen = row
+
+    async def _send(self, ws):
+        last = None
+        while True:
+            row = self.screen
+            if row and row is not last:
+                await ws.send(json.dumps(dict(row, mine=ws is self.owner), allow_nan=False, separators=(",", ":")))
+                last = row
+            await asyncio.sleep(.02)
+
+    async def _control(self, ws):
+        self.clients.add(ws)
+        sender = asyncio.create_task(self._send(ws))
+        try:
+            async for raw in ws:
+                if not isinstance(raw, str) or len(raw) > 512:
+                    continue
+                try:
+                    self.command(ws, json.loads(raw))
+                except (ValueError, OverflowError, RecursionError):
+                    continue
+        finally:
+            self.clients.discard(ws)
+            sender.cancel()
+            await asyncio.gather(sender, return_exceptions=True)
+            if self.owner is ws:
+                self.pilot.events.put("Stop")
+                self.owner = None
+
+    def _open_scene(self):
+        import viser
+        if self.viewer is None:
+            self.viewer = viser.ViserServer(host="127.0.0.1", port=self.port+1, verbose=False)
+            self.viewer.gui.configure_theme(dark_mode=True, show_logo=False, show_share_button=False)
+            self.viewer.gui.main_panel.minimize()
+            self.scene = PoolScene(self.viewer, SCENE)
+
+    async def _render(self, ws):
+        from websockets.asyncio.client import connect
+
+        async def relay(source, destination):
+            async for message in source:
+                await destination.send(message)
+
+        self._open_scene()
+        url = f"ws://127.0.0.1:{self.viewer.get_port()}/"
+        async with connect(url, proxy=None, compression=None, max_size=None, close_timeout=1,
+                           subprotocols=[ws.subprotocol] if ws.subprotocol else None) as upstream:
+            tasks = {asyncio.create_task(relay(ws, upstream)), asyncio.create_task(relay(upstream, ws))}
+            try:
+                await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            finally:
+                for task in tasks:
+                    task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def _handle(self, ws):
+        from websockets.exceptions import ConnectionClosed
+        try:
+            if urlsplit(ws.request.path).path == "/scene":
+                await self._render(ws)
+            else:
+                await self._control(ws)
+        except ConnectionClosed:
+            pass
+
+    def _request(self, ws, request):
+        from websockets.datastructures import Headers
+        from websockets.http11 import Response
+        host = request.headers.get("Host")
+        if host not in (f"127.0.0.1:{self.port}", f"localhost:{self.port}"):
+            return ws.respond(403, "Localhost only")
+        path = urlsplit(request.path).path
+        if request.headers.get("Upgrade", "").lower() == "websocket":
+            if path in ("/control", "/scene") and request.headers.get("Origin") == f"http://{host}":
+                return None
+            return ws.respond(403, "Local station only")
+        if path == "/health":
+            return ws.respond(200, "uuv-sim-station")
+        if path == "/scene":
+            import viser
+            data = (Path(viser.__file__).parent / "client/build/index.html").read_bytes()
+            mime = "text/html"
+        elif path in ("/", "/station.css", "/station.js"):
+            mime = {"/":"text/html", "/station.css":"text/css", "/station.js":"text/javascript"}[path]
+            data = (STATIC / (path[1:] or "index.html")).read_bytes()
         else:
-            self.summary.content = ""
+            return ws.respond(404, "Not found")
+        headers = Headers({"Content-Type": mime+"; charset=utf-8", "Content-Length": str(len(data)),
+                           "Cache-Control": "no-store", "Connection": "close", "X-Frame-Options": "SAMEORIGIN"})
+        return Response(200, "OK", headers, data)
+
+    async def run(self):
+        """Expose the instruments and the optional Viser client on one loopback port."""
+        from websockets.asyncio.server import serve
+        def protocol(ws, offered):
+            return next((v for v in offered if v.startswith("viser-v")), None)
+        try:
+            async with serve(self._handle, "127.0.0.1", self.port, process_request=self._request,
+                             select_subprotocol=protocol, compression=None, max_size=65536,
+                             close_timeout=1, ping_timeout=10):
+                print(f"[station] http://127.0.0.1:{self.port}/", flush=True)
+                while True:
+                    self.update()
+                    await asyncio.sleep(.01)
+        finally:
+            if self.viewer:
+                self.viewer.stop()
 
 
 def main():
-    """Start the optional viewer on loopback and own the local simulated FCU."""
-    import viser
+    """Start local SITL with a manual control station on the forwarded port."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--engine", choices=("mujoco", "newton"), default="mujoco")
     parser.add_argument("--profile", default="bluerov2_cfd")
     args = parser.parse_args()
+    if not 1 <= args.port < 65535:
+        parser.error("Choose a valid port below 65535")
     options = Options(engine=args.engine, profile=args.profile, instance=75,
                       sdk_port=14642, sim_port=9106, zenoh_port=7550,
                       report=Path(f"logs/viser-{args.engine}.json"))
     def shutdown(*_):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, shutdown)
-    server = viser.ViserServer(host="127.0.0.1", port=args.port, label="UUV-SIM")
     try:
-        if server.get_port() != args.port:
-            raise RuntimeError(f"TCP port {args.port} is already in use")
         with bench(options) as pilot:
-            ui = Console(server, pilot)
-            print(f"[viser] Ready at http://127.0.0.1:{args.port}/", flush=True)
-            while True:
-                pilot.tick()
-                ui.update()
-                time.sleep(.01)
+            _request_servo_stream(pilot.sub)
+            asyncio.run(Console(pilot, args.port).run())
     except KeyboardInterrupt:
         pass
-    finally:
-        server.stop()
 
 
 if __name__ == "__main__":

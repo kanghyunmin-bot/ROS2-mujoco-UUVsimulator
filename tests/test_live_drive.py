@@ -103,8 +103,9 @@ def test_missing_measurements_are_not_filled_from_plant():
     pilot = Pilot(Mock(), Mock(), Mock(), Options())
     pilot.frame = np.ones(21)
     pilot.latest["dvl"] = dict(valid=True, velocity_frd_m_s=[1.,2.,3.])
-    assert "0/4" in panel(pilot)
-    assert "m/s" not in panel(pilot)
+    row = panel(pilot)
+    assert row["sensor_seq"] == [None]*4
+    assert row["frd"] is None and row["attitude"] is None
 
 
 def test_camera_anchor_survives_skipped_frames_and_pool_view():
@@ -122,3 +123,82 @@ def test_camera_anchor_survives_skipped_frames_and_pool_view():
     np.testing.assert_allclose(view.world.position, 0.)
     view.view("Orbit")
     np.testing.assert_allclose(view.world.position + view.center, view.anchor)
+
+
+def _manual(monkeypatch):
+    from uuv_mujoco import pilot as driver
+    monkeypatch.setattr(driver.time, "monotonic", lambda: 10.)
+    monkeypatch.setattr(driver, "_set_armed", Mock())
+    p = Pilot(Mock(), Mock(), Mock(), Options())
+    p.process.poll.return_value = None
+    p._read_frame = Mock()
+    p.last_frame = p.arrivals["vehicle"] = p.arrivals["clock"] = 10.
+    p.latest["vehicle"] = dict(connected=True, armed=True)
+    p.phase, p.manual, p.busy = "Manual", True, True
+    p.last_input = p.last_activity = 9.8
+    return p
+
+
+def test_normalized_joysticks_and_release(monkeypatch):
+    import json
+    from uuv_mujoco.pilot import NEUTRAL
+    p = _manual(monkeypatch)
+    assert p.steer([1., -.5, -1., .5], 9.9)
+    p.tick()
+    sent = json.loads(p.link.put.call_args.args[1])
+    assert [sent[k] for k in "xyzr"] == pytest.approx([.46, -.23, .33, .185])
+    assert p.steer([0.]*4, 10.)
+    assert p.sticks == NEUTRAL
+    assert not p.steer([1.]*4, 9.98)
+    assert p.sticks == NEUTRAL
+
+
+@pytest.mark.parametrize("axes", ([True,0,0,0], [0,1.1,0,0], [0,0,float("nan"),0], [0,0,1], None))
+def test_invalid_sticks_do_not_refresh_the_timeout(monkeypatch, axes):
+    p = _manual(monkeypatch)
+    assert not p.steer(axes, 9.99)
+    assert not p.steer([1.]*4, 11.)
+    assert p.last_input == 9.8
+
+
+def test_no_browser_refresh_releases_then_disarms(monkeypatch):
+    p = _manual(monkeypatch)
+    from uuv_mujoco.pilot import NEUTRAL, _set_armed
+    p.last_input, p.sticks = 9.74, (.4,0,.5,0)
+    p.tick()
+    assert p.sticks == NEUTRAL and p.phase == "Manual"
+    p.last_input = 8.99
+    p.tick()
+    assert p.phase == "Disarming"
+    _set_armed.assert_called_once_with(p.sub, False)
+
+
+def test_operator_lease_and_observer_stop(monkeypatch):
+    from uuv_mujoco.viser_app import Console
+    from uuv_mujoco.pilot import NEUTRAL
+    p = _manual(monkeypatch)
+    desk = Console(p, 8765)
+    desk.owner = object()
+    cmd = dict(action="sticks", axes=[1.,0.,0.,0.], stamp=9.99)
+    desk.command(object(), cmd)
+    assert p.sticks == NEUTRAL
+    desk.command(desk.owner, cmd)
+    assert p.sticks[0] > 0
+    desk.command(object(), {"action":"Stop"})
+    p.tick()
+    assert p.sticks == NEUTRAL and p.phase == "Disarming"
+
+
+def test_station_restricts_origin_and_static_paths():
+    from uuv_mujoco.viser_app import Console
+    pytest.importorskip("websockets")
+    console = Console(None, 8765)
+    request = SimpleNamespace(path="/control",headers={"Host":"127.0.0.1:8765","Upgrade":"websocket",
+                                                       "Origin":"http://example.org"})
+    ws = SimpleNamespace(respond=lambda status, msg: status)
+    assert console._request(ws, request) == 403
+    request.headers["Origin"] = "http://127.0.0.1:8765"
+    assert console._request(ws, request) is None
+    request.headers.pop("Upgrade")
+    request.path = "/../pilot.py"
+    assert console._request(ws, request) == 404

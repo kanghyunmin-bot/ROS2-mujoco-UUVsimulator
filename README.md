@@ -13,12 +13,16 @@ export ARDUPILOT_ROOT=/path/to/ardupilot
 make viser
 ```
 
-[Viser 열기](http://127.0.0.1:8765/)에서 `Disarmed`와 `ZENOH 4/4`를 확인한다.
-방향 버튼은 짧은 입력 한 번을 실행한다. **Test all**은 5개 축을 양방향으로 시험하고 자동으로 시동을 끈다.
-**Stop & disarm**은 남은 시험을 취소한다. 중립에서도 관성과 부력 때문에 움직일 수 있다.
-[시험 기준과 측정 기록](docx/communication.md#viser)에서 재현 절차와 한계를 확인할 수 있다.
+[조종 화면 열기](http://127.0.0.1:8765/)에서 `시동 꺼짐`과 `Zenoh 4/4`를 확인한다.
+**조종 시작**을 누르면 전용 ArduSub SITL을 조종할 수 있다. 왼쪽 스틱은 상승·하강과 요 회전, 오른쪽 스틱은 전후·좌우 이동을 담당한다.
+스틱을 놓으면 중립으로 복귀한다. **정지 · 시동 해제** 또는 Esc로 종료한다. 시동을 해제해도 관성이나 부력에 의해 기체가 움직일 수 있다.
 
-![수조와 BlueROV2 기동 시험 결과](docx/validation/viser.jpg)
+상단 **계기판**을 선택하면 3D 전송을 끄고 자세각, 수평 속도, Ping360 스캔 방위를 표시한다. 그래프에서 축과 시간 범위를 바꾸거나 같은 시점의 값을 비교할 수 있다.
+**기동 시험**에서 롤을 포함한 5개 축을 양방향으로 시험한다. [조종 방법과 검증 기록](docx/communication.md#viser)에서 입력 한도와 데이터 출처를 확인한다.
+
+![계기판에서 오른쪽 요 회전 중인 모습](docx/validation/station-manual.jpg)
+
+[Viser 3D 수조와 계기판을 함께 보기](docx/validation/station-3d.jpg)
 
 ## Mac에서 SSH로 연결하기
 
