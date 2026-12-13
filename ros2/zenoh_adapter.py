@@ -1,0 +1,165 @@
+"""Read-only ROS 2 output for an independent BlueROV2 Zenoh peer."""
+
+import argparse
+from collections import deque
+import json
+import math
+import os
+
+import numpy as np
+
+from bridge.ros2_battery_messages import build_battery_msg
+from bridge.ros2_math_rotation import rpy_deg_to_rotmat
+from bridge.ros2_range_messages import build_range_msg
+from bridge.ros2_twist_messages import build_twist_msg
+from bridge.simulation_clock import to_nanoseconds
+from sim.runtime.ros_transport import ros_transport
+
+
+def _body_rotation():
+    """Use the same configured A50 mounting angles as the standalone simulator."""
+    angles = [float(os.getenv(f"ROS2_UUV_DVL_FRAME_{axis}_DEG", "0"))
+              for axis in ("ROLL", "PITCH", "YAW")]
+    if not all(map(math.isfinite, angles)):
+        raise ValueError("Invalid DVL mount angle")
+    return np.diag([1., -1., -1.]) @ rpy_deg_to_rotmat(*np.clip(angles, -20, 20)).T
+
+
+def _stamp(ns):
+    from builtin_interfaces.msg import Time
+    if type(ns) is not int or ns < 0:
+        raise ValueError("Expected nonnegative simulation nanoseconds")
+    sec, nanosec = divmod(ns, 1_000_000_000)
+    return Time(sec=sec, nanosec=nanosec)
+
+
+def _vector(values):
+    if len(values) != 3 or not all(map(math.isfinite, values)):
+        raise ValueError("Expected a finite 3-vector")
+    return tuple(map(float, values))
+
+
+def _messages(key, p, rotation):
+    """Build messages from one packet only. Never hold a previous DVL lock."""
+    from geometry_msgs.msg import TwistStamped
+    from rosgraph_msgs.msg import Clock
+    from sensor_msgs.msg import BatteryState, Imu, Range
+    from std_msgs.msg import Float32, String
+
+    if not isinstance(p, dict):
+        raise ValueError("Expected a native JSON object")
+    if key == "clock":
+        yield "/clock", Clock(clock=_stamp(p["sim_ns"]))
+    elif key == "battery":
+        yield "/battery", build_battery_msg(BatteryState, _stamp(p["sim_ns"]), estimate=p)
+    elif key == "imu":
+        msg = Imu()
+        msg.header.stamp = _stamp(to_nanoseconds(p["capture_s"]))
+        msg.header.frame_id = "imu_link"
+        msg.orientation_covariance[0] = -1.0
+        for v, values in [(msg.angular_velocity, p["gyro_rad_s"]),
+                          (msg.linear_acceleration, p["accel_m_s2"])]:
+            v.x, v.y, v.z = _vector(values)
+        yield "/imu/data", msg
+    elif key == "bar30":
+        if math.isfinite(p["pressure_pa"]):
+            yield "/bar30/pressure_pa", Float32(data=float(p["pressure_pa"]))
+    elif key == "dvl" and p.get("valid") is True:
+        stamp = _stamp(to_nanoseconds(p["capture_s"]))
+        velocity = rotation @ _vector(p["velocity_frd_m_s"])
+        yield "/dvl/velocity", build_twist_msg(TwistStamped, stamp, "base_link", velocity)
+        if p.get("altitude_m") is not None and math.isfinite(p["altitude_m"]):
+            msg = build_range_msg(Range, stamp, p["altitude_m"])
+            msg.max_range = 50.0
+            yield "/dvl/altitude", msg
+    elif key in ("ping360", "vehicle"):
+        # Keep raw returns separate from the legacy SonarEcho message type.
+        if key == "ping360":
+            topic = "/uuv/ping360/echo"
+            fields = ("seq", "capture_s", "angle_grad", "profile")
+        else:
+            topic = "/uuv/vehicle"
+            fields = ("seq", "monotonic_s", "connected", "system_id", "armed", "custom_mode",
+                      "manual_enabled", "manual_active", "last_manual_seq", "rejected")
+        yield topic, String(data=json.dumps({f: p[f] for f in fields}, allow_nan=False))
+
+
+def _serve(node, session, clock):
+    import rclpy
+    from rclpy.qos import QoSProfile, ReliabilityPolicy
+    from geometry_msgs.msg import TwistStamped
+    from rosgraph_msgs.msg import Clock
+    from sensor_msgs.msg import BatteryState, Imu, Range
+    from std_msgs.msg import Float32, String
+
+    rotation = _body_rotation()
+    topics = {"/imu/data": Imu, "/bar30/pressure_pa": Float32, "/battery": BatteryState,
+              "/dvl/velocity": TwistStamped, "/dvl/altitude": Range,
+              "/uuv/ping360/echo": String, "/uuv/vehicle": String}
+    pubs = {topic: node.create_publisher(cls, topic, 10) for topic, cls in topics.items()}
+    if clock:
+        def check_clock(limit=1):
+            if node.count_publishers("/clock") > limit:
+                raise RuntimeError("Another /clock publisher found. Use --no-clock or a separate ROS_DOMAIN_ID.")
+
+        rclpy.spin_once(node, timeout_sec=.3)
+        check_clock(0)
+        qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
+        pubs["/clock"] = node.create_publisher(Clock, "/clock", qos)
+        node.create_timer(.5, check_clock)
+
+    # Keep middleware callbacks short. Only the ROS executor owns ROS publishers.
+    pending = deque(maxlen=128)
+
+    def drain():
+        for _ in range(len(pending)):
+            key, raw = pending.popleft()
+            try:
+                for topic, msg in _messages(key, json.loads(raw), rotation):
+                    pubs[topic].publish(msg)
+            except (ValueError, TypeError, KeyError, OverflowError, AssertionError, RecursionError):
+                node.get_logger().warning(f"Invalid {key} packet", throttle_duration_sec=5.)
+
+    wake = node.create_guard_condition(drain)
+
+    def receive(sample):
+        key = str(sample.key_expr).rsplit("/", 1)[-1]
+        if key in {"imu", "bar30", "dvl", "battery", "ping360", "vehicle"} or (clock and key == "clock"):
+            pending.append((key, sample.payload.to_bytes()))
+            wake.trigger()
+
+    with session.declare_subscriber("uuv/bluerov2/*", receive):
+        rclpy.spin(node)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--zenoh-port", type=int, default=7448)
+    parser.add_argument("--no-clock", action="store_true", help="Leave /clock to another source")
+    args = parser.parse_args()
+    if not 1 <= args.zenoh_port <= 65535:
+        parser.error("invalid Zenoh port")
+
+    import rclpy
+    from rclpy.executors import ExternalShutdownException
+    import zenoh
+
+    cfg = zenoh.Config()
+    cfg.insert_json5("mode", '"client"')
+    cfg.insert_json5("connect/endpoints", json.dumps([f"tcp/127.0.0.1:{args.zenoh_port}"]))
+    cfg.insert_json5("scouting/multicast/enabled", "false")
+    with ros_transport(True):
+        rclpy.init()
+        node = rclpy.create_node("uuv_zenoh_adapter")
+        try:
+            with zenoh.open(cfg) as session:
+                _serve(node, session, not args.no_clock)
+        except (KeyboardInterrupt, ExternalShutdownException):
+            pass
+        finally:
+            node.destroy_node()
+            rclpy.try_shutdown()
+
+
+if __name__ == "__main__":
+    main()

@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import time
 
-from .ros2_bridge_publish_ros import publish_ros_snapshot
+from .sensor_snapshot import publish_snapshot
 from .ros2_bridge_publish_timing import publish_time_due
 from .ros2_bridge_sitl_poll import poll_sitl_servo_if_enabled
 
@@ -35,7 +35,7 @@ def publish(self, data) -> None:
             return
         general_due = True
     try:
-        publish_ros_snapshot(self, data, sim_t, snapshot, general_due=general_due)
+        publish_snapshot(self, data, sim_t, snapshot, general_due=general_due)
     except Exception as exc:
         # The JSON sensor feed above is part of the flight-control loop.  A
         # stale ROS message overlay or one optional topic must never tear that

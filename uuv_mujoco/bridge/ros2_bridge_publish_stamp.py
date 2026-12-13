@@ -2,33 +2,23 @@
 
 from __future__ import annotations
 
-import math
+from .simulation_clock import SimulationClock, to_nanoseconds
 
 
 def stamp_from_seconds_like(stamp, time_s: float):
     """Return a ROS Time-shaped value for a reference-clock timestamp."""
 
-    if not math.isfinite(time_s) or time_s < 0.0:
-        raise ValueError(f"invalid sensor capture time: {time_s!r}")
-    total_nanoseconds = int(round(float(time_s) * 1_000_000_000.0))
+    total_nanoseconds = to_nanoseconds(time_s)
     capture_stamp = type(stamp)()
     capture_stamp.sec = total_nanoseconds // 1_000_000_000
     capture_stamp.nanosec = total_nanoseconds % 1_000_000_000
     return capture_stamp
 
 
-def acquire_ros_stamp(self, sim_t: float):
-    """Publish the authoritative MuJoCo clock and return the same ROS stamp.
-
-    Building sensor stamps directly from ``data.time`` avoids a one-cycle
-    race between publishing ``/clock`` and the bridge's own ROS clock
-    subscription.  Every sensor snapshot and ``/clock`` therefore carries
-    exactly the same simulation timestamp.
-    """
+def acquire_ros_stamp(self, clock: SimulationClock):
+    """Publish the current physics clock without waiting for a ROS subscription."""
     try:
-        if not math.isfinite(sim_t) or sim_t < 0.0:
-            raise ValueError(f"invalid MuJoCo simulation time: {sim_t!r}")
-        total_nanoseconds = int(round(float(sim_t) * 1_000_000_000.0))
+        total_nanoseconds = clock.sim_ns
         clock_msg = self.Clock()
         clock_msg.clock.sec = total_nanoseconds // 1_000_000_000
         clock_msg.clock.nanosec = total_nanoseconds % 1_000_000_000

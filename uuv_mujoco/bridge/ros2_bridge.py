@@ -1,9 +1,4 @@
-"""Lightweight MuJoCo <-> ROS2 bridge with real-robot topic compatibility.
-
-The full topic/service contract lives in
-``docs/contracts/ROS2_BRIDGE_SURFACE.md`` so this runtime class stays focused on
-construction and method binding.
-"""
+"""Optional ROS 2 topic and service adapter for the shared sensor runtime."""
 
 from __future__ import annotations
 
@@ -11,11 +6,12 @@ from typing import Callable, Optional
 
 import mujoco
 
+from .sensor_runtime import SensorRuntime
 from .ros2_bridge_constructor import initialize_ros2_bridge
 from .ros2_bridge_method_bindings import bind_ros2_bridge_methods
 
 
-class Ros2Bridge:
+class Ros2Bridge(SensorRuntime):
     """Runtime adapter between MuJoCo state and ROS2 topics."""
 
     _POSITION_TARGET_TYPEMASK_X_IGNORE = 0x01

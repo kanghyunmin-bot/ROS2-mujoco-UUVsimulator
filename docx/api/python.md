@@ -15,6 +15,20 @@
 
 ::: bridge.zenoh_sensors
 
+::: zenoh_vehicle
+
+## 센서 실행과 공통 시간
+
+::: bridge.sensor_runtime
+
+::: bridge.simulation_clock
+
+::: bridge.ping360_inbox
+
+## 소비 전력
+
+::: bridge.battery
+
 ## T200 추진기
 
 실시간 경로와 오프라인 곡선 선택은 전압 처리 방식이 다르다. 로그를 비교할 때 경로와 실제로 적용한 전압을 함께 기록한다.

@@ -23,6 +23,7 @@ theme:
     - content.action.edit
 nav:
   - 시작하기: index.md
+  - 통신과 검증: communication.md
   - 구조와 설계 결정: architecture.md
   - Python API: api/python.md
   - C++ API: cpp/links.md

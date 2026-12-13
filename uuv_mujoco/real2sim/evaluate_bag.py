@@ -60,7 +60,7 @@ def _summary(error):
 
 def _replay(streams, t0, folder, profile):
     import run_uuv_mujoco as runner
-    from bridge.ros2_bridge import Ros2Bridge
+    from bridge.sensor_runtime import SensorRuntime
     folder.mkdir(parents=True, exist_ok=False)
     rc, att, press, bat = (streams[k] for k in ("rc-out", "attitude", "pressure2", "battery"))
     seed = _last(att, t0)
@@ -80,8 +80,7 @@ def _replay(streams, t0, folder, profile):
         "--hold-initial-depth-until-release", "--release-angular-velocity-body", *map(str, seed[3:]),
         "--release-linear-velocity-body", "0", "0", "0", "--thruster-voltage-trace", str(volt.resolve())])
     _, initial, _, setup, steps, _ = create_runtime(args)
-    bridge = Ros2Bridge(initial.model, lambda *args: None, enable_ros=False,
-                        enable_sitl=False, enable_ping360=False, sensor_hz=100.)
+    bridge = SensorRuntime(initial.model, lambda *args: None, enable_ping360=False, sensor_hz=100.)
     if bridge._bar30_water_density != initial.scene_fluid_density or bridge._bar30_water_density != RHO:
         raise ValueError("Bar30 and fluid density must match")
     receiver = bridge.native_sensors = _Receiver()

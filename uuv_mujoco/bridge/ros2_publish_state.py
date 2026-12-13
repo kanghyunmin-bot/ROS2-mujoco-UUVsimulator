@@ -110,7 +110,9 @@ def prepare_ros_publish_state(self, data, snapshot: Ros2SensorSnapshot) -> RosPu
         else:
             self._last_odom_time = -1.0
 
-    self._apply_mavros_setpoint(base_pos_enu, base_rot_enu)
+    apply_setpoint = getattr(self, "_apply_mavros_setpoint", None)
+    if apply_setpoint is not None:
+        apply_setpoint(base_pos_enu, base_rot_enu)
 
     # Decide what static_pressure should emulate.
     if self._static_pressure_source == "external":

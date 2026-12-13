@@ -37,6 +37,11 @@ def build_runtime_physics_setup_result(
     env_flag: Callable[[str, bool], bool],
     log: Callable[[str], None],
 ) -> RuntimePhysicsSetup:
+    bridge = ros_bridge_runtime.get()
+    if bridge is not None:
+        from bridge.battery import BatteryEstimate
+        bridge._battery_estimate = BatteryEstimate(thruster_actuator_runtime)
+
     callbacks = build_step_physics_callbacks(
         args=args,
         mujoco_module=mujoco_module,

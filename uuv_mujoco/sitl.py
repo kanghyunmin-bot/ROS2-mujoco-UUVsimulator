@@ -47,10 +47,37 @@ def _ports(sdk_port, sim_port):
                 raise RuntimeError(f"UDP {port} is already in use") from exc
 
 
+def _session_options(sim_args, ros2):
+    """Split managed flags from simulator flags, including custom Zenoh ports."""
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False, exit_on_error=False)
+    parser.add_argument("--sitl-instance", type=int, default=72)
+    parser.add_argument("--zenoh", action="store_true")
+    parser.add_argument("--zenoh-port", type=int, default=7448)
+    parser.add_argument("--zenoh-manual", action="store_true")
+    options, forwarded = parser.parse_known_args(sim_args)
+    if not 0 <= options.sitl_instance <= 255:
+        raise ValueError("--sitl-instance must be in [0,255]")
+    if options.zenoh_manual and not options.zenoh:
+        raise ValueError("--zenoh-manual requires --zenoh")
+    if options.zenoh:
+        if ros2 or "--ros2" in forwarded:
+            raise ValueError("Select --zenoh or --ros2")
+        if not 1 <= options.zenoh_port <= 65535:
+            raise ValueError("Invalid --zenoh-port")
+        forwarded.extend(["--zenoh", "--zenoh-port", str(options.zenoh_port)])
+    return options, forwarded
+
+
 @contextmanager
 def simulation(ardupilot_root, *, sdk_port=14540, sim_port=9002, ros2=False,
                qgc=False, sim_args=()):
-    """Yield a MAVSDK client and MuJoCo process for the lifetime of one SITL run."""
+    """Yield a MAVSDK client and MuJoCo process for one local SITL run.
+
+    In sim_args, --zenoh adds MAVSDK heartbeat telemetry to the sensor peer.
+    Add --zenoh-manual only for same-host manual control. For parallel runs
+    assign unique --sitl-instance, --zenoh-port, sdk_port and sim_port values.
+    """
+    options, sim_args = _session_options(sim_args, ros2)
     if find_spec("mavsdk") is None:
         raise RuntimeError("Install the native MAVSDK bindings with make sitl-setup")
     root = Path(ardupilot_root).expanduser().resolve()
@@ -71,7 +98,7 @@ def simulation(ardupilot_root, *, sdk_port=14540, sim_port=9002, ros2=False,
     with ExitStack() as cleanup:
         log = cleanup.enter_context((work / "ardusub.log").open("w"))
         fcu = subprocess.Popen([
-            str(binary), "-I", "72", "--model", "JSON", "--sim-address", "127.0.0.1",
+            str(binary), "-I", str(options.sitl_instance), "--model", "JSON", "--sim-address", "127.0.0.1",
             "--sim-port-out", str(sim_port), "--sim-port-in", str(sim_port + 1),
             f"--serial0=udpclient:127.0.0.1:{sdk_port}",
             "--serial1=udpclient:127.0.0.1:14550" if qgc else "--serial1=none",
@@ -89,12 +116,19 @@ def simulation(ardupilot_root, *, sdk_port=14540, sim_port=9002, ros2=False,
         sub = cleanup.enter_context(connect_ardusub(sdk_port))
         if fcu.poll() is not None or sim.poll() is not None:
             raise RuntimeError(f"Startup failed, check {work}/ardusub.log and simulator output")
+        if options.zenoh:
+            from .zenoh_vehicle import vehicle_link
+            cleanup.enter_context(vehicle_link(sub, options.zenoh_port, manual=options.zenoh_manual))
         yield sub, sim
 
 
 def main():
     """Launch the managed local simulator or run a finite link check."""
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser = argparse.ArgumentParser(
+        description=__doc__, allow_abbrev=False,
+        epilog="Additional flags: --sitl-instance N (72), --zenoh [--zenoh-port N (7448)] "
+               "[--zenoh-manual (local manual input, disabled by default)]",
+    )
     parser.add_argument("--ardupilot-root", default=os.environ.get("ARDUPILOT_ROOT"))
     parser.add_argument("--sdk-port", type=int, default=14540)
     parser.add_argument("--sim-port", type=int, default=9002)
@@ -104,6 +138,8 @@ def main():
     args, extra = parser.parse_known_args()
     if not args.ardupilot_root:
         parser.error("Set ARDUPILOT_ROOT to the local ArduPilot directory containing build/sitl/bin/ardusub")
+    if args.check and "--zenoh-manual" in extra:
+        parser.error("--check does not accept manual input")
     if args.check and "--headless" not in extra:
         extra.append("--headless")
     with simulation(args.ardupilot_root, sdk_port=args.sdk_port, sim_port=args.sim_port,

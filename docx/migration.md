@@ -1,5 +1,13 @@
 # 변경 및 이전
 
+## 네이티브 통신과 소비 전력 전환
+
+이전 기준은 `62f1d24`다. 기존 네 가지 센서의 키와 필드, `make ros2`, `make research` 호출 방법은 유지한다.
+`uuv/bluerov2/*`를 구독하는 코드는 추가된 `clock`, `battery`, `vehicle`을 구별해야 한다.
+기존 `ROS2_UUV_MAVROS_BATTERY_*` 고정값 대신 모델 기반 상태를 사용한다. ROS 방전 전류 부호와 잔량 결측값 처리를 확인한다.
+시뮬레이터 자체에 ROS 2가 필요 없는 경우 `make research`를 사용한다. 같은 세션의 데이터를 ROS 2 토픽으로 받으려면 `make ros2-adapter`를 별도 터미널에 띄운다.
+새 키와 단위, `make transport-check`가 확인하는 범위는 [통신과 검증](communication.md)에 있다. 기존 내장 ROS 2 호환 경로의 종료 일정은 정해지지 않았다.
+
 ## MAVROS 호환 경로 분리
 
 기준 커밋 `7b15885`의 `make ros2`는 MAVROS 형식의 토픽과 서비스를 기본 제공했다. 이제 기본값은 센서 브리지다. 기존 `/mavros/*` 토픽이나 서비스가 필요한 제어기는 `ros-jazzy-mavros-msgs` 설치 후 `--ros2-mavros-compat`을 추가한다. 외부 MAVROS 노드와 연결하는 경우는 기존 `--ros2-real-pkg-compat`을 유지한다. 두 옵션은 함께 사용할 수 없다.

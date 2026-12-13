@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 
-from .ping360_sim import Ping360Config, Ping360Simulator
+from .ping360_sim import Ping360Config
+from .ping360_inbox import install_config
 from .ros2_mujoco_model import site_id
 
 
@@ -27,10 +28,14 @@ def on_ping360_config(self, msg) -> None:
     }
     current.update({key: value for key, value in payload.items() if key in known})
     next_config = Ping360Config(**current)
-    self._ping360_config = next_config
-    self._ping360_site_id = site_id(self.model, next_config.site_name)
-    self._ping360 = Ping360Simulator(self.model, next_config) if next_config.enabled else None
-    self._ping360_image_renderer.reset()
+    try:
+        install_config(self, next_config)
+    except (ValueError, TypeError, OverflowError) as exc:
+        if self.node is not None:
+            self.node.get_logger().warn(f"invalid /ping360/config setting: {exc}")
+        return
+    if not next_config.enabled:
+        self._ping360_site_id = site_id(self.model, next_config.site_name)
     if self.node is not None:
         settings = self._ping360.settings.as_dict() if self._ping360 is not None else {}
         state = "on" if next_config.enabled else "off"

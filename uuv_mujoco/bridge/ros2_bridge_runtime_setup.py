@@ -145,12 +145,16 @@ def configure_command_runtime_state(bridge: Any) -> None:
     bridge._sitl_poll_error_reported = False
 
 
-def configure_bridge_contracts(bridge: Any) -> None:
+def configure_bridge_contracts(bridge: Any, *, ros_adapter: bool = True) -> None:
     """Apply MAVROS, pressure, and frame contracts in the original order."""
 
-    configure_mavros_rc_contract(bridge)
-    configure_mavros_setpoint_contract(bridge)
-    configure_mavros_state_and_rates(bridge)
+    if ros_adapter:
+        configure_mavros_rc_contract(bridge)
+        configure_mavros_setpoint_contract(bridge)
+        configure_mavros_state_and_rates(bridge)
+    else:
+        # A reset can be requested even if there is no ROS topic schedule.
+        bridge._ros_sensor_rate_next_t = {}
     configure_pressure_vertical_contract(bridge)
     configure_dvl_and_frame_transforms(bridge)
     configure_imu_bar30_sensor_runtime(bridge)

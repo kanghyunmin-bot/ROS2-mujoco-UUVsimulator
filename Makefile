@@ -13,7 +13,7 @@ export NO_MKDOCS_2_WARNING := 1
 .PHONY: help docs-setup docs docs-serve docs-check docs-api docs-snapshot
 
 help:
-	@echo 'make research-setup | research | web-setup | web'
+	@echo 'make research-setup | research | transport-check | ros2-adapter | web-setup | web'
 	@echo 'make setup | run | sitl-setup | sitl | headless [ARGS="--steps 2000"] | test | ros2-build | ros2'
 	@echo 'make docs-setup | docs | docs-serve | docs-check [BASE=origin/main] | docs-api | docs-snapshot VERSION=vX.Y.Z'
 
@@ -37,6 +37,13 @@ research-setup: sitl-setup
 
 research:
 	SIM_ENV=$(SIM_ENV) $(PYTHON) -m uuv_mujoco.sitl --engine newton --zenoh --profile bluerov2_cfd $(ARGS)
+
+.PHONY: transport-check ros2-adapter
+transport-check:
+	$(PYTHON) -m tools.verify_native_sitl $(ARGS)
+
+ros2-adapter:
+	SIM_ENV=$(SIM_ENV) bash ros2/zenoh_adapter.bash $(ARGS)
 
 .PHONY: web-setup web
 web-setup: research-setup
@@ -68,7 +75,7 @@ docs:
 	$(DOC_ENV)/bin/mkdocs build --strict
 
 docs-serve:
-	$(DOC_ENV)/bin/mkdocs serve --dev-addr 127.0.0.1:8000 --watch uuv_mujoco/mavsdk_client.py --watch uuv_mujoco/sitl.py --watch uuv_mujoco/bridge --watch uuv_mujoco/physics --watch uuv_mujoco/sim/physics --watch include
+	$(DOC_ENV)/bin/mkdocs serve --dev-addr 127.0.0.1:8000 --watch uuv_mujoco/mavsdk_client.py --watch uuv_mujoco/sitl.py --watch uuv_mujoco/zenoh_vehicle.py --watch uuv_mujoco/bridge --watch uuv_mujoco/physics --watch uuv_mujoco/sim/physics --watch include
 
 docs-api: docs
 	$(DOC_ENV)/bin/python tools/check_doc_api.py --update

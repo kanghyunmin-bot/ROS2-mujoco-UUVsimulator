@@ -61,7 +61,13 @@ def measured_voltage_surface(payload: dict, *, include_rpm: bool = False) -> dic
                 signed_rpm[indices] = direction * np.maximum.accumulate(
                     direction * signed_rpm[indices]
                 )
-        curves.append((voltage, pwm, force, signed_rpm))
+        # Custom thrust-only curves remain usable without electrical telemetry.
+        current = np.asarray(raw.get("current_a"), dtype=float)
+        if current.shape == pwm.shape and np.isfinite(current).all() and (current >= 0).all():
+            current = current[order]
+        else:
+            current = None
+        curves.append((voltage, pwm, force, signed_rpm, current))
     curves.sort(key=lambda c: c[0])
     if not curves or any(a[0] == b[0] for a, b in pairwise(curves)):
         raise ValueError("expected unique measured T200 voltage curves")
@@ -73,6 +79,8 @@ def measured_voltage_surface(payload: dict, *, include_rpm: bool = False) -> dic
     }
     if include_rpm:
         surface["rpm_surface"] = np.array([np.interp(grid, c[1], c[3]) for c in curves])
+    if all(c[4] is not None for c in curves):
+        surface["current_surface"] = np.array([np.interp(grid, c[1], c[4]) for c in curves])
     return surface
 
 
@@ -108,6 +116,8 @@ def select_supply_voltage(config: dict, voltage: float) -> None:
         config["rotor_rpm_knots"] = np.r_[rpm[reverse], 0.0, rpm[forward]]
         config["rotor_pwm_knots"] = np.r_[config["pwm"][reverse], 1500.0, config["pwm"][forward]]
         config["rotor_force_knots"] = np.r_[force[reverse], 0.0, force[forward]]
+    if "current_surface" in config:
+        config["current_a"] = _curve_at_voltage(config, voltage, "current_surface")
     config["force"] = force
     config["selected_voltage"] = voltage
 

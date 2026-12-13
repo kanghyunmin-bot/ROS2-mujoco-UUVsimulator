@@ -1,9 +1,10 @@
-"""Native Zenoh measurements. No state or ground-truth topic is exported."""
+"""Native sensor measurements, time, energy estimates and Ping360 settings."""
 import json
 import math
 import numpy as np
 
 from .ros2_publish_ping360_sample_cache import submerged_profile
+from .ping360_inbox import PingConfigInbox
 
 
 def measurements(owner, state):
@@ -50,7 +51,17 @@ class SensorPublisher:
         config.insert_json5("scouting/multicast/enabled", "false")
         self.session = zenoh.open(config)
         self.count = dict.fromkeys(("imu", "bar30", "dvl", "ping360"), 0)
-        self.pub = {k: self.session.declare_publisher("uuv/bluerov2/" + k) for k in self.count}
+        self.count.update(dict.fromkeys(("clock", "battery", "ack/ping360"), 0))
+        self._battery_due_ns = 0
+        self._epoch = -1
+        self._inbox = PingConfigInbox()
+        try:
+            self.pub = {k: self.session.declare_publisher("uuv/bluerov2/" + k) for k in self.count}
+            self._config_sub = self.session.declare_subscriber(
+                "uuv/bluerov2/config/ping360", self._inbox.receive)
+        except Exception:
+            self.session.close()
+            raise
         print(f"[zenoh] tcp/127.0.0.1:{port} uuv/bluerov2/*", flush=True)
 
     def _send(self, stream, payload):
@@ -59,7 +70,17 @@ class SensorPublisher:
         self.count[stream] += 1
 
     def publish(self, owner, state, data, general_due):
-        """Publish at packet arrival and advance sonar at the configured scan cadence."""
+        """Publish delivered observations and update time, power and sonar on sensor ticks."""
+        if general_due:
+            clock = owner.simulation_clock
+            self._send("clock", clock.packet())
+            if clock.epoch != self._epoch or clock.sim_ns >= self._battery_due_ns:
+                self._epoch = clock.epoch
+                self._battery_due_ns = clock.sim_ns + 1_000_000_000
+                self._send("battery", {**clock.packet(), **owner.battery_state})
+            ack = self._inbox.apply_next(owner)
+            if ack is not None:
+                self._send("ack/ping360", {**clock.packet(), **ack})
         for stream, payload in measurements(owner, state):
             self._send(stream, payload)
         if general_due and owner._ping360 is not None:

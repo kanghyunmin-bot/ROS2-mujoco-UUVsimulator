@@ -47,9 +47,7 @@ def build_battery_status_msg(bridge, stamp):
     return build_battery_msg(
         bridge.BatteryState,
         stamp,
-        voltage=bridge._mavros_battery_voltage,
-        current=bridge._mavros_battery_current,
-        state_of_charge_percent=bridge._mavros_battery_soc,
+        estimate=getattr(bridge, "battery_state", None),
     )
 
 
