@@ -129,3 +129,36 @@ def test_native_cadence_is_independent_of_ros_display_rate():
     assert rate() == 100
     args.zenoh = False
     assert rate() == 60
+
+
+def test_acoustic_devices_out_of_water_and_reentry(scene):
+    from bridge.ros2_publish_ping360_sample_cache import submerged_profile
+    from bridge.ros2_bridge import Ros2Bridge
+    b = Ros2Bridge(scene, lambda *args: None, enable_ros=False, sensor_hz=100.)
+    d = mj.MjData(scene)
+    try:
+        mj.mj_forward(scene, d)
+        assert submerged_profile(b, d, 0.) is not None
+        d.qpos[2] = .4
+        mj.mj_forward(scene, d)
+        assert submerged_profile(b, d, 1.) is None
+        ranges, _ = dvl_beam_geometry_from_mujoco(b, d)
+        assert all(r is None for r in ranges)
+        d.qpos[2] = -1.
+        mj.mj_forward(scene, d)
+        assert submerged_profile(b, d, 8.).sim_time_s == 8.
+    finally:
+        b.shutdown()
+
+
+def test_newton_neutral_buoyancy_includes_rotors():
+    pytest.importorskip("newton")
+    from physics.newton_step import NewtonStep
+    m = mj.MjModel.from_xml_path(str(SCENE))
+    m.opt.viscosity = m.opt.density = 0.
+    b = m.body("base_link").id
+    step, d = NewtonStep(mj, m), mj.MjData(m)
+    d.xfrc_applied[b, 2] = -m.body_subtreemass[b] * m.opt.gravity[2]
+    for _ in range(2000):
+        step.mj_step(m, d)
+    assert abs(d.qvel[2]) < 2.e-6

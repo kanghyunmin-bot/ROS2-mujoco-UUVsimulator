@@ -28,6 +28,8 @@ def dvl_beam_geometry_from_mujoco(
         return None, None
 
     origin_world = np.asarray(data.site_xpos[site_id], dtype=np.float64).copy()
+    if origin_world[2] >= getattr(bridge, "_water_surface_z", np.inf):
+        return (None, None, None, None), (0., 0., 0., 0.)
     rotation_world_dvl = np.asarray(
         data.site_xmat[site_id],
         dtype=np.float64,

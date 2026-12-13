@@ -3,6 +3,8 @@ import json
 import math
 import numpy as np
 
+from .ros2_publish_ping360_sample_cache import submerged_profile
+
 
 def measurements(owner, state):
     """Yield only delivered IMU, pressure and four-beam DVL measurements."""
@@ -61,7 +63,7 @@ class SensorPublisher:
         for stream, payload in measurements(owner, state):
             self._send(stream, payload)
         if general_due and owner._ping360 is not None:
-            sample = owner._ping360.update(data, state.sim_t)
+            sample = submerged_profile(owner, data, state.sim_t)
             if sample is not None and sample.updated:
                 self._send("ping360", dict(capture_s=float(sample.sim_time_s),
                            angle_grad=int(sample.angle_grad), profile=sample.profile.tolist()))

@@ -29,10 +29,25 @@ class NewtonStep:
                 or not np.allclose(model.opt.gravity[:2], 0)
                 or any(not model.joint(i).name.startswith("prop_") for i in range(1, model.njnt))):
             raise ValueError("NewtonStep requires the standard six-thruster BlueROV2 inertial layout")
-        self.com = model.body_ipos[b].copy()
+        # The hydrostatics use the entire subtree. Omitting even the six
+        # display rotors creates a continual upward force at neutral trim.
+        rotors = np.flatnonzero(model.body_parentid == b)
+        if (len(rotors) != 6 or not np.allclose(model.body_ipos[rotors], 0.)
+                or not np.allclose(model.body_inertia[rotors], model.body_inertia[rotors, :1],
+                                   rtol=1e-6, atol=1e-14)):
+            raise ValueError("Expected centered, isotropic display rotors")
+        mass = float(model.body_subtreemass[b])
+        masses = model.body_mass[rotors]
+        self.hull_com = model.body_ipos[b].copy()
+        self.com = (model.body_mass[b]*self.hull_com + masses @ model.body_pos[rotors])/mass
+        inertia = np.diag(model.body_inertia[b] + model.body_inertia[rotors].sum(axis=0))
+        for m, pos in [(model.body_mass[b], self.hull_com), *zip(masses, model.body_pos[rotors])]:
+            dr = pos - self.com
+            inertia += m*((dr @ dr)*np.eye(3)-np.outer(dr, dr))
+        self.lever = self.hull_com - self.com
         builder = newton.ModelBuilder(gravity=tuple(model.opt.gravity))
-        builder.add_body(mass=float(model.body_mass[b]), com=wp.vec3(*self.com),
-                         inertia=wp.mat33(*np.diag(model.body_inertia[b]).ravel()),
+        builder.add_body(mass=mass, com=wp.vec3(*self.com),
+                         inertia=wp.mat33(*inertia.ravel()),
                          label="base_link", lock_inertia=True)
         self.rigid = builder.finalize(device="cpu")
         self.solver = newton.solvers.SolverSemiImplicit(self.rigid, angular_damping=0.0)
@@ -68,7 +83,8 @@ class NewtonStep:
         f = (data.qfrc_actuator[:6] + data.qfrc_applied[:6]
              + data.qfrc_passive[:6] + data.qfrc_constraint[:6])
         self.wrench[:3] = f[:3] + data.xfrc_applied[b, :3]
-        self.wrench[3:] = R @ f[3:] - _cross(r, f[:3]) + data.xfrc_applied[b, 3:]
+        self.wrench[3:] = (R @ f[3:] - _cross(r, f[:3]) + data.xfrc_applied[b, 3:]
+                           + _cross(R @ self.lever, data.xfrc_applied[b, :3]))
         self.solver.step(self.src, self.dst, self.control, None, dt)
         data.qpos[:3] += self.out_pose[:3]
         data.qpos[3] = self.out_pose[6]
