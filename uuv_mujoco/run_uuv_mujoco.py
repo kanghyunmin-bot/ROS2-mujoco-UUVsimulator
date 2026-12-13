@@ -50,6 +50,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.steps is not None and (not args.headless or args.steps < 1):
         parser.error("--steps requires --headless and a positive count")
+    if args.unpaced and (not args.headless or not args.steps or args.sitl):
+        parser.error("--unpaced requires --headless --steps N without SITL")
     profile_setup = load_runner_profile_setup(
         args,
         env_get=os.environ.get,

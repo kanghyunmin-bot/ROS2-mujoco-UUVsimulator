@@ -46,6 +46,8 @@ make ros2 ARGS="--headless --steps 4000"
 기본 통신은 Zenoh다. 실행 로그의 `[ros2] loaded rmw_zenoh_cpp`를 확인한다.
 다른 터미널에서 구독자나 MAVROS를 실행하기 전에 저장소 루트에서 `source ros2/env.bash`를 실행하고 같은 도메인을 지정한다.
 Fast DDS와 비교하려면 `RMW_IMPLEMENTATION=rmw_fastrtps_cpp make ros2`를 사용한다.
+같은 호스트의 Zenoh 노드에는 여유 공간이 충분할 때 공유 메모리를 자동 요청한다.
+새 셸에서 `bash tools/compare_transport.bash`를 실행하면 세 설정을 비교해 CSV를 만든다.
 [전송 지연과 수신율 측정](docx/architecture.md#ros-2-전송-검증)에서 실험 방법과 제한을 확인할 수 있다.
 
 외부 ArduSub SITL은 VECTORED 프레임과 JSON 인터페이스로 실행한다. `make headless ARGS="--sitl"`은 시뮬레이터의 통신을 켠다. 기본 서보 수신 포트는 UDP 9002이며 펌웨어와 QGroundControl은 별도로 실행한다. ROS 2와 함께 쓰려면 `make ros2 ARGS="--headless --sitl"`을 사용한다.

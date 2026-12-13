@@ -39,6 +39,17 @@ def run_simulation_runtime_loop(
     """Run the selected execution loop and always release owned resources."""
 
     try:
+        if args.unpaced:
+            from .headless_loop_runtime import run_unpaced_loop
+
+            run_unpaced_loop(
+                max_steps=args.steps,
+                stop_event=stop_event,
+                timestep=float(timestep),
+                ros2_sensor_hz=float(ros2_sensor_hz),
+                run_step=run_step,
+            )
+            return
         if args.headless:
             run_headless_runtime(
                 max_steps=args.steps,

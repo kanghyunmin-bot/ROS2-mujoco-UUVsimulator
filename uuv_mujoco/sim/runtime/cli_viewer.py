@@ -19,6 +19,10 @@ def add_viewer_args(parser: argparse.ArgumentParser) -> None:
         help="Stop after N headless physics steps (default: run continuously)",
     )
     parser.add_argument(
+        "--unpaced", action="store_true",
+        help="Benchmark finite headless steps without wall-clock pacing (no SITL)",
+    )
+    parser.add_argument(
         "--viewer-fps",
         type=float,
         default=env_float("UUV_MUJOCO_VIEWER_FPS", 30.0),

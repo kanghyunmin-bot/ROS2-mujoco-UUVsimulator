@@ -48,7 +48,7 @@ def receive(images, ready, stop, result):
         rclpy.try_shutdown()
 
 
-def measure(images, steps):
+def measure(images, steps, unpaced):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "uuv_mujoco"))
     import run_uuv_mujoco as runner
     from rclpy.publisher import Publisher
@@ -64,9 +64,13 @@ def measure(images, steps):
 
     def timed_publish(pub, msg):
         topic = pub.topic_name
-        if topic in topics:
-            sent.append((topic, stamp(msg), time.monotonic_ns()))
-        return publish(pub, msg)
+        if topic not in topics:
+            return publish(pub, msg)
+        key = stamp(msg)
+        start = time.monotonic_ns()
+        value = publish(pub, msg)
+        sent.append((topic, key, start, time.monotonic_ns() - start))
+        return value
 
     def timed_loop(**kwargs):
         child.start()
@@ -76,10 +80,13 @@ def measure(images, steps):
             time.sleep(0.5)
             data = kwargs["initial_setup"].data
             start_sim = data.time
+            start_cpu = time.process_time()
             timing["start"] = time.monotonic_ns()
             loop(**kwargs)
             timing["end"] = time.monotonic_ns()
             timing["sim_s"] = data.time - start_sim
+            timing["sim_cpu_s"] = time.process_time() - start_cpu
+            timing["unpaced"] = unpaced
             time.sleep(0.3)
             stop.set()
             rmw, received = result.get(timeout=5)
@@ -96,6 +103,8 @@ def measure(images, steps):
 
     args = ["run_uuv_mujoco.py", "--ros2", "--headless", "--steps", str(steps),
             "--ros2-sensor-hz", "100", "--thruster-loop-hz", "100"]
+    if unpaced:
+        args.append("--unpaced")
     if images:
         args += ["--ros2-images", "--ros2-image-width", "640", "--ros2-image-height", "360",
                  "--ros2-image-hz", "15"]
@@ -111,22 +120,24 @@ def report(path, topics, sent, timing):
     cutoff = start + 1_000_000_000
     received = {(topic, key): at for topic, key, at in timing["received"]}
     summary = dict(rmw=timing["rmw"], wall_s=elapsed, sim_s=timing["sim_s"],
+                   sim_cpu_s=timing["sim_cpu_s"], unpaced=timing["unpaced"],
+                   zenoh_override=os.environ.get("ZENOH_CONFIG_OVERRIDE", ""),
                    rtf=timing["sim_s"] / elapsed)
-    if len(received) != len(timing["received"]) or len({(t, k) for t, k, _ in sent}) != len(sent):
+    if len(received) != len(timing["received"]) or len({(t, k) for t, k, _, _ in sent}) != len(sent):
         raise RuntimeError("Repeated ROS stamp, cannot match deliveries unambiguously")
     with path.with_suffix(".csv").open("w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["topic", "stamp_ns", "send_ns", "callback_ns", "latency_ms"])
+        writer.writerow(["topic", "stamp_ns", "send_ns", "callback_ns", "latency_ms", "publish_ms"])
         for topic in topics:
             durations = []
             count = 0
-            for name, key, at in sent:
+            for name, key, at, publish_ns in sent:
                 if name != topic or not cutoff <= at < end:
                     continue
                 count += 1
                 callback = received.get((topic, key))
                 ms = None if callback is None else (callback - at) / 1e6
-                writer.writerow([topic, key, at, callback, ms])
+                writer.writerow([topic, key, at, callback, ms, publish_ns / 1e6])
                 if ms is not None:
                     durations.append(ms)
             if not durations or min(durations) < 0:
@@ -137,11 +148,44 @@ def report(path, topics, sent, timing):
     print(json.dumps(summary), flush=True)
 
 
+def summarize(directory):
+    """Pool message timings by workload and transport, retaining delivery counts."""
+    output = directory / "summary.csv"
+    with output.open("w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["mode", "transport", "trials", "topic", "sent", "received",
+                         "mean_rtf", "mean_sim_cpu_s", "publish_p50_ms",
+                         "callback_p50_ms", "callback_p95_ms", "callback_p99_ms"])
+        for mode, count in (("paced", 6), ("unpaced", 3)):
+            for transport in ("dds", "zenoh", "shm"):
+                stems = [directory / f"{mode}-{i}-{transport}" for i in range(1, count + 1)]
+                runs = [json.loads(stem.with_suffix(".json").read_text()) for stem in stems]
+                rows = []
+                for stem in stems:
+                    with stem.with_suffix(".csv").open(newline="") as raw:
+                        rows.extend(csv.DictReader(raw))
+                for topic in (IMU, IMAGE):
+                    published = [float(r["publish_ms"]) for r in rows if r["topic"] == topic]
+                    delivered = [float(r["latency_ms"]) for r in rows
+                                 if r["topic"] == topic and r["latency_ms"]]
+                    stats = [np.mean([r["rtf"] for r in runs]),
+                             np.mean([r["sim_cpu_s"] for r in runs]), np.median(published),
+                             *np.percentile(delivered, [50, 95, 99])]
+                    writer.writerow([mode, transport, count, topic, len(published), len(delivered),
+                                     *(f"{value:.6f}" for value in stats)])
+    print(output.read_text(), end="")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="output stem for CSV and JSON")
     parser.add_argument("--images", action="store_true")
     parser.add_argument("--steps", type=int, default=14000)
+    parser.add_argument("--unpaced", action="store_true", help="Run at maximum speed without SITL")
+    parser.add_argument("--summarize", action="store_true", help="Summarize a completed comparison directory")
     opts = parser.parse_args()
+    if opts.summarize:
+        summarize(opts.output)
+        sys.exit(0)
     opts.output.parent.mkdir(parents=True, exist_ok=True)
-    report(opts.output, *measure(opts.images, opts.steps))
+    report(opts.output, *measure(opts.images, opts.steps, opts.unpaced))

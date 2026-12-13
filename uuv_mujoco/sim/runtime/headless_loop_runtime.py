@@ -8,6 +8,26 @@ from typing import Any, Callable
 from sim.runtime.simulation_loop_cadence import build_viewer_loop_cadence
 
 
+def run_unpaced_loop(*, stop_event, max_steps: int, timestep: float, ros2_sensor_hz: float, run_step):
+    """Benchmark a finite simulation with sensor deadlines in simulation time."""
+    cadence = build_viewer_loop_cadence(timestep=timestep, ros2_sensor_hz=ros2_sensor_hz, viewer_fps=10.0)
+    tick = 0
+    start = time.perf_counter()
+    completed = 0
+    for index in range(max_steps):
+        if stop_event.is_set():
+            break
+        due = index * timestep + 1e-9 >= tick * cadence.sensor_dt
+        run_step(False, due)
+        if due:
+            tick += 1
+        completed += 1
+    elapsed = time.perf_counter() - start
+    if elapsed > 0:
+        print(f"[benchmark] unpaced steps={completed} wall={elapsed:.4f}s "
+              f"steps/s={completed / elapsed:.1f} rtf={completed * timestep / elapsed:.4f}", flush=True)
+
+
 def run_headless_loop(
     *,
     stop_event: Any,

@@ -75,3 +75,27 @@ def test_refuse_silent_fallback(transport, monkeypatch):
     with pytest.raises(RuntimeError, match="Requested RMW"):
         with transport.ros_transport(True):
             pytest.fail("unexpected DDS fallback")
+
+
+def test_only_share_transport_settings_with_local_router(transport, monkeypatch):
+    monkeypatch.setenv("ZENOH_CONFIG_OVERRIDE",
+                       'connect/endpoints=["tcp/localhost:7666"];transport/shared_memory/enabled=true')
+    env = transport._router_environment()
+    assert env["ZENOH_CONFIG_OVERRIDE"] == (
+        'listen/endpoints=["tcp/127.0.0.1:7447"];transport/shared_memory/enabled=true'
+    )
+
+
+@pytest.mark.parametrize("encoding", ["rgb8", "bgr8"])
+def test_raw_camera_message_owns_pixel_buffer(transport, encoding):
+    import numpy as np
+    from bridge.ros2_stereo_image import build_stereo_image_msg_from_rgb
+
+    bridge = SimpleNamespace(Image=lambda: SimpleNamespace(header=SimpleNamespace()))
+    frame = np.arange(60, dtype=np.uint8).reshape(4, 5, 3)[:, :4]
+    expected = (frame if encoding == "rgb8" else frame[:, :, ::-1]).tobytes()
+    msg = build_stereo_image_msg_from_rgb(bridge, "left", frame, 123, encoding=encoding)
+    frame.fill(0)
+    assert (msg.step, msg.height, msg.width, msg.encoding) == (12, 4, 4, encoding)
+    assert msg.data.tobytes() == expected
+    assert msg.header.stamp == 123

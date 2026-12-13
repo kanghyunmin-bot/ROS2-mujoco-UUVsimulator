@@ -45,3 +45,29 @@ def test_explicit_ros2_request_cannot_silently_run_offline():
         handle_ros_bridge_launch_error(
             SimpleNamespace(sitl=False, ros2=True), ImportError("missing ROS 2")
         )
+
+
+def test_unpaced_uses_simulation_time_for_nonintegral_sensor_periods(monkeypatch):
+    from threading import Event
+    monkeypatch.syspath_prepend(str(ROOT))
+    from sim.runtime.headless_loop_runtime import run_unpaced_loop
+
+    ticks = []
+    run_unpaced_loop(stop_event=Event(), max_steps=1000, timestep=0.001, ros2_sensor_hz=60,
+                     run_step=lambda paused, publish: ticks.append(publish))
+    samples = [i for i, publish in enumerate(ticks) if publish]
+    assert len(ticks) == 1000
+    assert len(samples) == 60
+    assert samples[:4] == [0, 17, 34, 50]
+
+
+@pytest.mark.parametrize("args", [
+    ["--unpaced", "--headless"], ["--unpaced", "--headless", "--steps", "100", "--sitl"],
+])
+def test_unpaced_rejects_unbounded_or_external_clock_runs(args):
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "run_uuv_mujoco.py"), *args],
+        capture_output=True, text=True, timeout=15,
+    )
+    assert result.returncode == 2
+    assert "--unpaced requires" in result.stderr

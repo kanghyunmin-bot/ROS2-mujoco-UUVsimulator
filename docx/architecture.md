@@ -31,31 +31,33 @@ Bar30의 절대압력은 Pa 단위이므로 이 위치 변환 함수에 직접 �
 
 ## ROS 2 전송 검증
 
-`make ros2`는 실제로 로드한 RMW를 출력한다. 기본값은 `rmw_zenoh_cpp`다.
-첫 실행은 로컬 라우터를 127.0.0.1의 TCP 7447에 연다. 기존 라우터를 재사용할 때는 해당 라우터가 실행 중인 동안에만 연결된다.
-직접 관리하는 라우터가 있으면 `UUV_ZENOH_ROUTER=external`을 지정한다. SITL의 JSON과 MAVLink는 별도 통신 경로를 유지한다.
+`make ros2`는 로드한 RMW를 출력한다. 기본값은 `rmw_zenoh_cpp`다.
+첫 실행은 TCP 127.0.0.1의 7447번 포트에 라우터를 연다. 기존 라우터를 재사용할 때는 먼저 띄운 프로세스가 라우터를 관리한다.
+직접 관리할 때는 `UUV_ZENOH_ROUTER=external`을 지정한다. SITL의 JSON과 MAVLink는 별도 경로를 유지한다.
 
-동일한 PC의 두 프로세스에서 BlueROV2와 구독자를 실행한다. 다른 시뮬레이터가 없는 도메인을 사용한다. 아래는 Linux EGL 환경에서 수행하는 예다.
+### 로컬 공유 메모리
+
+시뮬레이터와 별도 구독자 모두 저장소 루트에서 `source ros2/env.bash`로 실행 환경을 준비한다.
+`make ros2`는 이 파일을 자동으로 읽는다. 기본 로컬 설정에서 쓰기 가능한 `/dev/shm`에 256 MiB 이상 남아 있으면 Zenoh 공유 메모리를 요청한다.
+사용자가 지정한 Zenoh 세션·라우터 설정을 우선한다. 작은 메시지나 공유 메모리 연결이 성립하지 않은 경우에는 일반 전송을 사용할 수 있다.
+`ZENOH_CONFIG_OVERRIDE=transport/shared_memory/enabled=false`로 끄려면 라우터, 발행자, 구독자를 같은 설정으로 재시작한다.
+
+### 비교 방법
+
+실행 중인 시뮬레이터와 로컬 라우터를 종료하고 별도 설정이 없는 새 셸에서 아래 명령을 실행한다.
+Linux, EGL, ROS 2 Jazzy, 두 RMW 패키지와 사용하지 않는 ROS 도메인 141~167이 필요하다. 시작 도메인은 `ROS_DOMAIN_ID`로 바꿀 수 있다.
 
 ```bash
-source ros2/env.bash
-export MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
-export ROS_DOMAIN_ID=170
-for run in 1 2 3 4; do
-    order="rmw_fastrtps_cpp rmw_zenoh_cpp"
-    if (( run % 2 == 0 )); then order="rmw_zenoh_cpp rmw_fastrtps_cpp"; fi
-    for rmw in $order; do
-        export ROS_DOMAIN_ID=$((ROS_DOMAIN_ID + 1))
-        RMW_IMPLEMENTATION="$rmw" .venv/bin/python tools/benchmark_transport.py \
-            "logs/rmw/camera-$run-$rmw" --steps 15000 --images || exit 1
-    done
-done
+bash tools/compare_transport.bash
 ```
 
-- `--images`는 640 × 360 왼쪽 RGB 영상 15 Hz를 추가한다. IMU만 비교할 때는 이 옵션을 빼고 출력 이름도 바꾼다.
-- 구독자는 IMU에 reliable 깊이 10, 영상에 ROS 2 sensor data QoS를 요청한다. 센서 처리 100 Hz와 IMU 모델 기본 50 Hz를 구분한다.
-- 발행 호출 직전부터 다른 프로세스의 콜백 진입까지 같은 호스트의 단조 시계로 측정한다. 토픽과 원본 타임스탬프로 짝을 맞춘다. 렌더링, 센서 생성, 제어 명령 왕복은 포함하지 않는다.
-- 첫 1초를 제외하고 수신하지 못한 행은 CSV에서 빈칸으로 남긴다. JSON의 지연 백분위는 수신된 표본만 사용하므로 반드시 수신율과 함께 해석한다.
-- 실시간 계수(RTF)는 전체 루프의 시뮬레이션 시간을 경과 시간으로 나눈 값이다. 실시간으로 속도를 맞추며 뷰어와 SITL은 실행하지 않는다. 최대 처리량이나 원격 네트워크 성능을 나타내지 않는다.
+- 같은 PC에 시뮬레이터와 구독자를 별도 프로세스로 띄운다. Fast DDS 기본 설정, Zenoh 공유 메모리 끔, Zenoh 공유 메모리 켬의 실행 순서를 바꾼다.
+- 실시간 실험은 각 6회 15,000스텝, 대기 없는 실험은 각 3회 20,000스텝이다. 뷰어와 SITL을 제외한다. 0.5 ms 물리 간격과 시뮬레이션 시간 기준 센서 주기를 유지한다.
+- 640 × 360 왼쪽 RGB 영상 15 Hz에는 ROS 2 sensor data QoS를, IMU에는 reliable 깊이 10을 요청한다. 센서 처리 100 Hz와 IMU 모델 기본 50 Hz를 구분한다.
+- CSV의 `publish_ms`는 발행 호출에 걸린 시간이다. `latency_ms`는 같은 호출 직전부터 구독자 콜백 진입까지 단조 시계로 잰 값이다. 두 구간은 겹치므로 더하지 않는다. 렌더링과 센서 생성 시간은 두 지표에서 모두 제외한다.
+- 첫 1초는 실제 경과 시간 기준으로 제외한다. 토픽과 원본 타임스탬프로 수신 여부를 대조하고 미수신 행은 지연 값을 비워 둔다. `summary.csv`는 조건별 전체 수신 표본의 지연 백분위와 수신 건수를 함께 담는다.
+- RTF는 전체 루프의 시뮬레이션 시간을 경과 시간으로 나눈 값이다. `sim_cpu_s`는 시뮬레이터 프로세스의 CPU 시간이며 구독자와 라우터는 제외한다. 로컬 측정값을 원격 네트워크 성능으로 해석하지 않는다.
+
+물리 루프만 확인할 때는 `make headless ARGS="--steps 20000 --unpaced"`를 사용한다. 외부 시간에 맞춰야 하는 SITL에는 이 옵션을 쓸 수 없다.
 
 MAVSDK, Viser, Newton과 OpenFOAM은 검토 대상이다.

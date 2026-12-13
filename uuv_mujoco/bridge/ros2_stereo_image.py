@@ -654,7 +654,10 @@ def build_stereo_image_msg_from_rgb(
     msg.encoding = normalized_encoding
     msg.is_bigendian = 0
     msg.step = int(rgb.shape[1] * 3)
-    msg.data = array("B", pixels.tobytes())
+    # Copy into the message once, including for strided NumPy camera views.
+    payload = array("B")
+    payload.frombytes(np.ascontiguousarray(pixels))
+    msg.data = payload
     return msg
 
 

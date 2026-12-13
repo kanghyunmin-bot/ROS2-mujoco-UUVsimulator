@@ -14,6 +14,16 @@ def _listening():
         return sock.connect_ex(("127.0.0.1", 7447)) == 0
 
 
+def _router_environment():
+    # A router has its own endpoints. Never copy the node's connect/listen settings.
+    settings = ['listen/endpoints=["tcp/127.0.0.1:7447"]']
+    for item in os.getenv("ZENOH_CONFIG_OVERRIDE", "").split(";"):
+        if item.strip() in ("transport/shared_memory/enabled=true",
+                            "transport/shared_memory/enabled=false"):
+            settings.append(item.strip())
+    return dict(os.environ, ZENOH_CONFIG_OVERRIDE=";".join(settings))
+
+
 @contextmanager
 def _local_router():
     from ament_index_python.packages import get_package_prefix
@@ -24,8 +34,7 @@ def _local_router():
         return
 
     binary = Path(get_package_prefix("rmw_zenoh_cpp")) / "lib/rmw_zenoh_cpp/rmw_zenohd"
-    env = dict(os.environ, ZENOH_CONFIG_OVERRIDE='listen/endpoints=["tcp/127.0.0.1:7447"]')
-    router = subprocess.Popen([binary], env=env)
+    router = subprocess.Popen([binary], env=_router_environment())
     try:
         deadline = time.monotonic() + 5
         while not _listening():
@@ -62,5 +71,6 @@ def ros_transport(enabled):
         yield
         return
 
+    print(f"[ros2] Zenoh SHM requested={'transport/shared_memory/enabled=true' in os.getenv('ZENOH_CONFIG_OVERRIDE', '').split(';')}", flush=True)
     with _local_router():
         yield
