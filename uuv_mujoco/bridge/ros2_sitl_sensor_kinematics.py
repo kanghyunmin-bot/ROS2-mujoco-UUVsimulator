@@ -8,23 +8,29 @@ import numpy as np
 from .ros2_sitl_sensor_types import BaseKinematicState
 
 
-def build_base_kinematic_state(self, data: mujoco.MjData) -> BaseKinematicState | None:
+def build_base_kinematic_state(self, data: mujoco.MjData, inputs=None) -> BaseKinematicState | None:
     sim_t = float(data.time)
     if self._base_id < 0:
         return None
 
-    try:
-        base_pos_enu = np.array(data.xpos[self._base_id], dtype=np.float64)
-        base_rot_enu = data.xmat[self._base_id].reshape(3, 3).copy()
-        quat_base = np.array(data.xquat[self._base_id], dtype=np.float64)
-    except Exception:
-        return None
+    if inputs is not None:
+        base_pos_enu = inputs.motion.position_enu
+        base_rot_enu = inputs.rotation
+        quat_base = inputs.motion.quaternion_wxyz
+        base_vel_enu = inputs.motion.velocity_enu
+    else:
+        try:
+            base_pos_enu = np.array(data.xpos[self._base_id], dtype=np.float64)
+            base_rot_enu = data.xmat[self._base_id].reshape(3, 3).copy()
+            quat_base = np.array(data.xquat[self._base_id], dtype=np.float64)
+        except Exception:
+            return None
 
-    # Keep ROS/SITL kinematics on the same velocity contract used by the
-    # physics debug path: MuJoCo body-local linear velocity rotated to world.
-    # mj_objectVelocity(..., flg_local=0) is easy to misinterpret here and was
-    # causing published body velocity axes to diverge from the plant axes.
-    base_vel_enu = self._body_cvel_world_linear_velocity_enu(data, self._base_id, base_rot_enu)
+        # Keep ROS/SITL kinematics on the same velocity contract used by the
+        # physics debug path: MuJoCo body-local linear velocity rotated to world.
+        # mj_objectVelocity(..., flg_local=0) is easy to misinterpret here and was
+        # causing published body velocity axes to diverge from the plant axes.
+        base_vel_enu = self._body_cvel_world_linear_velocity_enu(data, self._base_id, base_rot_enu)
     zero_vertical_reason = self._sitl_vertical_feedback_zero_reason()
     if self._sitl_initial_depth_hold_active:
         base_vel_enu = np.zeros(3, dtype=np.float64)

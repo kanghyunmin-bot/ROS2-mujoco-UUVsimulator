@@ -10,6 +10,10 @@ VALID_IMU_ACCEL_SOURCES = {"mujoco_sensor", "finite_difference"}
 
 def configure_imu_accel_source(bridge: object) -> None:
     bridge._imu_acc_clip_mps2 = 16.0 * bridge._bar30_gravity
+    if getattr(bridge, "_use_rigid_sensors", False):
+        bridge._imu_accel_source = "rigid_body"
+        print("[sensor] IMU acceleration from rigid-body motion at imu_site", flush=True)
+        return
     bridge._imu_accel_source = str(
         os.environ.get("ROS2_UUV_IMU_ACCEL_SOURCE", "mujoco_sensor")
     ).strip().lower()

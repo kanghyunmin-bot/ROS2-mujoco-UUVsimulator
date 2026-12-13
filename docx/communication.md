@@ -125,6 +125,26 @@ The tests used ArduPilot `6271e15bd4`, MuJoCo 3.12.0, Newton 1.9.0, Viser 1.1.1 
 
 See the [original motion test screen](validation/viser.jpg) and the linked JSON results. New runs write `logs/motion-<engine>.json` and `logs/viser-<engine>.json`. Interrupted tests preserve the previous complete record. Wall-clock command scheduling can cause small variations in displacement across runs.
 
+### Independent sensor trial
+
+On 2026-12-14, the experimental CPU **Newton SolverMuJoCo** engine ran BlueROV2 Standard in the pool with ArduSub SITL `6271e15bd4`, MAVSDK, Zenoh and the fixed `bluerov2_cfd` profile. Both the source scene and the converted solver had zero XML sensor channels. See the [installation and frame conventions](architecture.md#mounted-sensors-on-the-cpu-solver).
+
+[Watch the 14 s replay](validation/BlueROV2-motion.mp4) or inspect the [per-command results and timing windows](validation/motion-newton-mujoco.json). The replay renders the 350 recorded pose frames at 25 fps with the latest received sensor readings. It omits neutral intervals. The contact count is sampled at the display cadence.
+
+| Command pair | Travel or angle | Median DVL or gyro response |
+| --- | --- | --- |
+| Forward / reverse | +0.599 / −0.534 m | +0.523 / −0.507 m/s |
+| Right / left | +0.488 / −0.435 m | +0.397 / −0.396 m/s |
+| Up / down | +0.188 / −0.189 m | +0.194 / −0.218 m/s |
+| Right / left yaw | +37.69 / −38.74° | +0.617 / −0.611 rad/s |
+| Right / left roll | +17.90 / −18.17° | +0.311 / −0.304 rad/s |
+
+All ten commands passed the criteria above. Bar30 pressure fell 1,600 Pa during ascent and rose 1,740 Pa during descent. The vehicle disarmed at the end. Pitch was passive.
+
+The 0.5 ms physics step targets 2,000 steps/s. Across ten consecutive 5 s windows of the motion bench, the mean rate was 1,985.88 steps/s (estimated RTF 0.993), ranging from 1,964.5 to 2,012.1 steps/s. The lowest window missed the target. The first integration trial averaged 1,803.27 steps/s before removing repeated scalar and array work and separating native deliveries from ROS formatting. These short runs include the controller and sensors. They establish neither a deadline guarantee nor a hardware accuracy bound.
+
+In a separate disarmed run, the Jazzy adapter received eight topics. Over the next 10 wall seconds with the adapter stopped, an independent Zenoh client received 495 IMU, 99 Bar30, 99 A50, 987 Ping360, 990 clock, 10 battery and 50 vehicle packets. All 99 DVL packets had lock. The sonar covered 400 angles. No sequence gaps were detected.
+
 ## Battery estimate
 
 The estimator uses PWM corresponding to the T200 rotational response and the current curve at the selected voltage. It sums current across thrusters and optionally includes auxiliary power. It integrates current and power over simulation time using the trapezoidal rule. The default CFD profile sets voltage to 14.8 V. The model omits voltage sag, temperature, aging and load-dependent effective capacity.

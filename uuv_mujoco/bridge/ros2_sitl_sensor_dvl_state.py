@@ -80,10 +80,13 @@ def _filtered_velocity(owner: Any, vel_body_bmj: np.ndarray) -> np.ndarray:
 
 
 def dvl_velocity_from_snapshot(owner: Any, data: Any, base: BaseKinematicState, dvl_vel_sensor: Any, gyro_bmj: Any) -> np.ndarray | None:
-    dvl_vel_body_bmj = _filtered_velocity(
-        owner,
-        _dvl_site_velocity_body_bmj(owner, data, base, dvl_vel_sensor),
-    )
+    velocity = _dvl_site_velocity_body_bmj(owner, data, base, dvl_vel_sensor)
+    return filtered_site_velocity(owner, base, velocity, dvl_vel_sensor)
+
+
+def filtered_site_velocity(owner, base, velocity, dvl_vel_sensor=None):
+    """Apply the configured filter and the same hold policy on both paths."""
+    dvl_vel_body_bmj = _filtered_velocity(owner, velocity)
     if os.environ.get("ROS2_UUV_DVL_DEBUG") == "1":
         now = time.monotonic()
         last = float(getattr(owner, "_dvl_contract_debug_last_wall", -10.0))

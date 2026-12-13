@@ -133,7 +133,7 @@ class HydrodynamicStateScaler:
         """Return bounded scale vectors for the given UUV state."""
 
         if not self.active:
-            return _ones_scales()
+            return _IDENTITY
         speed = max(_finite(relative_speed_mps, "relative_speed_mps"), 0.0)
         depth = _finite(depth_m, "depth_m")
         rotation = np.asarray(base_rotation_world, dtype=np.float64)
@@ -174,6 +174,9 @@ class FluidcoefStateScalingRuntime:
         self.scale = np.ones(5, dtype=np.float64)
 
     def set_scale(self, value: np.ndarray) -> None:
+        if value is _IDENTITY.mujoco_fluidcoef:
+            self.scale[:] = 1.
+            return
         scale = np.asarray(value, dtype=np.float64)
         if scale.shape != (5,) or not np.all(np.isfinite(scale)) or np.any(scale <= 0.0):
             raise ValueError("MuJoCo fluidcoef state scale must contain five positive finite values")
@@ -192,6 +195,12 @@ def _ones_scales() -> HydrodynamicStateScales:
         quadratic_damping_diag=np.ones(6, dtype=np.float64),
         mujoco_fluidcoef=np.ones(5, dtype=np.float64),
     )
+
+
+# Static profiles share immutable multipliers across physics ticks.
+_IDENTITY = _ones_scales()
+for _field in _ALL_FIELDS:
+    getattr(_IDENTITY, _field).flags.writeable = False
 
 
 def _gain_group(payload: Mapping[str, Any], name: str) -> dict[str, np.ndarray]:

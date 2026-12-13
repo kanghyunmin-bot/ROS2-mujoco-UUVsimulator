@@ -9,6 +9,7 @@ from . import (
     ros2_bridge_sensor_setup,
     ros2_sitl_transport_setup,
 )
+from .free_joint_input import FreeJointInput
 from .ros2_bridge_shutdown_guard import run_shutdown_step
 from .ros2_bridge_shutdown_steps import (
     close_dvl_device_emulator,
@@ -54,6 +55,7 @@ def initialize_sensor_runtime(
             ),
         )
         ros2_bridge_runtime_setup.configure_command_runtime_state(bridge)
+        bridge._use_rigid_sensors = attach is None
         ros2_bridge_runtime_setup.configure_bridge_contracts(bridge, ros_adapter=attach is not None)
         ros2_bridge_sensor_setup.configure_mujoco_sensor_runtime(
             bridge,
@@ -62,6 +64,8 @@ def initialize_sensor_runtime(
             ping360_overrides=init["ping360_overrides"],
         )
 
+        if attach is None:
+            bridge.sensor_input = FreeJointInput(bridge)
         bridge._sitl_transport = (
             ros2_sitl_transport_setup.create_sitl_transport_if_enabled(
                 bridge,

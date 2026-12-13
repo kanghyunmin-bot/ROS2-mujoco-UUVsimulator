@@ -22,6 +22,8 @@ Install the dependencies with `make sitl-setup`. From the project root, import t
 
 ::: physics.newton_step
 
+::: physics.newton_mujoco_step
+
 ::: bridge.zenoh_sensors
 
 ::: zenoh_vehicle
@@ -29,6 +31,10 @@ Install the dependencies with `make sitl-setup`. From the project root, import t
 ## Sensor runtime and shared clock
 
 ::: bridge.sensor_runtime
+
+::: bridge.rigid_sensors
+
+::: bridge.free_joint_input
 
 ::: bridge.simulation_clock
 

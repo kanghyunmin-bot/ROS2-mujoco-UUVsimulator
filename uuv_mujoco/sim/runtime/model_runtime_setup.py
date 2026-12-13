@@ -44,13 +44,21 @@ def load_model_runtime_setup(
     """Load MJCF, apply runtime fluid overrides, and derive base-state helpers."""
 
     model_cache_dir = env_get("UUV_MUJOCO_MODEL_CACHE_DIR")
-    model = load_model_with_binary_cache(
-        mujoco_module=mujoco_module,
-        scene=args.scene,
-        enabled=env_flag("UUV_MUJOCO_MODEL_CACHE", True),
-        cache_dir=model_cache_dir,
-        log=lambda message: print(message, flush=True),
-    )
+    if getattr(args, "engine", "") == "newton-mujoco":
+        # Keep the source geometry for ray queries and display. Discard all
+        # MJCF channels so neither the source scene nor the solver can supply them.
+        spec = mujoco_module.MjSpec.from_file(str(args.scene))
+        for sensor in list(spec.sensors):
+            spec.delete(sensor)
+        model = spec.compile()
+    else:
+        model = load_model_with_binary_cache(
+            mujoco_module=mujoco_module,
+            scene=args.scene,
+            enabled=env_flag("UUV_MUJOCO_MODEL_CACHE", True),
+            cache_dir=model_cache_dir,
+            log=lambda message: print(message, flush=True),
+        )
     _apply_render_quality_override(model, env_float=env_float)
     _apply_timestep_override(
         model,

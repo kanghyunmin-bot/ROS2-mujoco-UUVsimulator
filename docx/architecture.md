@@ -90,7 +90,40 @@ The probe runs Newton's [SolverMuJoCo](https://newton-physics.github.io/newton/1
 
 The 13 single steps cover rest, currents of ±0.5 m/s on each translation axis and a unit command on each of six actuators. The separate 2,000-step run combines current and thrust at 0.5 ms per step. These checks compare numerical implementations. They do not validate the CFD coefficients, T200 transients, contacts, sensors, timing or a coupled tether.
 
-The separate 4.1.0 environment also passed 293 existing tests with ROS 2 Jazzy loaded. Each existing engine path ran 2,000 headless steps. The existing Newton CPU adapter passed the 10 s disarmed SITL check with seven native Zenoh streams. Those runs still use the original sensor path. The converted solver has yet to pass the same integration test.
+The separate 4.1.0 environment also passed 293 existing tests with ROS 2 Jazzy loaded. Each existing engine path ran 2,000 headless steps. The existing Newton CPU adapter passed the 10 s disarmed SITL check with seven native Zenoh streams. These historical checks used the original sensor path. The CPU integration trial below uses independent mount inputs.
+
+### Mounted sensors on the CPU solver
+
+The native runtime uses the same sensor models for `mujoco`, `newton` and the experimental `newton-mujoco` engine. `BodyMotion` carries a private sample in SI units. The pose and linear velocity refer to the hull origin in ENU. Angular velocity and angular acceleration use body axes. The quaternion order is wxyz. The adapter copies each sample before the next solver update.
+
+- **IMU** computes specific force at the mount. Subtract gravity once and include angular acceleration and centripetal acceleration at the lever arm. The model reports body-aligned FLU vectors. The public stream omits the ideal quaternion.
+- **Bar30** uses the pressure port's world height and velocity, including rotation about the hull origin. The pressure model applies its own bias and timing.
+- **A50** uses the local velocity at the transducer. The mount and optional trim determine both the FRD velocity axes and the four beam directions. Loss of lock produces invalid packets with null fields.
+- **Ping360** samples the acoustic scene at the scan head. A clock rewind restarts acquisition. The A50 and Ping360 still use MuJoCo scene queries. A separate geometry buffer keeps ray queries from moving the vehicle.
+
+`FreeJointInput` reads the completed free-joint pose and velocity and the acceleration from the last physics step. The older semi-implicit solver supplies a velocity difference over that step. The other two paths supply solver acceleration. During fast transients, the last-step acceleration can differ from an instantaneous sample at the end pose by one physics interval. Tests compare a synchronized rotating state against independent MJCF channels before adding modeled sensor errors.
+
+`newton-mujoco` removes the XML sensor definitions before compiling the source scene. The converted solver also has zero channels. It checks hull and actuator layouts, inertia in common axes, mount geometry and collision shapes at startup. One Newton `SolverMuJoCo.step` on CPU advances time. The original scene retains display geometry and acoustic targets. The existing T200 model and the frozen hydrodynamic coefficients supply loads once per update. Native fluid drag stays disabled. The CUDA force probe remains separate.
+
+### Run the isolated CPU experiment
+
+Use an unused environment path and a local ArduPilot build. The optional ROS adapter can use the existing Jazzy environment through `SIM_ENV`. The simulator subprocess inherits the interpreter used to start the check.
+
+~~~bash
+export ARDUPILOT_ROOT=/path/to/ardupilot
+env_dir=logs/newton-41
+uv venv --python 3.12 "$env_dir"
+sed 's/^mujoco==3.12.0$/mujoco==4.1.0/' requirements.txt > "$env_dir/base.txt"
+py="$env_dir/bin/python"
+uv pip install --python "$py" -r "$env_dir/base.txt" -r requirements-research.txt \
+    -r requirements-mavsdk.txt 'newton[sim]==1.9.0' mujoco-warp==4.1.0
+uv pip check --python "$py"
+"$py" -m pytest -q tests/test_rigid_sensors.py
+"$py" -m tools.motion_check --engine newton-mujoco
+SIM_ENV=.venv "$py" -m tools.verify_native_sitl --engine newton-mujoco --seconds 10 --with-ros2
+~~~
+
+For a native-only transport check, omit `--with-ros2`. See [the recorded trial](communication.md#independent-sensor-trial) for the protocol and scope.
 
 ### Integration sequence and acceptance criteria
 
@@ -110,7 +143,7 @@ The baseline profile remains available as the default because the experimental c
 | Function | Implementation and scope |
 | --- | --- |
 | Rigid-body integration | Newton 1.9.0 CPU SolverSemiImplicit updates the position, orientation and velocity of a single hull. |
-| Existing physics | T200 dynamics and six-degree-of-freedom fluid forces remain in use. MuJoCo handles contact constraints, thruster forces, sensor kinematics and rendering. Newton performs time integration on this path. |
+| Existing physics | T200 dynamics and six-degree-of-freedom fluid forces remain in use. MuJoCo handles contact constraints, thruster forces, acoustic geometry and rendering. Newton performs time integration on this path. |
 | Sensor transport | The local Zenoh peer publishes `uuv/bluerov2/{imu,bar30,dvl,ping360}` on TCP 7448. The embedded ROS 2 bridge and native transport are mutually exclusive in one process. A separate adapter can run concurrently. |
 | Control | ArduSub uses MAVLink with MAVSDK and JSON UDP with the simulator. The flight controller's internal dynamics input is separate from public sensor packets. |
 

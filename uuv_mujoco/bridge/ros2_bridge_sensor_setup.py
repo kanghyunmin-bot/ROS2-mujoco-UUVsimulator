@@ -28,7 +28,9 @@ def configure_mujoco_sensor_runtime(
     bridge._base_id = mujoco_ids.base_id
     bridge._imu_site_id = mujoco_ids.imu_site_id
     bridge._bar30_site_id = mujoco_ids.bar30_site_id
-    bridge._bar30_depth_source = mujoco_ids.bar30_depth_source
+    bridge._bar30_depth_source = (
+        "bar30_site" if getattr(bridge, "_use_rigid_sensors", False) else mujoco_ids.bar30_depth_source
+    )
     print(
         "[sensor] Bar30 source: "
         f"{bridge._bar30_depth_source}, water_surface_z={bridge._water_surface_z:.3f}m",

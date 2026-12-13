@@ -76,8 +76,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seconds", type=float, default=10.)
     parser.add_argument("--with-ros2", action="store_true", help="Also check eight ROS topics on domain 187")
+    parser.add_argument("--engine", choices=("newton", "mujoco", "newton-mujoco"), default="newton")
     args = parser.parse_args()
-    flags = ["--headless", "--engine", "newton", "--vehicle", "bluerov2_standard",
+    flags = ["--headless", "--engine", args.engine, "--vehicle", "bluerov2_standard",
              "--profile", "bluerov2_cfd", "--zenoh", "--zenoh-port", "7548",
              "--sitl-instance", "73", "--zenoh-manual"]
     with simulation(os.environ["ARDUPILOT_ROOT"], sdk_port=14640, sim_port=9102,

@@ -22,6 +22,10 @@ def update_ping360_simulator(owner: object, data: mujoco.MjData, sim_t: float) -
     if not ping360_simulator_active(owner):
         return None
     sim_t = float(sim_t)
+    if sim_t + _TIME_EPSILON_S < getattr(owner, "_last_update_s", -1.):
+        from .ping360_sim_lifecycle import initialize_ping360_simulator
+        initialize_ping360_simulator(owner, owner.model, owner.config)
+    owner._last_update_s = sim_t
     refresh_ping360_simulator_runtime(owner)
     if owner._next_profile_t < 0.0 or owner._latest is None:
         owner._next_profile_t = sim_t

@@ -1,8 +1,37 @@
 """Compute one physical snapshot before optional transport-specific formatting."""
 
+from typing import NamedTuple
+
+import numpy as np
+
 from .battery import update_battery
-from .ros2_publish_state import prepare_ros_publish_state
+from .ros2_dvl_beam_geometry import dvl_capture_due, dvl_beam_geometry_from_mujoco
+from .ros2_dvl_sensor_runtime import advance_dvl_sensor_runtime
 from .simulation_clock import SimulationClock
+
+
+class _A50Input(NamedTuple):
+    sim_t: float
+    gyro_bmj: np.ndarray | None
+    dvl_vel_dvl_frd: np.ndarray | None
+    dvl_beam_ranges_m: tuple | None
+    dvl_beam_incidence_cosines: tuple | None
+    dvl_altitude_m: None = None
+
+
+def _native_tick(owner, data, sim_t, snapshot, general_due):
+    """Advance the device clocks at FCU cadence without building ROS messages."""
+    due = dvl_capture_due(owner, sim_t)
+    geometry = data
+    if due or (general_due and owner._ping360 is not None):
+        geometry = owner.sensor_input.geometry(data)
+    velocity = ranges = incidence = None
+    if due:
+        velocity = owner._dvl_body_frd_to_dvl_frd @ (owner._bmj_to_frd @ snapshot.dvl_vel_body_bmj)
+        ranges, incidence = dvl_beam_geometry_from_mujoco(owner, geometry)
+    # Pending deliveries must drain even on ticks with no new beams.
+    advance_dvl_sensor_runtime(owner, _A50Input(sim_t, snapshot.gyro_bmj, velocity, ranges, incidence))
+    return geometry
 
 
 def publish_snapshot(owner, data, sim_t, snapshot, *, general_due=True):
@@ -14,11 +43,17 @@ def publish_snapshot(owner, data, sim_t, snapshot, *, general_due=True):
     if general_due:
         update_battery(owner, data, sim_t)
 
-    # Advance device emulation and sensor delivery even without a ROS peer.
-    state = prepare_ros_publish_state(owner, data, snapshot)
+    source = getattr(owner, "sensor_input", None)
+    if source is not None and not owner._enable_ros and not owner._dvl_device_emulator_enabled:
+        geometry = _native_tick(owner, data, sim_t, snapshot, general_due)
+        state = snapshot
+    else:
+        from .ros2_publish_state import prepare_ros_publish_state
+        geometry = data if source is None else source.geometry(data)
+        state = prepare_ros_publish_state(owner, geometry, snapshot)
     native = getattr(owner, "native_sensors", None)
     if native is not None:
-        native.publish(owner, state, data, general_due)
+        native.publish(owner, state, geometry, general_due)
     if owner._enable_ros:
         from .ros2_bridge_publish_ros import publish_ros_state
         publish_ros_state(owner, data, state, clock, general_due=general_due)

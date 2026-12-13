@@ -42,7 +42,7 @@ class SensorPublisher:
             raise ValueError("Invalid Zenoh port")
         if not all((owner._imu_sensor_model_enabled, owner._bar30_sensor_model_enabled,
                     owner._dvl_sensor_model_enabled, owner._dvl_site_id >= 0,
-                    {"imu_gyro", "imu_acc", "depth_pos", "dvl_vel_body"} <= set(owner.sensor_ids))):
+                    getattr(owner, "sensor_input", None) is not None)):
             raise ValueError("Native sensors require modeled IMU, Bar30 and site-mounted A50")
         if owner._ping360 is not None and not owner._ping360.active:
             raise ValueError("Enabled Ping360 has no sensor site")
@@ -84,7 +84,7 @@ class SensorPublisher:
         for stream, payload in measurements(owner, state):
             self._send(stream, payload)
         if general_due and owner._ping360 is not None:
-            sample = submerged_profile(owner, data, state.sim_t)
+            sample = submerged_profile(owner, data, float(data.time))
             if sample is not None and sample.updated:
                 self._send("ping360", dict(capture_s=float(sample.sim_time_s),
                            angle_grad=int(sample.angle_grad), profile=sample.profile.tolist()))

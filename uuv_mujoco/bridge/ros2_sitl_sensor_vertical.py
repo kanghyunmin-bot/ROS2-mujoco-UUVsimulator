@@ -19,14 +19,18 @@ def _bar30_position_enu(self, data: mujoco.MjData, base: BaseKinematicState) -> 
     return self._site_world_pos_enu(data, self._bar30_site_id, base.base_pos_enu)
 
 
-def build_bar30_vertical_state(self, data: mujoco.MjData, base: BaseKinematicState) -> Bar30VerticalState:
-    bar30_pos_enu = _bar30_position_enu(self, data, base)
-    bar30_vel_enu = self._object_world_linear_velocity_enu(
-        data,
-        mujoco.mjtObj.mjOBJ_SITE,
-        self._bar30_site_id,
-        base.base_vel_enu,
-    )
+def build_bar30_vertical_state(self, data: mujoco.MjData, base: BaseKinematicState, inputs=None) -> Bar30VerticalState:
+    if inputs is not None:
+        bar30_pos_enu = inputs.bar_position_enu
+        bar30_vel_enu = inputs.bar_velocity_enu
+    else:
+        bar30_pos_enu = _bar30_position_enu(self, data, base)
+        bar30_vel_enu = self._object_world_linear_velocity_enu(
+            data,
+            mujoco.mjtObj.mjOBJ_SITE,
+            self._bar30_site_id,
+            base.base_vel_enu,
+        )
     bar30_vel_enu = bar30_velocity_after_initial_hold(
         self,
         bar30_vel_enu=bar30_vel_enu,

@@ -61,7 +61,7 @@ class NewtonStep:
         self.rot_next = np.empty(9)
         self.pose[:] = (0, 0, 0, 0, 0, 0, 1)
         self.solver.step(self.src, self.dst, self.control, None, model.opt.timestep)
-        print("[physics] Newton SolverSemiImplicit CPU, MuJoCo contacts and sensors", flush=True)
+        print("[physics] Newton SolverSemiImplicit CPU, MuJoCo contacts, independent sensor inputs", flush=True)
 
     def __getattr__(self, name):
         return getattr(self.mj, name)
@@ -92,6 +92,11 @@ class NewtonStep:
         self.mj.mju_normalize4(data.qpos[3:7])
         self.mj.mju_quat2Mat(self.rot_next, data.qpos[3:7])
         rot = self.rot_next.reshape(3, 3)
-        data.qvel[:3] = self.out_velocity[:3] - _cross(self.out_velocity[3:], rot @ self.com)
-        data.qvel[3:6] = rot.T @ self.out_velocity[3:]
+        linear = self.out_velocity[:3] - _cross(self.out_velocity[3:], rot @ self.com)
+        angular = rot.T @ self.out_velocity[3:]
+        # Acceleration belongs to the integrating solver, including contacts.
+        data.qacc[:3] = (linear - data.qvel[:3]) / dt
+        data.qacc[3:6] = (angular - data.qvel[3:6]) / dt
+        data.qvel[:3] = linear
+        data.qvel[3:6] = angular
         data.time += dt

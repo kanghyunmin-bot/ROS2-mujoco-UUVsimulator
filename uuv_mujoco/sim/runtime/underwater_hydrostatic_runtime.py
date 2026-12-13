@@ -67,7 +67,10 @@ def apply_hydrostatic_wrench(
         buoy = runtime.rho * runtime.gravity * hyd.neutral_volume * buoyancy_submerged * hyd.buoyancy_scale
         buoy_force_world = np.array([0.0, 0.0, buoy], dtype=np.float64)
         if abs(hyd.cob_torque_scale) > 1e-9:
-            buoy_tau_world = np.cross(buoy_point - com, buoy_force_world) * hyd.cob_torque_scale
+            # Vertical buoyancy has no horizontal components or yaw moment.
+            dx, dy, _ = buoy_point - com
+            buoy_tau_world[0] = dy * buoy * hyd.cob_torque_scale
+            buoy_tau_world[1] = -dx * buoy * hyd.cob_torque_scale
 
     if hs.hydrostatic_restoring_active:
         buoy_tau_world += restoring_tau_world(runtime, base_rot)

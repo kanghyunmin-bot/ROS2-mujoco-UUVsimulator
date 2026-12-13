@@ -34,6 +34,10 @@ def dvl_beam_geometry_from_mujoco(
         data.site_xmat[site_id],
         dtype=np.float64,
     ).reshape(3, 3)
+    if getattr(bridge, "sensor_input", None) is not None:
+        # Beam directions and measured velocity must use the same mount trim.
+        world_body = data.xmat[bridge._base_id].reshape(3, 3)
+        rotation_world_dvl = world_body @ (bridge._dvl_body_frd_to_dvl_frd @ bridge._bmj_to_frd).T
     body_exclude = int(getattr(bridge, "_base_id", -1))
     ranges: list[float | None] = []
     incidences: list[float] = []
@@ -82,9 +86,16 @@ def dvl_beam_geometry_if_capture_due(
 ) -> tuple[BeamRanges | None, BeamIncidences | None]:
     """Avoid raycasts on bridge updates where no A50 capture is scheduled."""
 
+    if dvl_capture_due(bridge, sim_t):
+        return dvl_beam_geometry_from_mujoco(bridge, data)
+    return None, None
+
+
+def dvl_capture_due(bridge: Any, sim_t: float) -> bool:
+    """Share the same initial, rewind and periodic gates across sensor adapters."""
     timing = getattr(bridge, "_dvl_sensor_timing", None)
     if timing is None:
-        return None, None
+        return False
     epsilon_s = timing.config.schedule.epsilon_s
     last_advance_time_s = getattr(
         bridge,
@@ -96,19 +107,14 @@ def dvl_beam_geometry_if_capture_due(
         and sim_t + epsilon_s < float(last_advance_time_s)
     )
     needs_anchor = bool(getattr(bridge, "_dvl_sensor_needs_time_anchor", False))
-    if (
-        not rewound
-        and not needs_anchor
-        and sim_t + epsilon_s < timing.next_capture_time_s
-    ):
-        return None, None
-    return dvl_beam_geometry_from_mujoco(bridge, data)
+    return rewound or needs_anchor or sim_t + epsilon_s >= timing.next_capture_time_s
 
 
 __all__ = [
     "BeamIncidences",
     "BeamRanges",
     "DVL_RAY_GEOM_GROUPS",
+    "dvl_capture_due",
     "dvl_beam_geometry_from_mujoco",
     "dvl_beam_geometry_if_capture_due",
 ]

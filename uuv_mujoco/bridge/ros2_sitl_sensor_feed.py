@@ -15,12 +15,14 @@ from .ros2_imu_bar30_sensor_runtime import advance_imu_bar30_sensor_runtime
 def build_and_send_sitl_sensor_snapshot(self, data: mujoco.MjData) -> Ros2SensorSnapshot | None:
     """Build one MuJoCo sensor snapshot and feed SITL JSON sensors when enabled."""
 
-    base = build_base_kinematic_state(self, data)
+    source = getattr(self, "sensor_input", None)
+    inputs = None if source is None else source.capture(data)
+    base = build_base_kinematic_state(self, data, inputs)
     if base is None:
         return None
 
-    imu_dvl = build_imu_dvl_state(self, data, base)
-    vertical = build_bar30_vertical_state(self, data, base)
+    imu_dvl = build_imu_dvl_state(self, data, base, inputs)
+    vertical = build_bar30_vertical_state(self, data, base, inputs)
     if getattr(self, "_imu_bar30_sensor_runtime_configured", False):
         imu_dvl, vertical, imu_deliveries, bar30_deliveries = (
             advance_imu_bar30_sensor_runtime(self, base, imu_dvl, vertical)
@@ -31,7 +33,12 @@ def build_and_send_sitl_sensor_snapshot(self, data: mujoco.MjData) -> Ros2Sensor
         # the models before this path is reached.
         imu_deliveries = ()
         bar30_deliveries = ()
-    send_sitl_sensor_state(self, base, imu_dvl, vertical)
+    # Wait for the first modeled samples before feeding the local FCU.
+    if source is None or (
+        self._imu_sensor_latest_capture is not None
+        and self._bar30_sensor_latest_capture is not None
+    ):
+        send_sitl_sensor_state(self, base, imu_dvl, vertical)
 
     return Ros2SensorSnapshot(
         base_pos_enu=base.base_pos_enu,

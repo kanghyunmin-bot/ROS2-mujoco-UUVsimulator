@@ -93,37 +93,40 @@ def _run(args, profile_setup):
         env_flag=_env_flag,
         env_float=_env_float,
     )
-    physics_setup = create_runner_physics_setup(
-        args=args,
-        mujoco_module=mujoco,
-        np_module=np,
-        config_dir=CONFIG_DIR,
-        sim_profile=profile_setup.sim_profile,
-        perf_cfg=profile_setup.perf_cfg,
-        initial_setup=initial_setup,
-        control_setup=control_setup,
-        plant_replay_direct_rcout=profile_setup.plant_replay_direct_rcout,
-        env_float=_env_float,
-        env_flag=_env_flag,
-        to_float_array=_to_float_array,
-        log=lambda message: print(message, flush=True),
-    )
-    step_setup = create_runner_step_setup(
-        args=args,
-        mujoco_module=mujoco,
-        initial_setup=initial_setup,
-        control_setup=control_setup,
-        physics_setup=physics_setup,
-        plant_replay_direct_rcout=profile_setup.plant_replay_direct_rcout,
-    )
-    run_configured_simulation_loop(
-        args=args,
-        mujoco_module=mujoco,
-        initial_setup=initial_setup,
-        control_setup=control_setup,
-        physics_setup=physics_setup,
-        step_setup=step_setup,
-    )
+    try:
+        physics_setup = create_runner_physics_setup(
+            args=args,
+            mujoco_module=mujoco,
+            np_module=np,
+            config_dir=CONFIG_DIR,
+            sim_profile=profile_setup.sim_profile,
+            perf_cfg=profile_setup.perf_cfg,
+            initial_setup=initial_setup,
+            control_setup=control_setup,
+            plant_replay_direct_rcout=profile_setup.plant_replay_direct_rcout,
+            env_float=_env_float,
+            env_flag=_env_flag,
+            to_float_array=_to_float_array,
+            log=lambda message: print(message, flush=True),
+        )
+        step_setup = create_runner_step_setup(
+            args=args,
+            mujoco_module=mujoco,
+            initial_setup=initial_setup,
+            control_setup=control_setup,
+            physics_setup=physics_setup,
+            plant_replay_direct_rcout=profile_setup.plant_replay_direct_rcout,
+        )
+        run_configured_simulation_loop(
+            args=args,
+            mujoco_module=mujoco,
+            initial_setup=initial_setup,
+            control_setup=control_setup,
+            physics_setup=physics_setup,
+            step_setup=step_setup,
+        )
+    finally:
+        control_setup.ros_bridge_runtime.shutdown()
 
 
 def _install_debug_traceback_signal() -> None:

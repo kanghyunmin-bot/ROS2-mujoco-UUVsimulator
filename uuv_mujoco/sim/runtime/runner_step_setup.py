@@ -72,6 +72,11 @@ def create_runner_step_setup(
     if getattr(args, "engine", "mujoco") == "newton":
         from physics.newton_step import NewtonStep
         integrator = NewtonStep(mujoco_module, initial_setup.model)
+    elif getattr(args, "engine", "mujoco") == "newton-mujoco":
+        if getattr(args, "ros2", False):
+            raise ValueError("Use the Zenoh ROS adapter with newton-mujoco")
+        from physics.newton_mujoco_step import NewtonMuJoCoStep
+        integrator = NewtonMuJoCoStep(mujoco_module, initial_setup.model, args.scene)
     step_runtime = SimulationStepRuntime(
         mujoco=integrator,
         model=initial_setup.model,
