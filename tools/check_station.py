@@ -8,6 +8,7 @@ from urllib.request import ProxyHandler, build_opener
 from websockets.sync.client import connect
 
 from tools.check_zenoh import PREFIX, client
+from tools.station_observations import Delivery
 from uuv_mujoco.physics.engines import DEFAULT_ENGINE, ENGINES
 
 
@@ -47,11 +48,16 @@ def test(ws, args, report, clock):
         def hold(axes, seconds):
             nonlocal state
             stamp = state['stamp']
+            initial = state['pwm']
+            onset = None
+            started = monotonic()
             while state['stamp'] - stamp < seconds:
                 require(state["mine"] and state["armed"] and state["phase"] == "Manual", "Control lost")
                 send("sticks", state, axes=axes)
                 state = read()
-            return dict(duration_s=state['stamp'] - stamp, pwm=state['pwm'],
+                if onset is None and state['pwm'] and state['pwm'] != initial:
+                    onset = 1000 * (monotonic() - started)
+            return dict(first_panel_pwm_change_ms=onset, duration_s=state['stamp'] - stamp, pwm=state['pwm'],
                         force=state['force'], input_seq=state['input_seq'])
 
         try:
@@ -119,6 +125,7 @@ def main():
     p.add_argument("--engine", choices=ENGINES, default=DEFAULT_ENGINE)
     p.add_argument("--seconds", type=float, default=15)
     p.add_argument("--motion", action="store_true")
+    p.add_argument("--sensors", action="store_true", help="Audit all native sensor sequences")
     p.add_argument("--observe", action="store_true", help="Skip manual input")
     p.add_argument("--report", type=Path, required=True)
     args = p.parse_args()
@@ -133,18 +140,37 @@ def main():
     with http.open(origin + '/scene', timeout=3) as response:
         require(b'<html' in response.read().lower(), "Missing Viser bundle")
     clock = []
+    delivery, errors = Delivery(), []
+
     def capture(sample):
         now = monotonic()
-        row = json.loads(sample.payload.to_bytes())
-        clock.append((now, row["sim_ns"], row["seq"], row["epoch"]))
+        try:
+            name = str(sample.key_expr).removeprefix(PREFIX)
+            row = json.loads(sample.payload.to_bytes())
+            if name == "clock":
+                clock.append((now, row["sim_ns"], row["seq"], row["epoch"]))
+            else:
+                delivery.record(name, row)
+        except (ValueError, KeyError, TypeError) as exc:
+            if not errors:
+                errors.append(str(exc))
 
     report = dict(engine=args.engine, source="Viser control WebSocket and local Zenoh clock")
-    with client(args.zenoh_port) as session, session.declare_subscriber(PREFIX+"clock", capture):
+    with client(args.zenoh_port) as session, session.declare_subscriber(PREFIX+("*" if args.sensors else "clock"), capture):
         with connect(f"ws://{host}/control", origin=origin, proxy=None, close_timeout=1) as ws:
             start = test(ws, args, report, clock)
         measure = report["timing"] = stats(clock, start)
+    report["control_metric"] = "Local send to first changed PWM on the sampled Viser panel, including UI and telemetry"
+    if args.sensors:
+        report["sensors"] = delivery.report()
+        report["sensor_metric"] = "Modeled simulation arrival minus capture. No wall-clock transport inference."
+        report["decode_errors"] = errors
     args.report.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
     print({k: v for k, v in measure.items() if not isinstance(v, list)}, flush=True)
+    require(not errors, f"Malformed delivery: {errors}")
+    if args.sensors:
+        require(all(row["packets"] >= 2 and row["discontinuities"] == 0 for row in report["sensors"].values()),
+                "Missing sensor or discontinuous capture sequence")
     require(measure["sequence_gaps"] == 0, "Clock gaps")
     if not args.observe:
         require(len(report["samples"]) == 8 and all(s["passed"] for s in report["samples"]),
