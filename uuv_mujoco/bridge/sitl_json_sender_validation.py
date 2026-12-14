@@ -2,19 +2,15 @@
 
 from __future__ import annotations
 
-import numpy as np
+import math
 
 
 def sitl_json_payload_is_finite(payload: dict[str, object]) -> bool:
-    arrs = (
-        np.array(payload["imu"]["gyro"], dtype=np.float64),
-        np.array(payload["imu"]["accel_body"], dtype=np.float64),
-        np.array(payload["velocity"], dtype=np.float64),
-        np.array(payload["position"], dtype=np.float64),
-        np.array(payload["quaternion"], dtype=np.float64),
-        np.array(payload["attitude"], dtype=np.float64),
+    vectors = (payload["imu"]["gyro"], payload["imu"]["accel_body"],
+               payload["velocity"], payload["position"], payload["quaternion"], payload["attitude"])
+    return math.isfinite(float(payload["timestamp"])) and all(
+        math.isfinite(float(x)) for vector in vectors for x in vector
     )
-    return bool(np.isfinite(float(payload["timestamp"])) and all(np.all(np.isfinite(a)) for a in arrs))
 
 
 def warn_nonfinite_sitl_json_payload_once(self) -> None:

@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import MutableMapping
 
-import numpy as np
+def _saturate(value: float) -> float:
+    return min(max(float(value), -1.0), 1.0)
 
 
 def sitl_pwm_to_norm(pwm: int) -> float:
@@ -13,7 +14,7 @@ def sitl_pwm_to_norm(pwm: int) -> float:
 
     if pwm <= 0 or pwm == 65535:
         return 0.0
-    return float(np.clip((float(pwm) - 1500.0) / 400.0, -1.0, 1.0))
+    return _saturate((float(pwm) - 1500.0) / 400.0)
 
 
 def copy_servo_pwm_values(destination: list[int], source: Sequence[int]) -> None:
@@ -38,7 +39,7 @@ def packet_commands_from_pwm(
         if idx >= len(pwm_values):
             break
         norm = sitl_pwm_to_norm(int(pwm_values[idx])) * float(servo_signs[idx])
-        packet_commands[thr_name] = float(np.clip(norm, -1.0, 1.0))
+        packet_commands[thr_name] = _saturate(norm)
     return packet_commands
 
 
@@ -50,7 +51,7 @@ def copy_scaled_commands_to_targets(
     scale: float,
 ) -> None:
     for name in thruster_names:
-        targets[name] = float(np.clip(commands.get(name, 0.0) * float(scale), -1.0, 1.0))
+        targets[name] = _saturate(commands.get(name, 0.0) * float(scale))
 
 
 __all__ = [
