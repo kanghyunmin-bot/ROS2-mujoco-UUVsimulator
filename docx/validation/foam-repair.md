@@ -79,3 +79,61 @@ properly sourced open-frame CAD model and assessment of omitted hardware.
 A separate meshing study must preserve this exact surface across mesh levels,
 check domain sensitivity and `checkMesh`, and report force convergence before
 considering any coefficient. The current candidate remains experimental.
+
+## Bounded volume-mesh screen
+
+The following serial screen uses the fixed `geometry-proxy-3` surface hash,
+a common 24 × 18 × 14 background grid and three surface-refinement levels.
+The domain spans 2.0 × 1.5 × 1.2 m, snapping is enabled, layers are disabled,
+and the maximum cell setting is 600,000. This small domain is intended for
+mesh inspection. It is not an established flow domain. Each level is generated
+from the same STL. No flow solver runs.
+
+On 14 December 2026, `blockMesh` and `snappyHexMesh` completed at all three
+levels. `checkMesh -allTopology -allGeometry` returned process exit code zero
+but printed failed checks at every level. The table reports the actual text
+rather than treating the exit code as a pass.
+
+| Surface level | Cells | Concave cells | Other reported failure | Result |
+| --- | ---: | ---: | --- | --- |
+| 1 | 7,094 | 169 | None | Failed 1 mesh check |
+| 2 | 12,960 | 689 | 1 skew face, max 4.46564 | Failed 2 mesh checks |
+| 3 | 32,272 | 2,487 | None | Failed 1 mesh check |
+
+All three cases report one connected fluid region and use one named `hull`
+patch. An independent edge-connected component check on the output hull patch
+found 1, 3 and 4 components at levels 1, 2 and 3 respectively. Every counted
+edge had two incident faces. The source has four components, so only level 3
+recovers that count. Equal component count alone does not establish their
+identity, the accuracy of the represented geometry or preservation of open
+passages. The component-check script and results are retained at
+`stage6-ee8569c/check-components.py` and `stage6-ee8569c/mesh-components.txt`.
+The coarsest hull patch has x bounds
+approximately −0.197 to 0.199 m, compared with the source bounds −0.222 to
+0.222 m. Snapping emitted point-displacement warnings at several levels.
+The differences in actual boundary representation and the failed quality
+checks disqualify these meshes. No threshold was relaxed.
+
+The first attempt could not load the system SCOTCH libraries. The second used
+bundled dummy decomposition libraries for serial execution but lacked the
+`meshQualityDict` required by the bundled template. The third attempt added
+the dictionary and ran the screen. All attempts and their logs remain under
+`stage6-ee8569c/geometry-mesh-screen-{1,2,3}`. The isolated serial launcher
+prepends the existing distribution's `lib/dummy` and does not use parallel
+SCOTCH decomposition.
+
+A future rerun may use a fresh destination after the live timing experiments.
+The launcher checks mesh quality, four edge-connected components and two
+faces per edge. Separate passage validation is still needed.
+
+```bash
+cd /home/khm/UUV-SIM/main
+.venv/bin/python -m pytest -q tests/test_foam_mesh_screen.py tests/test_foam_repair_surface.py
+export FOAM_ENV=/home/khm/UUV-SIM/stage2-ff51c74/cfd/foam-env.sh
+root=/home/khm/UUV-SIM/stage6-ee8569c
+bash tools/foam_mesh_screen.sh "$root/geometry-mesh-screen-repeat" "$root/geometry-proxy-3/candidate.stl"
+```
+
+These observations do not provide flow, force, coefficient, domain-sensitivity
+or grid-convergence results. Resolve mesh quality and independently verify
+surface-component preservation before considering a flow run.
