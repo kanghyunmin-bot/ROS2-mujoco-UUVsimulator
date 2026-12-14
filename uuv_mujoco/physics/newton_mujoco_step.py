@@ -77,6 +77,45 @@ def _validate_import(mj, source, converted):
     match("gravity", source.opt.gravity, converted.opt.gravity)
 
 
+def _site_solver_type(base):
+    """Specialize only the control push of the pinned Newton 1.9 CPU solver."""
+    class DirectSiteSolver(base):
+        _direct = None
+
+        def bind_direct(self, state, control, forces, commands):
+            # Verify the actual Newton mapping with distinct float32 inputs.
+            # No integration takes place, and all probe loads are then cleared.
+            data = self.mj_data
+            forces[:] = np.arange(1, forces.size + 1).reshape(forces.shape)
+            commands[:] = np.arange(1, commands.size + 1)
+            try:
+                super()._apply_mjc_control(self.model, state, control, data)
+                if (np.array_equal(data.ctrl, commands)
+                        and np.array_equal(data.xfrc_applied[1:], forces)
+                        and not data.xfrc_applied[0].any() and not data.qfrc_applied.any()):
+                    self._direct = state, control, forces, commands, control.joint_f.numpy()
+            finally:
+                forces.fill(0)
+                commands.fill(0)
+                data.xfrc_applied.fill(0)
+                data.qfrc_applied.fill(0)
+                data.ctrl.fill(0)
+
+        def _apply_mjc_control(self, model, state, control, mj_data):
+            # Only our fixed state/control pair uses direct sites and Cartesian
+            # COM loads. Keep upstream handling for all other Newton inputs.
+            direct = self._direct
+            if (direct is None or model is not self.model or mj_data is not self.mj_data
+                    or state is not direct[0] or control is not direct[1] or direct[4].any()):
+                return super()._apply_mjc_control(model, state, control, mj_data)
+            mj_data.xfrc_applied[0].fill(0)
+            mj_data.xfrc_applied[1:] = direct[2]
+            mj_data.ctrl[:] = direct[3]
+            mj_data.qfrc_applied.fill(0)
+
+    return DirectSiteSolver
+
+
 class NewtonMuJoCoStep:
     """Integrate in Newton once. The source scene provides geometry and mount metadata."""
 
@@ -96,7 +135,8 @@ class NewtonMuJoCoStep:
         if not hull_name or not builder.body_label or not builder.body_label[0].endswith("/" + hull_name):
             raise ValueError("The first Newton body must match the named root vehicle body")
         rigid = builder.finalize(device="cpu")
-        self.solver = SolverMuJoCo(
+        solver_type = _site_solver_type(SolverMuJoCo) if newton.__version__ == "1.9.0" else SolverMuJoCo
+        self.solver = solver_type(
             rigid, use_mujoco_cpu=True, use_mujoco_contacts=True,
             integrator="implicit", density=0., viscosity=0.,
         )
@@ -116,6 +156,8 @@ class NewtonMuJoCoStep:
         self.qd = self.src.joint_qd.numpy()
         self.forces = self.src.body_f.numpy()
         self.control = self.ctrl.mujoco.ctrl.numpy().reshape(-1)
+        if solver_type is not SolverMuJoCo:
+            self.solver.bind_direct(self.src, self.ctrl, self.forces, self.control)
         self.com = model.body_ipos[1].copy()
         self.rot = np.empty(9)
         print("[physics] Newton SolverMuJoCo CPU, custom loads, zero imported sensors", flush=True)

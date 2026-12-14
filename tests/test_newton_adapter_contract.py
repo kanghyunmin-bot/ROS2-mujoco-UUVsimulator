@@ -80,3 +80,58 @@ def test_adapter_rejects_generalized_external_force(synthetic_vehicle):
     data.qfrc_applied[0] = 1
     with pytest.raises(ValueError, match="Cartesian loads"):
         step.mj_step(model, data)
+
+
+def test_direct_controls_match_upstream_without_repacking_per_step(synthetic_vehicle, monkeypatch):
+    """One control update copies every slot, including zeros after a pulse."""
+    from newton.solvers import SolverMuJoCo
+    import warp as wp
+
+    model, engine = synthetic_vehicle
+    solver = engine.solver
+    reference = mj.MjData(solver.mj_model)
+    launches = []
+    original = wp.launch
+
+    def observed(*args, **kwargs):
+        launches.append(args[0])
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(wp, "launch", observed)
+    for scale in (1., 0., -2.):
+        engine.forces[:] = np.arange(engine.forces.size).reshape(engine.forces.shape) * scale
+        engine.control[:] = [.7 * scale, -1.2 * scale]
+        SolverMuJoCo._apply_mjc_control(solver, solver.model, engine.src, engine.ctrl, reference)
+        launches.clear()
+        solver._apply_mjc_control(solver.model, engine.src, engine.ctrl, solver.mj_data)
+        for key in ("ctrl", "xfrc_applied", "qfrc_applied"):
+            np.testing.assert_array_equal(getattr(solver.mj_data, key), getattr(reference, key))
+        assert not launches
+    # A caller using Newton generalized forces must retain the upstream path.
+    engine.ctrl.joint_f.numpy()[0] = 1.
+    solver._apply_mjc_control(solver.model, engine.src, engine.ctrl, solver.mj_data)
+    assert launches
+    assert solver.mj_data.xfrc_applied[1, 0] == 1.
+
+
+def test_site_control_matches_upstream_trajectory(synthetic_vehicle):
+    model, engine = synthetic_vehicle
+    assert engine.solver._direct is not None
+    for key in ("ctrl", "xfrc_applied", "qfrc_applied"):
+        assert not getattr(engine.solver.mj_data, key).any()
+    assert not engine.forces.any() and not engine.control.any()
+    # Copy a complete evolving state, then compare one integration per path.
+    data = mj.MjData(model)
+    reference = mj.MjData(model)
+    direct = engine.solver._direct
+    rng = np.random.default_rng(42)
+    for _ in range(64):
+        data.ctrl[:] = rng.normal(size=model.nu)
+        data.xfrc_applied[1:] = rng.normal(size=(model.nbody - 1, 6))
+        mj.mj_copyData(reference, model, data)
+        engine.solver._direct = None
+        engine.mj_step(model, reference)
+        engine.solver._direct = direct
+        engine.mj_step(model, data)
+        for key in ("qpos", "qvel", "qacc"):
+            np.testing.assert_array_equal(getattr(data, key), getattr(reference, key))

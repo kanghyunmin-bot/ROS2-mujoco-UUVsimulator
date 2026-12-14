@@ -106,3 +106,19 @@ def test_transport_is_separate_from_modeled_delay():
     assert result["transport_p99_ms"] == pytest.approx(.125)
     with pytest.raises(ValueError, match="transport delay"):
         monitor.record("imu", packet, attachment=sent, received_s=.9)
+
+
+def test_sonar_gaussian_weights_match_uncached_at_profile_edges():
+    from types import SimpleNamespace
+    from bridge.ping360_profile_signal import accumulate_return
+
+    for duration in (1., 11., 127., 500.):
+        s = SimpleNamespace(range_resolution_m=.015, speed_of_sound_mps=1480., transmit_duration_us=duration)
+        sigma = max(.75, 1480. * duration * 1e-6 / 2 / .015)
+        radius = min(12, int(np.ceil(3 * sigma)))
+        for center in (0, 1, 16, 31, 32):
+            actual = np.zeros(33)
+            accumulate_return(actual, center * .015, 45., s)
+            indices = np.arange(33) - center
+            expected = np.where(abs(indices) <= radius, 45. * np.exp(-.5 * (indices / sigma) ** 2), 0.)
+            np.testing.assert_array_equal(actual, expected)

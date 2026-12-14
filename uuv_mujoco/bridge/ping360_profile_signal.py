@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 import math
 
 import numpy as np
@@ -57,11 +58,17 @@ def accumulate_return(
     radius = int(max(1, min(12, math.ceil(3.0 * sigma_bins))))
     lo = max(0, center - radius)
     hi = min(profile.size, center + radius + 1)
-    idx = np.arange(lo, hi, dtype=np.float64)
-    weights = np.exp(-0.5 * ((idx - center) / sigma_bins) ** 2)
-    if weights.size > 0 and float(weights.max()) > 0.0:
-        weights /= float(weights.max())
-    profile[lo:hi] += amplitude * weights
+    # The center bin has unit weight even when the pulse is edge-clipped.
+    weights = _pulse_weights(sigma_bins, radius)
+    profile[lo:hi] += amplitude * weights[lo - center + radius:hi - center + radius]
+
+
+@lru_cache(maxsize=64)
+def _pulse_weights(sigma_bins, radius):
+    offsets = np.arange(-radius, radius + 1, dtype=np.float64)
+    weights = np.exp(-0.5 * (offsets / sigma_bins) ** 2)
+    weights.setflags(write=False)
+    return weights
 
 
 __all__ = ["accumulate_return", "add_noise_and_blind_zone", "return_strength"]
