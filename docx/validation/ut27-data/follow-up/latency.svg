@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 384" width="1140" height="384">
+<title>Closed-loop computation budget</title><rect width="100%" height="100%" fill="#ffffff"/>
+<text x="39" y="40" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="24" font-weight="700" text-anchor="start">Closed-loop computation budget</text>
+<text x="39" y="67" font-family="DejaVu Sans, sans-serif" fill="#496075" font-size="15" font-weight="400" text-anchor="start">ArduSub SITL, Zenoh and Viser   /   Median of three 600 s runs per configuration</text>
+<path d="M845 38 L861 38" stroke="#9facbd" stroke-width="9"/>
+<text x="869" y="43" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="400" text-anchor="start">Previous</text>
+<path d="M969 38 L985 38" stroke="#007e78" stroke-width="9"/>
+<text x="993" y="43" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="400" text-anchor="start">Current</text>
+<text x="39" y="161" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="16" font-weight="700" text-anchor="start">Native CPU</text>
+<text x="39" y="236" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="16" font-weight="700" text-anchor="start">Newton CPU</text>
+<text x="39" y="311" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="16" font-weight="700" text-anchor="start">CUDA Graph</text>
+<text x="202" y="107" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="16" font-weight="700" text-anchor="start">P99 step time (ms)</text>
+<path d="M202 142 L518 142" stroke="#f0f4f6" stroke-width="15"/>
+<path d="M202 142 L407.303361967495 142" stroke="#9facbd" stroke-width="15"/>
+<text x="594" y="147" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="400" text-anchor="end">0.670</text>
+<path d="M202 165 L518 165" stroke="#f0f4f6" stroke-width="15"/>
+<path d="M202 165 L456.11650444793037 165" stroke="#007e78" stroke-width="15"/>
+<text x="594" y="170" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="700" text-anchor="end">0.829</text>
+<path d="M202 217 L518 217" stroke="#f0f4f6" stroke-width="15"/>
+<path d="M202 217 L451.6268189590319 217" stroke="#9facbd" stroke-width="15"/>
+<text x="594" y="222" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="400" text-anchor="end">0.814</text>
+<path d="M202 240 L518 240" stroke="#f0f4f6" stroke-width="15"/>
+<path d="M202 240 L486.11300080769223 240" stroke="#007e78" stroke-width="15"/>
+<text x="594" y="245" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="700" text-anchor="end">0.927</text>
+<path d="M202 292 L518 292" stroke="#f0f4f6" stroke-width="15"/>
+<path d="M202 292 L444.7379880426286 292" stroke="#9facbd" stroke-width="15"/>
+<text x="594" y="297" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="400" text-anchor="end">0.792</text>
+<path d="M202 315 L518 315" stroke="#f0f4f6" stroke-width="15"/>
+<path d="M202 315 L518.0 315" stroke="#007e78" stroke-width="15"/>
+<text x="594" y="320" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="700" text-anchor="end">1.031</text>
+<path d="M355.2460017602539 122 V331" stroke="#b64031" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="675" y="107" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="16" font-weight="700" text-anchor="start">Steps over 0.5 ms (%)</text>
+<path d="M675 142 L991 142" stroke="#f0f4f6" stroke-width="15"/>
+<path d="M675 142 L708.9617402136502 142" stroke="#9facbd" stroke-width="15"/>
+<text x="1067" y="147" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="400" text-anchor="end">2.76%</text>
+<path d="M675 165 L991 165" stroke="#f0f4f6" stroke-width="15"/>
+<path d="M675 165 L748.0992373345963 165" stroke="#007e78" stroke-width="15"/>
+<text x="1067" y="170" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="700" text-anchor="end">5.94%</text>
+<path d="M675 217 L991 217" stroke="#f0f4f6" stroke-width="15"/>
+<path d="M675 217 L853.2965733582905 217" stroke="#9facbd" stroke-width="15"/>
+<text x="1067" y="222" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="400" text-anchor="end">14.49%</text>
+<path d="M675 240 L991 240" stroke="#f0f4f6" stroke-width="15"/>
+<path d="M675 240 L823.8422213643634 240" stroke="#007e78" stroke-width="15"/>
+<text x="1067" y="245" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="700" text-anchor="end">12.10%</text>
+<path d="M675 292 L991 292" stroke="#f0f4f6" stroke-width="15"/>
+<path d="M675 292 L983.9400994611709 292" stroke="#9facbd" stroke-width="15"/>
+<text x="1067" y="297" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="400" text-anchor="end">25.11%</text>
+<path d="M675 315 L991 315" stroke="#f0f4f6" stroke-width="15"/>
+<path d="M675 315 L991.0 315" stroke="#007e78" stroke-width="15"/>
+<text x="1067" y="320" font-family="DejaVu Sans, sans-serif" fill="#142e49" font-size="14" font-weight="700" text-anchor="end">25.69%</text>
+<path d="M687.3012641884636 122 V331" stroke="#b64031" stroke-width="2" stroke-dasharray="5 4"/>
+<path d="M39 357 L65 357" stroke="#b64031" stroke-width="2"/>
+<text x="75" y="362" font-family="DejaVu Sans, sans-serif" fill="#496075" font-size="14" font-weight="400" text-anchor="start">Limits shown in red. P99 at most 0.5 ms and fewer than 1% of steps over budget.</text>
+</svg>

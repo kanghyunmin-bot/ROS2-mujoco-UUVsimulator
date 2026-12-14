@@ -1,6 +1,5 @@
 """Verify frozen DFKI replays and export signed residuals and motion summaries."""
 import argparse
-import csv
 from html import escape
 import json
 from pathlib import Path
@@ -8,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from tools import refit_heave as fit
+from tools.ut27_results import table
 
 TRIALS = fit.cal.EVALUATION
 NAMES = ("Standard", "Previous fit", "Velocity only", "Refit")
@@ -139,10 +139,12 @@ def report(bags, root, output):
         traces[label] = list(_traces(root / "newton-mujoco-regression" / model, records))
         rows.extend(_table(label, traces[label]))
     output.mkdir(parents=True, exist_ok=False)
-    with (output / "motion.csv").open("x", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=list(rows[0]), lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
+    table(output, "motion", rows)
+    table(output, "depth-residuals", [
+        dict(trial=trial, window=index, time_s=float(t), relative_depth_error_m=float(error))
+        for trial, index, signals in traces["Refit"]
+        for t, error in zip(*signals["relative_depth_m"], strict=True)
+    ])
     _plot(output / "depth.svg", traces, rows)
 
 

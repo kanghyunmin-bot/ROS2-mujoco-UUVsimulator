@@ -68,6 +68,30 @@ def _station_summary(paths):
                        maximum_lateness_ms=max(r["max_lateness_ms"] for r in rows))
 
 
+def _phase_costs(cpu, gpu):
+    """Attribute misses by trace index modulo five, independent of start lateness."""
+    for name, engine, device in MODES:
+        folder = cpu if device == "cpu" else gpu
+        rows = [r for r in read(folder / "report/station-trials.json") if r["engine"] == engine]
+        for row in rows:
+            path = folder / f"{engine}-{row['repeat']}/steps.bin"
+            if digest(path) != row["trace_sha256"]:
+                raise ValueError("The station trace changed")
+            data = np.memmap(path, dtype="=f8", mode="r", shape=(path.stat().st_size // 32, 4))
+            start = data[0, 1] + 5.
+            lo, hi = np.searchsorted(data[:, 2], [start, start + 600.])
+            if hi - lo != row["completed"] or not np.all(data[lo:hi, 3] == .0005):
+                raise ValueError("Different acquisition interval")
+            for phase in range(5):
+                due, began, ended, dt = data[lo+(phase-lo)%5:hi:5].T
+                cost = ended - began
+                yield dict(name=name, repeat=row["repeat"], phase=phase, n=len(dt),
+                           compute_over=int(np.count_nonzero(cost > dt)),
+                           late_finish=int(np.count_nonzero(ended - due > dt)),
+                           started_over_one_tick_late=int(np.count_nonzero(began - due >= dt)),
+                           p99_ms=float(np.percentile(cost, 99)*1000))
+
+
 def _latency_plot(path, records):
     from tools.refit_report import _svg, _line, _text, MUTED, INK
 
@@ -162,6 +186,7 @@ def main():
     for name, data in zip(("inertia", "endpoints", "readback"), acquisitions, strict=True):
         table(a.output, name, data)
     table(a.output, "stations", rows)
+    table(a.output, "phases", list(_phase_costs(a.current_cpu, a.current_gpu)))
     table(a.output, "dynamic", dynamic)
     _latency_plot(a.output / "latency.svg", rows)
 

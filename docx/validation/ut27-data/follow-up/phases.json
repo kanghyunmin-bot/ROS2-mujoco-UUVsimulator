@@ -1,0 +1,452 @@
+[
+  {
+    "name": "Native CPU",
+    "repeat": 1,
+    "phase": 0,
+    "n": 240000,
+    "compute_over": 41681,
+    "late_finish": 62103,
+    "started_over_one_tick_late": 557,
+    "p99_ms": 1.129834603198106
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 1,
+    "phase": 1,
+    "n": 240000,
+    "compute_over": 30403,
+    "late_finish": 57447,
+    "started_over_one_tick_late": 6539,
+    "p99_ms": 0.8239040134503739
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 1,
+    "phase": 2,
+    "n": 240000,
+    "compute_over": 192,
+    "late_finish": 11480,
+    "started_over_one_tick_late": 6426,
+    "p99_ms": 0.2868247043807066
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 1,
+    "phase": 3,
+    "n": 240000,
+    "compute_over": 133,
+    "late_finish": 3103,
+    "started_over_one_tick_late": 1891,
+    "p99_ms": 0.25844140305707736
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 1,
+    "phase": 4,
+    "n": 240000,
+    "compute_over": 181,
+    "late_finish": 1625,
+    "started_over_one_tick_late": 893,
+    "p99_ms": 0.28162540125777147
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 2,
+    "phase": 0,
+    "n": 240000,
+    "compute_over": 40455,
+    "late_finish": 59709,
+    "started_over_one_tick_late": 509,
+    "p99_ms": 1.1048083077912454
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 2,
+    "phase": 1,
+    "n": 240000,
+    "compute_over": 30339,
+    "late_finish": 59063,
+    "started_over_one_tick_late": 6306,
+    "p99_ms": 0.8168126967211726
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 2,
+    "phase": 2,
+    "n": 240000,
+    "compute_over": 190,
+    "late_finish": 10472,
+    "started_over_one_tick_late": 5848,
+    "p99_ms": 0.3053892131720206
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 2,
+    "phase": 3,
+    "n": 240000,
+    "compute_over": 180,
+    "late_finish": 3009,
+    "started_over_one_tick_late": 1731,
+    "p99_ms": 0.29423909560136974
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 2,
+    "phase": 4,
+    "n": 240000,
+    "compute_over": 145,
+    "late_finish": 1262,
+    "started_over_one_tick_late": 713,
+    "p99_ms": 0.2896770319784992
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 3,
+    "phase": 0,
+    "n": 240000,
+    "compute_over": 38567,
+    "late_finish": 58362,
+    "started_over_one_tick_late": 537,
+    "p99_ms": 1.1293012989335705
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 3,
+    "phase": 1,
+    "n": 240000,
+    "compute_over": 31174,
+    "late_finish": 58066,
+    "started_over_one_tick_late": 6309,
+    "p99_ms": 0.7993531016109047
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 3,
+    "phase": 2,
+    "n": 240000,
+    "compute_over": 218,
+    "late_finish": 10442,
+    "started_over_one_tick_late": 5630,
+    "p99_ms": 0.30002010127645923
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 3,
+    "phase": 3,
+    "n": 240000,
+    "compute_over": 143,
+    "late_finish": 3284,
+    "started_over_one_tick_late": 1910,
+    "p99_ms": 0.27371259115170743
+  },
+  {
+    "name": "Native CPU",
+    "repeat": 3,
+    "phase": 4,
+    "n": 240000,
+    "compute_over": 129,
+    "late_finish": 1354,
+    "started_over_one_tick_late": 764,
+    "p99_ms": 0.27422210216172976
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 1,
+    "phase": 0,
+    "n": 240000,
+    "compute_over": 85236,
+    "late_finish": 128222,
+    "started_over_one_tick_late": 1667,
+    "p99_ms": 1.2477567603491504
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 1,
+    "phase": 1,
+    "n": 240000,
+    "compute_over": 55635,
+    "late_finish": 79673,
+    "started_over_one_tick_late": 11697,
+    "p99_ms": 0.9566551397438163
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 1,
+    "phase": 2,
+    "n": 240000,
+    "compute_over": 1804,
+    "late_finish": 32930,
+    "started_over_one_tick_late": 14786,
+    "p99_ms": 0.4583246069523763
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 1,
+    "phase": 3,
+    "n": 240000,
+    "compute_over": 1256,
+    "late_finish": 16205,
+    "started_over_one_tick_late": 7646,
+    "p99_ms": 0.4159510290628532
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 1,
+    "phase": 4,
+    "n": 240000,
+    "compute_over": 1266,
+    "late_finish": 8409,
+    "started_over_one_tick_late": 3338,
+    "p99_ms": 0.4210111082647928
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 2,
+    "phase": 0,
+    "n": 240000,
+    "compute_over": 86376,
+    "late_finish": 131264,
+    "started_over_one_tick_late": 1135,
+    "p99_ms": 1.2330642439337702
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 2,
+    "phase": 1,
+    "n": 240000,
+    "compute_over": 55622,
+    "late_finish": 77963,
+    "started_over_one_tick_late": 10698,
+    "p99_ms": 0.8884074775414779
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 2,
+    "phase": 2,
+    "n": 240000,
+    "compute_over": 1529,
+    "late_finish": 28691,
+    "started_over_one_tick_late": 12200,
+    "p99_ms": 0.4388221268163763
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 2,
+    "phase": 3,
+    "n": 240000,
+    "compute_over": 1244,
+    "late_finish": 12265,
+    "started_over_one_tick_late": 5196,
+    "p99_ms": 0.41955868407967567
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 2,
+    "phase": 4,
+    "n": 240000,
+    "compute_over": 1256,
+    "late_finish": 6535,
+    "started_over_one_tick_late": 2228,
+    "p99_ms": 0.4297761251655176
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 3,
+    "phase": 0,
+    "n": 240000,
+    "compute_over": 77807,
+    "late_finish": 118915,
+    "started_over_one_tick_late": 1374,
+    "p99_ms": 1.2079584946332038
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 3,
+    "phase": 1,
+    "n": 240000,
+    "compute_over": 55751,
+    "late_finish": 76317,
+    "started_over_one_tick_late": 10740,
+    "p99_ms": 0.9069665936840471
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 3,
+    "phase": 2,
+    "n": 240000,
+    "compute_over": 1921,
+    "late_finish": 28978,
+    "started_over_one_tick_late": 12470,
+    "p99_ms": 0.46367039234610496
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 3,
+    "phase": 3,
+    "n": 240000,
+    "compute_over": 1326,
+    "late_finish": 12713,
+    "started_over_one_tick_late": 5334,
+    "p99_ms": 0.4197856994142064
+  },
+  {
+    "name": "Newton CPU",
+    "repeat": 3,
+    "phase": 4,
+    "n": 240000,
+    "compute_over": 1671,
+    "late_finish": 7082,
+    "started_over_one_tick_late": 2379,
+    "p99_ms": 0.4480092992162102
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 1,
+    "phase": 0,
+    "n": 240000,
+    "compute_over": 239907,
+    "late_finish": 240000,
+    "started_over_one_tick_late": 24275,
+    "p99_ms": 1.4095676376018678
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 1,
+    "phase": 1,
+    "n": 240000,
+    "compute_over": 64197,
+    "late_finish": 215526,
+    "started_over_one_tick_late": 46662,
+    "p99_ms": 1.0276803321903574
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 1,
+    "phase": 2,
+    "n": 240000,
+    "compute_over": 2068,
+    "late_finish": 146880,
+    "started_over_one_tick_late": 67695,
+    "p99_ms": 0.492143320880132
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 1,
+    "phase": 3,
+    "n": 240000,
+    "compute_over": 975,
+    "late_finish": 118307,
+    "started_over_one_tick_late": 47910,
+    "p99_ms": 0.4522010886284989
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 1,
+    "phase": 4,
+    "n": 240000,
+    "compute_over": 1114,
+    "late_finish": 95940,
+    "started_over_one_tick_late": 33934,
+    "p99_ms": 0.4569810871180381
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 2,
+    "phase": 0,
+    "n": 240000,
+    "compute_over": 239928,
+    "late_finish": 240000,
+    "started_over_one_tick_late": 24991,
+    "p99_ms": 1.3683297216630315
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 2,
+    "phase": 1,
+    "n": 240000,
+    "compute_over": 63724,
+    "late_finish": 216434,
+    "started_over_one_tick_late": 47477,
+    "p99_ms": 1.036672401678516
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 2,
+    "phase": 2,
+    "n": 240000,
+    "compute_over": 2453,
+    "late_finish": 149830,
+    "started_over_one_tick_late": 66134,
+    "p99_ms": 0.5012841147254222
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 2,
+    "phase": 3,
+    "n": 240000,
+    "compute_over": 1203,
+    "late_finish": 119425,
+    "started_over_one_tick_late": 49072,
+    "p99_ms": 0.460808994830586
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 2,
+    "phase": 4,
+    "n": 240000,
+    "compute_over": 1132,
+    "late_finish": 94718,
+    "started_over_one_tick_late": 34742,
+    "p99_ms": 0.4556808876805016
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 3,
+    "phase": 0,
+    "n": 240000,
+    "compute_over": 239966,
+    "late_finish": 240000,
+    "started_over_one_tick_late": 25220,
+    "p99_ms": 1.33653360142489
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 3,
+    "phase": 1,
+    "n": 240000,
+    "compute_over": 63452,
+    "late_finish": 220413,
+    "started_over_one_tick_late": 47565,
+    "p99_ms": 1.037355695807492
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 3,
+    "phase": 2,
+    "n": 240000,
+    "compute_over": 2596,
+    "late_finish": 152950,
+    "started_over_one_tick_late": 68582,
+    "p99_ms": 0.5040601007931401
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 3,
+    "phase": 3,
+    "n": 240000,
+    "compute_over": 1062,
+    "late_finish": 119690,
+    "started_over_one_tick_late": 49167,
+    "p99_ms": 0.4570530999626499
+  },
+  {
+    "name": "CUDA Graph",
+    "repeat": 3,
+    "phase": 4,
+    "n": 240000,
+    "compute_over": 1176,
+    "late_finish": 98376,
+    "started_over_one_tick_late": 34490,
+    "p99_ms": 0.46203100922866724
+  }
+]

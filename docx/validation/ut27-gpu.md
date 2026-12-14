@@ -2,6 +2,10 @@
 
 Paper 2041 · 14 December 2026 · Ryzen 9 9950X3D · RTX 5080 · Ubuntu 24.04
 
+This report describes the original revisions. The
+[follow-up measurements](ut27-follow-up.md) update the motion fit,
+station timing, CUDA inertia, transfer experiments and geometry checks.
+
 **Native MuJoCo consumed the least CPU and memory in the single-vehicle
 station. CUDA Graph sustained a working controller loop and enabled high
 aggregate throughput in independent worlds. Every station configuration

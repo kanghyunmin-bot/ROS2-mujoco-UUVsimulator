@@ -8,6 +8,7 @@ Trace thruster commands, sensor measurements and depth conversions on the BlueRO
 | Check thrust by voltage and PWM or deceleration on reversal | [T200 and sensor API](api/python.md) |
 | Check axis conventions and depth units | [Architecture and coordinate frames](architecture.md) |
 | Migrate functions, settings or retired features | [Migration guide](migration.md) |
+| Check the latest depth errors, station timing and implementation status | [UT27 follow-up](validation/ut27-follow-up.md) |
 | Review CPU and CUDA timing, recorded data, batch scaling and scope | [UT27 results](validation/ut27-gpu.md) |
 | Reproduce earlier experiments and plots | [Reproducing earlier versions](legacy.md) |
 

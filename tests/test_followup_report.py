@@ -33,3 +33,30 @@ def test_three_trial_median_does_not_mask_a_failed_repeat(tmp_path):
     (folder / "station-trials.json").write_text(json.dumps(rows))
     with pytest.raises(ValueError, match="Duplicate"):
         list(_station_summary(paths))
+
+
+def test_phase_origin_uses_first_trace_tick_not_first_in_window(tmp_path, monkeypatch):
+    import numpy as np
+    from tools import followup_report as report
+
+    monkeypatch.setattr(report, "MODES", (("Native CPU", "mujoco", "cpu"),))
+    folder = tmp_path / "mujoco-1"
+    folder.mkdir()
+    path = folder / "steps.bin"
+    data = np.zeros((13, 4))
+    data[:, 3] = .0005
+    data[:, 1] = data[:, 0] = np.arange(13)
+    data[:, 2] = data[:, 1] + .0002
+    data[7, 2] += .001
+    data[5, 2] = 4.9999
+    data[5, :2] = 4.9997
+    data.tofile(path)
+    (tmp_path / "report").mkdir()
+    rows = [dict(engine="mujoco", repeat=1, completed=7, trace_sha256=report.digest(path))]
+    (tmp_path / "report/station-trials.json").write_text(json.dumps(rows))
+    phases = list(report._phase_costs(tmp_path, None))
+    assert sum(r["n"] for r in phases) == 7
+    assert [r["compute_over"] for r in phases] == [0, 0, 1, 0, 0]
+    path.write_bytes(b"tampered")
+    with pytest.raises(ValueError, match="trace changed"):
+        list(report._phase_costs(tmp_path, None))

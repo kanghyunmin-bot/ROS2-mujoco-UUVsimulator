@@ -1,0 +1,80 @@
+[
+  {
+    "index": 0,
+    "revision": "18e14e3b4ae8132f5bc7d5e12243a5240dd8ca04",
+    "slots": 1,
+    "gpu": "NVIDIA GeForce RTX 5080",
+    "steps": 10000,
+    "warmup": 1000,
+    "wall_s": 2.675500693,
+    "device_span_ms": 2675.500244140625,
+    "steps_per_s": 3737.618168503311,
+    "host_consumption_p99_ms": 0.2908577,
+    "sha256": "e6550ec9af28868e96eb082702e4bbd7678a5d5d99733d164e8e8ccd9f484eec"
+  },
+  {
+    "index": 1,
+    "revision": "18e14e3b4ae8132f5bc7d5e12243a5240dd8ca04",
+    "slots": 2,
+    "gpu": "NVIDIA GeForce RTX 5080",
+    "steps": 10000,
+    "warmup": 1000,
+    "wall_s": 2.611271554,
+    "device_span_ms": 2611.260986328125,
+    "steps_per_s": 3829.55192258032,
+    "host_consumption_p99_ms": 0.54510629,
+    "sha256": "e6550ec9af28868e96eb082702e4bbd7678a5d5d99733d164e8e8ccd9f484eec"
+  },
+  {
+    "index": 2,
+    "revision": "18e14e3b4ae8132f5bc7d5e12243a5240dd8ca04",
+    "slots": 2,
+    "gpu": "NVIDIA GeForce RTX 5080",
+    "steps": 10000,
+    "warmup": 1000,
+    "wall_s": 2.6112254470000003,
+    "device_span_ms": 2611.2265625,
+    "steps_per_s": 3829.6195418472416,
+    "host_consumption_p99_ms": 0.5456772,
+    "sha256": "e6550ec9af28868e96eb082702e4bbd7678a5d5d99733d164e8e8ccd9f484eec"
+  },
+  {
+    "index": 3,
+    "revision": "18e14e3b4ae8132f5bc7d5e12243a5240dd8ca04",
+    "slots": 1,
+    "gpu": "NVIDIA GeForce RTX 5080",
+    "steps": 10000,
+    "warmup": 1000,
+    "wall_s": 2.673203748,
+    "device_span_ms": 2673.158935546875,
+    "steps_per_s": 3740.8297094756276,
+    "host_consumption_p99_ms": 0.2908371,
+    "sha256": "e6550ec9af28868e96eb082702e4bbd7678a5d5d99733d164e8e8ccd9f484eec"
+  },
+  {
+    "index": 4,
+    "revision": "18e14e3b4ae8132f5bc7d5e12243a5240dd8ca04",
+    "slots": 1,
+    "gpu": "NVIDIA GeForce RTX 5080",
+    "steps": 10000,
+    "warmup": 1000,
+    "wall_s": 2.669885654,
+    "device_span_ms": 2669.88037109375,
+    "steps_per_s": 3745.4787567467856,
+    "host_consumption_p99_ms": 0.29006679,
+    "sha256": "e6550ec9af28868e96eb082702e4bbd7678a5d5d99733d164e8e8ccd9f484eec"
+  },
+  {
+    "index": 5,
+    "revision": "18e14e3b4ae8132f5bc7d5e12243a5240dd8ca04",
+    "slots": 2,
+    "gpu": "NVIDIA GeForce RTX 5080",
+    "steps": 10000,
+    "warmup": 1000,
+    "wall_s": 2.610146452,
+    "device_span_ms": 2610.115966796875,
+    "steps_per_s": 3831.2026485477836,
+    "host_consumption_p99_ms": 0.54527759,
+    "sha256": "e6550ec9af28868e96eb082702e4bbd7678a5d5d99733d164e8e8ccd9f484eec"
+  }
+]
