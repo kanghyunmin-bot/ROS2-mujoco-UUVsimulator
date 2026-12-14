@@ -16,6 +16,8 @@ def publish(self, data) -> None:
         native = getattr(self, "native_sensors", None)
         if getattr(native, "_pending_ping", None) is not None:
             native._flush_ping()
+        if getattr(native, "_pending_snapshot", None) is not None:
+            native._flush_snapshot()
         last = getattr(self, "_fcu_last_pub_t", -1.0)
         if sim_t < last:
             self.last_pub_t = -1.0
@@ -23,6 +25,9 @@ def publish(self, data) -> None:
         period = 1.0 / float(os.environ.get("SITL_SCHED_LOOP_RATE", "400"))
         if last >= 0.0 and sim_t + 1e-9 < last + period:
             return
+        # A reset or sparse caller can skip the free tick reserved for sonar.
+        if getattr(native, "_pending_ping", None) is not None:
+            native._flush_ping()
         self._fcu_last_pub_t = sim_t
         link = getattr(self, "_plant_link", None)
         if link is not None:

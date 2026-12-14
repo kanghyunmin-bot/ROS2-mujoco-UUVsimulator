@@ -19,19 +19,14 @@ class _A50Input(NamedTuple):
     dvl_altitude_m: None = None
 
 
-def _native_tick(owner, data, sim_t, snapshot, general_due):
+def _advance_a50(owner, geometry, sim_t, snapshot, due):
     """Advance the device clocks at FCU cadence without building ROS messages."""
-    due = dvl_capture_due(owner, sim_t)
-    geometry = data
-    if due or (general_due and owner._ping360 is not None):
-        geometry = owner.sensor_input.geometry(data)
     velocity = ranges = incidence = None
     if due:
         velocity = owner._dvl_body_frd_to_dvl_frd @ (owner._bmj_to_frd @ snapshot.dvl_vel_body_bmj)
         ranges, incidence = dvl_beam_geometry_from_mujoco(owner, geometry)
     # Pending deliveries must drain even on ticks with no new beams.
     advance_dvl_sensor_runtime(owner, _A50Input(sim_t, snapshot.gyro_bmj, velocity, ranges, incidence))
-    return geometry
 
 
 def publish_snapshot(owner, data, sim_t, snapshot, *, general_due=True):
@@ -43,15 +38,22 @@ def publish_snapshot(owner, data, sim_t, snapshot, *, general_due=True):
     if general_due:
         update_battery(owner, data, sim_t)
 
+    native = getattr(owner, "native_sensors", None)
     source = getattr(owner, "sensor_input", None)
     if source is not None and not owner._enable_ros and not owner._dvl_device_emulator_enabled:
-        geometry = _native_tick(owner, data, sim_t, snapshot, general_due)
+        due = dvl_capture_due(owner, sim_t)
+        geometry = source.geometry(data) if due or (general_due and owner._ping360 is not None) else None
+        if getattr(native, "_stage_native", False) and owner.enable_sitl:
+            native._stage_snapshot(owner, snapshot, geometry, sim_t, general_due, due)
+            return
+        _advance_a50(owner, geometry, sim_t, snapshot, due)
+        if geometry is None:
+            geometry = data
         state = snapshot
     else:
         from .ros2_publish_state import prepare_ros_publish_state
         geometry = data if source is None else source.geometry(data)
         state = prepare_ros_publish_state(owner, geometry, snapshot)
-    native = getattr(owner, "native_sensors", None)
     if native is not None:
         native.publish(owner, state, geometry, general_due)
     if owner._enable_ros:

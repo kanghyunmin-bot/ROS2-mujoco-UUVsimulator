@@ -1,4 +1,6 @@
 """Native sensor measurements, time, energy estimates and Ping360 settings."""
+from typing import NamedTuple
+
 import json
 import math
 import time
@@ -7,6 +9,13 @@ import numpy as np
 
 from .ros2_publish_ping360_sample_cache import submerged_profile
 from .ping360_inbox import PingConfigInbox
+
+
+class _Observation(NamedTuple):
+    gyro_bmj: np.ndarray
+    dvl_vel_body_bmj: np.ndarray
+    imu_sensor_deliveries: tuple
+    bar30_sensor_deliveries: tuple
 
 
 def measurements(owner, state):
@@ -55,6 +64,8 @@ class SensorPublisher:
         self.count = dict.fromkeys(("imu", "bar30", "dvl", "ping360"), 0)
         self.count.update(dict.fromkeys(("clock", "battery", "ack/ping360"), 0))
         self._pending_ping = None
+        self._pending_snapshot = None
+        self._stage_native = owner.enable_sitl and owner.model.opt.timestep <= .0005
         self._battery_due_ns = 0
         self._epoch = -1
         self._inbox = PingConfigInbox()
@@ -76,6 +87,33 @@ class SensorPublisher:
 
     def publish(self, owner, state, data, general_due):
         """Publish delivered observations and update time, power and sonar on sensor ticks."""
+        ack = self._inbox.apply_next(owner) if general_due else None
+        self._publish_frame(owner, state, data, general_due, ack)
+
+    def _stage_snapshot(self, owner, state, geometry, sim_t, general_due, due):
+        """Preserve the FCU capture while deferring independent observer work one tick."""
+        if self._pending_snapshot is not None:
+            raise RuntimeError("Cannot overwrite a pending sensor capture")
+        # Gyro and velocity can be views into mutable plant memory. The delivery
+        # batches are immutable. Geometry belongs to a private, stationary scene.
+        observation = _Observation(state.gyro_bmj.copy(), state.dvl_vel_body_bmj.copy(),
+                                   state.imu_sensor_deliveries, state.bar30_sensor_deliveries)
+        ack = self._inbox.apply_next(owner) if general_due else None
+        self._pending_snapshot = owner, observation, geometry, sim_t, general_due, due, ack
+
+    def _flush_snapshot(self):
+        from .sensor_snapshot import _advance_a50
+
+        if getattr(self, "_pending_snapshot", None) is None:
+            return
+        owner, state, geometry, stamp, general_due, due, ack = self._pending_snapshot
+        if geometry is not None and geometry.time != stamp:
+            raise RuntimeError("Acoustic capture geometry was overwritten")
+        self._pending_snapshot = None
+        _advance_a50(owner, geometry, stamp, state, due)
+        self._publish_frame(owner, state, geometry, general_due, ack)
+
+    def _publish_frame(self, owner, state, data, general_due, ack):
         if general_due:
             clock = owner.simulation_clock
             self._send("clock", clock.packet())
@@ -83,7 +121,6 @@ class SensorPublisher:
                 self._epoch = clock.epoch
                 self._battery_due_ns = clock.sim_ns + 1_000_000_000
                 self._send("battery", {**clock.packet(), **owner.battery_state})
-            ack = self._inbox.apply_next(owner)
             if ack is not None:
                 self._send("ack/ping360", {**clock.packet(), **ack})
         for stream, payload in measurements(owner, state):
@@ -114,6 +151,7 @@ class SensorPublisher:
 
     def close(self):
         """Finish any pending capture and close the local peer."""
+        self._flush_snapshot()
         self._flush_ping()
         self.session.close()
         print("[zenoh] sent", self.count, flush=True)
