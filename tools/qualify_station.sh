@@ -9,6 +9,7 @@ engine=${2:-newton-mujoco}
 seconds=${3:-600}
 profile=${4:-bluerov2_cfd}
 [[ $seconds =~ ^[1-9][0-9]*$ ]] || exit 2
+[[ ${STATION_DYNAMIC:-0} == 0 || ${STATION_DYNAMIC:-0} == 1 ]] || exit 2
 if ss -lntu | grep -E ':(8765|8766|7550|9106|9107|14642) ' >/dev/null; then
     echo "Station ports already in use" >&2
     exit 2
@@ -43,7 +44,33 @@ for attempt in {1..100}; do
 done
 test -s health.txt
 rc=0
-"$p" -m tools.check_station --motion --sensors --engine "$engine" --seconds "$((seconds+10))" --report station.json > sticks.log 2>&1 || rc=$?
-"$p" tools/step_report.py "$UUV_STEP_TRACE" --seconds "$seconds" --warmup 5 > timing.json
+if [[ ${STATION_DYNAMIC:-0} == 1 ]]; then
+    "$p" -m tools.check_station --dynamic --sensors --engine "$engine" --seconds "$seconds" --report station.json > sticks.log 2>&1 || rc=$?
+else
+    "$p" -m tools.check_station --motion --sensors --engine "$engine" --seconds "$((seconds+10))" --report station.json > sticks.log 2>&1 || rc=$?
+fi
+if [[ ${STATION_DYNAMIC:-0} == 1 ]]; then
+    if (( rc != 0 )); then exit "$rc"; fi
+    warmup=$("$p" -c 'import json, os, struct, sys, time
+with open("station.json") as report:
+    start = json.load(report)["dynamic"]["start_monotonic_s"]
+end = start + float(sys.argv[2])
+deadline = time.monotonic() + 3.
+while True:
+    with open(sys.argv[1], "rb") as trace:
+        first_started = struct.unpack("=4d", trace.read(32))[1]
+        size = os.fstat(trace.fileno()).st_size
+        trace.seek(size - 32)
+        last_finished = struct.unpack("=4d", trace.read(32))[2]
+    if last_finished >= end:
+        break
+    if time.monotonic() >= deadline:
+        raise RuntimeError("Dynamic interval is not complete in the step trace")
+    time.sleep(.05)
+print(start - first_started)' "$UUV_STEP_TRACE" "$seconds")
+    "$p" tools/step_report.py "$UUV_STEP_TRACE" --seconds "$seconds" --warmup "$warmup" > timing.json
+else
+    "$p" tools/step_report.py "$UUV_STEP_TRACE" --seconds "$seconds" --warmup 5 > timing.json
+fi
 head -18 timing.json
 exit "$rc"

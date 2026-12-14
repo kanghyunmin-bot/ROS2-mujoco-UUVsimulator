@@ -41,44 +41,21 @@ def dvl_beam_geometry_from_mujoco(
         world_body = data.xmat[bridge._base_id].reshape(3, 3)
         rotation_world_dvl = world_body @ (bridge._dvl_body_frd_to_dvl_frd @ bridge._bmj_to_frd).T
     body_exclude = int(getattr(bridge, "_base_id", -1))
-    ranges: list[float | None] = []
-    incidences: list[float] = []
-
-    for direction_dvl in sensor_model.directions_frd:
-        direction_world = rotation_world_dvl @ np.asarray(
-            direction_dvl,
-            dtype=np.float64,
-        )
-        direction_world /= np.linalg.norm(direction_world)
-        hit_geom = np.array((-1,), dtype=np.int32)
-        hit_normal_world = np.zeros(3, dtype=np.float64)
-        distance_m = float(
-            mujoco.mj_ray(
-                bridge.model,
-                data,
-                origin_world,
-                direction_world,
-                DVL_RAY_GEOM_GROUPS,
-                1,
-                body_exclude,
-                hit_geom,
-                hit_normal_world,
-            )
-        )
-        if distance_m < 0.0 or not np.isfinite(distance_m):
-            ranges.append(None)
-            incidences.append(0.0)
-            continue
-        normal_norm = float(np.linalg.norm(hit_normal_world))
-        incidence = (
-            0.0
-            if normal_norm <= 1.0e-12
-            else abs(float(np.dot(direction_world, hit_normal_world / normal_norm)))
-        )
-        ranges.append(distance_m)
-        incidences.append(float(np.clip(incidence, 0.0, 1.0)))
-
-    return tuple(ranges), tuple(incidences)
+    # All four beams share the same capture pose and exclusion mask.
+    rays = np.asarray(sensor_model.directions_frd, dtype=float) @ rotation_world_dvl.T
+    rays /= np.linalg.norm(rays, axis=1)[:, None]
+    n = len(rays)
+    ids = np.empty(n, dtype=np.int32)
+    distances = np.empty(n)
+    normals = np.zeros_like(rays)
+    mujoco.mj_multiRay(bridge.model, data, origin_world, rays.ravel(), DVL_RAY_GEOM_GROUPS,
+                       True, body_exclude, ids, distances, normals.ravel(), n, np.inf)
+    lengths = np.linalg.norm(normals, axis=1)
+    valid = (ids >= 0) & (distances >= 0.) & np.isfinite(distances)
+    projected = np.abs(np.einsum("ij,ij->i", rays, normals))
+    incidence = np.divide(projected, lengths, out=np.zeros(n), where=valid & (lengths > 1e-12))
+    return (tuple(float(x) if ok else None for x, ok in zip(distances, valid)),
+            tuple(np.minimum(incidence, 1.).tolist()))
 
 
 def dvl_beam_geometry_if_capture_due(

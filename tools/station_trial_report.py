@@ -109,6 +109,7 @@ def trial(directory, engine, repeat, revision, seconds):
     result = dict(engine=engine, repeat=repeat, revision=revision,
                   wall_s=seconds, completed=n, hz=report["hz"], rtf=report["rtf"],
                   p50_ms=compute["p50"], p95_ms=compute["p95"], p99_ms=compute["p99"],
+                  p99_9_ms=compute["p99_9"], max_compute_ms=report["max_compute_ms"],
                   over_budget_pct=100*report["compute_over_budget"]/n,
                   late_finish_pct=100*report["late_finishes"]/n,
                   max_lateness_ms=report["max_lateness_ms"],
@@ -122,6 +123,8 @@ def trial(directory, engine, repeat, revision, seconds):
     for k, v in station["sensors"].items():
         for field in ("packets", "discontinuities", "modeled_median_ms", "modeled_max_ms"):
             result[k+"_"+field] = v[field]
+        for field in ("transport_samples", "transport_median_ms", "transport_p99_ms"):
+            result[k+"_"+field] = v.get(field)
     result.update(worst_lateness(trace, 5., seconds))
     result["trace_sha256"] = hashlib.sha256(trace.read_bytes()).hexdigest()
     return result

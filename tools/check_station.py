@@ -1,6 +1,7 @@
 """Exercise an isolated Viser SITL station and measure delivered Zenoh simulation time."""
 import argparse
 import json
+import math
 from pathlib import Path
 from time import monotonic
 from urllib.request import ProxyHandler, build_opener
@@ -15,6 +16,56 @@ from uuv_mujoco.physics.engines import DEFAULT_ENGINE, ENGINES
 def require(ok, message):
     if not ok:
         raise RuntimeError(message)
+
+
+def drive_dynamic(state, read, send, seconds):
+    """Refresh a bounded manual command and verify fresh, changing feedback."""
+    started = monotonic()
+    first_stamp = last_stamp = float(state["stamp"])
+    require(math.isfinite(first_stamp), "Invalid panel timestamp")
+    first_seq = state["input_seq"]
+    if first_seq is None:
+        first_seq = -1  # The first vehicle heartbeat may precede the initial manual command.
+    require(type(first_seq) is int, "Invalid manual input sequence")
+    initial_pwm = state["pwm"]
+    require(isinstance(initial_pwm, list) and len(initial_pwm) == 6, "Missing PWM feedback")
+    previous_pwm = initial_pwm
+    pwm_changes = samples = 0
+    max_stamp_gap = 0.
+    while monotonic() - started < seconds:
+        require(state["mine"] and state["armed"] and state["online"] and state["phase"] == "Manual",
+                "Manual control lost")
+        age = monotonic() - last_stamp
+        require(0. <= age < .25, "Stale manual control feedback")
+        elapsed = monotonic() - started
+        axes = [amplitude * math.sin(2. * math.pi * elapsed / period + phase)
+                for amplitude, period, phase in ((.25, 17., .4), (.15, 23., 1.2),
+                                                  (.08, 29., 2.), (.12, 31., 2.8))]
+        send("sticks", state, axes=axes)
+        state = read()
+        require(state["mine"] and state["armed"] and state["online"] and state["phase"] == "Manual",
+                "Manual control lost")
+        stamp = float(state["stamp"])
+        require(math.isfinite(stamp) and stamp > last_stamp, "Panel timestamps are not increasing")
+        max_stamp_gap = max(max_stamp_gap, stamp - last_stamp)
+        require(stamp - last_stamp < .25, "Stale manual control feedback")
+        last_stamp = stamp
+        pwm = state["pwm"]
+        require(isinstance(pwm, list) and len(pwm) == 6, "Missing PWM feedback")
+        pwm_changes += pwm != previous_pwm
+        previous_pwm = pwm
+        samples += 1
+    elapsed = monotonic() - started
+    require(samples >= 2 and pwm_changes > 0, "No changing PWM feedback")
+    require(type(state["input_seq"]) is int and state["input_seq"] > first_seq,
+            "Manual input sequence did not advance")
+    result = dict(start_monotonic_s=started, elapsed_s=elapsed, samples=samples, pwm_changes=pwm_changes,
+                  initial_pwm=initial_pwm, final_pwm=state["pwm"],
+                  first_input_seq=first_seq, last_input_seq=state["input_seq"],
+                  first_panel_stamp=first_stamp, last_panel_stamp=last_stamp,
+                  max_panel_gap_s=max_stamp_gap,
+                  waveform="bounded sinusoids on surge, sway, heave and yaw")
+    return state, result
 
 
 def test(ws, args, report, clock):
@@ -62,24 +113,42 @@ def test(ws, args, report, clock):
 
         try:
             neutral = [0., 0., 0., 0.]
-            hold(neutral, .4)
-            # T1..T6 sign conventions from docx/validation/stick-check.json.
-            for i, (axis, signs) in enumerate(zip(('surge', 'sway', 'up', 'yaw'),
-                    ((-1,-1,1,1,0,0), (1,-1,1,-1,0,0), (0,0,0,0,-1,-1), (1,-1,-1,1,0,0)))):
-                for d in (1, -1):
-                    axes = neutral.copy()
-                    axes[i] = .6 * d
-                    held = hold(axes, .75)
-                    released = hold(neutral, .35)
-                    ok = (held["pwm"] and held["force"] and
-                          all((p-1500)*sign*d > 25 and f*sign*d > .25 if sign else p == 1500
-                              for p, f, sign in zip(held["pwm"], held["force"], signs, strict=True))
-                          and released["pwm"] == [1500]*6)
-                    samples.append(dict(axis=axis, direction=d, held=held, released=released, passed=bool(ok)))
-                    print(axis, d, held["pwm"], released["pwm"], bool(ok), flush=True)
+            if args.dynamic:
+                state, report["dynamic"] = drive_dynamic(state, read, send, args.seconds)
+                deadline = monotonic() + 3.
+                while monotonic() < deadline:
+                    require(state["mine"] and state["armed"] and state["phase"] == "Manual", "Control lost")
+                    send("sticks", state, axes=neutral)
+                    previous_stamp = state["stamp"]
+                    state = read()
+                    require(state["stamp"] > previous_stamp, "Panel timestamps are not increasing")
+                    if state["pwm"] == [1500] * 6:
+                        break
+                require(state["pwm"] == [1500] * 6, "Neutral PWM not confirmed")
+                report["dynamic"]["neutral_pwm"] = state["pwm"]
+            else:
+                hold(neutral, .4)
+                # T1..T6 sign conventions from docx/validation/stick-check.json.
+                for i, (axis, signs) in enumerate(zip(('surge', 'sway', 'up', 'yaw'),
+                        ((-1,-1,1,1,0,0), (1,-1,1,-1,0,0), (0,0,0,0,-1,-1), (1,-1,-1,1,0,0)))):
+                    for d in (1, -1):
+                        axes = neutral.copy()
+                        axes[i] = .6 * d
+                        held = hold(axes, .75)
+                        released = hold(neutral, .35)
+                        ok = (held["pwm"] and held["force"] and
+                              all((p-1500)*sign*d > 25 and f*sign*d > .25 if sign else p == 1500
+                                  for p, f, sign in zip(held["pwm"], held["force"], signs, strict=True))
+                              and released["pwm"] == [1500]*6)
+                        samples.append(dict(axis=axis, direction=d, held=held, released=released, passed=bool(ok)))
+                        print(axis, d, held["pwm"], released["pwm"], bool(ok), flush=True)
         finally:
             if state["mine"]:
-                send("Stop", state)
+                try:
+                    if args.dynamic:
+                        send("sticks", state, axes=[0., 0., 0., 0.])
+                finally:
+                    send("Stop", state)
             state = wait(ready, 7)
         report["manual_disarmed"] = state["armed"] is False
     if args.motion:
@@ -125,11 +194,12 @@ def main():
     p.add_argument("--engine", choices=ENGINES, default=DEFAULT_ENGINE)
     p.add_argument("--seconds", type=float, default=15)
     p.add_argument("--motion", action="store_true")
+    p.add_argument("--dynamic", action="store_true", help="Run sustained changing manual input")
     p.add_argument("--sensors", action="store_true", help="Audit all native sensor sequences")
     p.add_argument("--observe", action="store_true", help="Skip manual input")
     p.add_argument("--report", type=Path, required=True)
     args = p.parse_args()
-    require(not (args.observe and args.motion), "Choose observation or motion")
+    require(sum((args.observe, args.motion, args.dynamic)) <= 1, "Choose observation, motion, or dynamic input")
     require(0 < args.seconds < float("inf"), "Choose a finite positive interval")
     require(0 < args.port < 65536 and 0 < args.zenoh_port < 65536, "Invalid local ports")
     host = f"127.0.0.1:{args.port}"
@@ -150,7 +220,7 @@ def main():
             if name == "clock":
                 clock.append((now, row["sim_ns"], row["seq"], row["epoch"]))
             else:
-                delivery.record(name, row)
+                delivery.record(name, row, attachment=sample.attachment, received_s=now)
         except (ValueError, KeyError, TypeError) as exc:
             if not errors:
                 errors.append(str(exc))
@@ -163,7 +233,7 @@ def main():
     report["control_metric"] = "Local send to first changed PWM on the sampled Viser panel, including UI and telemetry"
     if args.sensors:
         report["sensors"] = delivery.report()
-        report["sensor_metric"] = "Modeled simulation arrival minus capture. No wall-clock transport inference."
+        report["sensor_metric"] = "Modeled simulation delay and separate local monotonic Zenoh put-to-callback delay when attached."
         report["decode_errors"] = errors
     args.report.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
     print({k: v for k, v in measure.items() if not isinstance(v, list)}, flush=True)
@@ -172,7 +242,7 @@ def main():
         require(all(row["packets"] >= 2 and row["discontinuities"] == 0 for row in report["sensors"].values()),
                 "Missing sensor or discontinuous capture sequence")
     require(measure["sequence_gaps"] == 0, "Clock gaps")
-    if not args.observe:
+    if not (args.observe or args.dynamic):
         require(len(report["samples"]) == 8 and all(s["passed"] for s in report["samples"]),
                 "Stick test failure")
     require(not args.motion or report["motion"] == "10/10 passed", "Motion test failure")

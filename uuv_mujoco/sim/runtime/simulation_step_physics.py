@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import time
 
+import mujoco
+
 from .simulation_step_timing import record_step_phase
 from .physics_step_guard import step_with_reset_guard
 
@@ -37,6 +39,11 @@ def apply_common_step_physics(
     if not is_paused:
         started = time.perf_counter()
         step_with_reset_guard(owner.mujoco, owner.model, owner.data)
+        if owner.mujoco is mujoco:
+            # mj_step integrates after evaluating transforms. Refresh the next
+            # load inputs without solving for acceleration or advancing again.
+            mujoco.mj_fwdPosition(owner.model, owner.data)
+            mujoco.mj_fwdVelocity(owner.model, owner.data)
         record_step_phase(owner, "mj_step", time.perf_counter() - started)
         owner.apply_initial_depth_hold()
 

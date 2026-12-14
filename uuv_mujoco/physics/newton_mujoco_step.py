@@ -1,4 +1,4 @@
-"""CPU Newton SolverMuJoCo bridge for the BlueROV2 pool."""
+"""CPU Newton SolverMuJoCo bridge for single-free-body vehicle scenes."""
 
 from pathlib import Path
 
@@ -19,21 +19,39 @@ def _validate_import(mj, source, converted):
         if a.shape != b.shape or not np.allclose(a, b, rtol=2e-5, atol=2e-6):
             raise ValueError(f"Newton import changed {label}")
 
-    if (source.body("base_link").id != 1 or source.nv != 12 or source.nu != 6
-            or converted.nv != source.nv or converted.nu != source.nu
+    if (source.nbody < 2 or source.njnt < 1 or source.nu < 1
+            or source.body_parentid[1] != 0
+            or source.jnt_bodyid[0] != 1
+            or source.jnt_qposadr[0] != 0 or source.jnt_dofadr[0] != 0
+            or source.jnt_type[0] != mj.mjtJoint.mjJNT_FREE
+            or np.count_nonzero(source.jnt_type == mj.mjtJoint.mjJNT_FREE) != 1
+            or np.any(source.actuator_trntype != mj.mjtTrn.mjTRN_SITE)
+            or converted.nq != source.nq or converted.nv != source.nv or converted.nu != source.nu
+            or converted.njnt != source.njnt
             or converted.nbody != source.nbody or converted.nsite != source.nsite
-            or converted.nsensor or source.jnt_type[0] != mj.mjtJoint.mjJNT_FREE
+            or converted.nsensor
             or source.neq or source.ntendon or source.na):
-        raise ValueError("Expected a standard six-thruster BlueROV2 pool")
+        raise ValueError("Expected a single free-root vehicle with direct site actuators")
     for key in ("body_mass", "body_ipos", "body_parentid", "body_pos", "jnt_type",
+                "jnt_bodyid", "jnt_qposadr", "jnt_dofadr", "jnt_pos", "jnt_axis",
                 "dof_armature", "dof_damping", "actuator_gear", "actuator_ctrlrange",
-                "actuator_ctrllimited", "site_bodyid", "site_pos"):
+                "actuator_ctrllimited", "actuator_trntype", "actuator_gaintype", "actuator_biastype",
+                "actuator_dyntype", "actuator_gainprm", "actuator_biasprm", "actuator_forcerange",
+                "actuator_forcelimited", "site_bodyid", "site_pos"):
         match(key, getattr(source, key), getattr(converted, key))
     for i in range(1, source.nbody):
+        name = source.body(i).name
+        if not name or not converted.body(i).name.endswith("_" + name):
+            raise ValueError(f"Newton body order changed at {i}")
+        match("body orientation", _rotation(mj, source.body_quat[i]), _rotation(mj, converted.body_quat[i]))
         def inertia(model):
             r = _rotation(mj, model.body_iquat[i])
             return (r * model.body_inertia[i]) @ r.T
         match("body inertia", inertia(source), inertia(converted))
+    for i in range(source.njnt):
+        name = source.joint(i).name
+        if name and not converted.joint(i).name.endswith("_" + name):
+            raise ValueError(f"Newton joint order changed at {i}")
     for i in range(source.nsite):
         # Newton qualifies names and appends a numeric suffix.
         name = converted.site(i).name.rsplit("/", 1)[-1].rsplit("_", 1)[0]
@@ -41,17 +59,18 @@ def _validate_import(mj, source, converted):
             raise ValueError(f"Newton site order changed at {i}")
         match(name, _rotation(mj, source.site_quat[i]), _rotation(mj, converted.site_quat[i]))
     match("actuator sites", source.actuator_trnid[:, 0], converted.actuator_trnid[:, 0])
+    match("actuator reference sites", source.actuator_trnid[:, 1], converted.actuator_trnid[:, 1])
     mask = (source.geom_contype != 0) | (source.geom_conaffinity != 0)
     for key in ("geom_contype", "geom_conaffinity", "geom_type", "geom_bodyid", "geom_pos"):
         match(key, getattr(source, key)[mask], getattr(converted, key))
-    # A cylinder has two physical dimensions. Some importers repeat its radius
-    # in the third slot, which MuJoCo ignores for this primitive.
+    # Some importers fill unused primitive size slots with repeated values.
     for i, kind in enumerate(converted.geom_type):
         # MuJoCo planes collide infinitely. Their sizes are rendering extents
         # and grid spacing. Type, body, mask, position and rotation still match.
         if kind == mj.mjtGeom.mjGEOM_PLANE:
             continue
-        columns = 2 if kind == mj.mjtGeom.mjGEOM_CYLINDER else 3
+        columns = (1 if kind == mj.mjtGeom.mjGEOM_SPHERE else
+                   2 if (kind == mj.mjtGeom.mjGEOM_CYLINDER or kind == mj.mjtGeom.mjGEOM_CAPSULE) else 3)
         match("collision dimensions", source.geom_size[mask][i, :columns], converted.geom_size[i, :columns])
     for a, b in zip(source.geom_quat[mask], converted.geom_quat, strict=True):
         match("collision orientation", _rotation(mj, a), _rotation(mj, b))
@@ -73,8 +92,9 @@ class NewtonMuJoCoStep:
         builder = newton.ModelBuilder()
         SolverMuJoCo.register_custom_attributes(builder)
         builder.add_mjcf(str(Path(scene).resolve()), ctrl_direct=True)
-        if not builder.body_label[0].endswith("/base_link"):
-            raise ValueError("The first Newton body must be the hull")
+        hull_name = model.body(1).name if model.nbody > 1 else ""
+        if not hull_name or not builder.body_label or not builder.body_label[0].endswith("/" + hull_name):
+            raise ValueError("The first Newton body must match the named root vehicle body")
         rigid = builder.finalize(device="cpu")
         self.solver = SolverMuJoCo(
             rigid, use_mujoco_cpu=True, use_mujoco_contacts=True,

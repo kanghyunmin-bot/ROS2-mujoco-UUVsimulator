@@ -13,6 +13,9 @@ from .ros2_bridge_sitl_poll import poll_sitl_servo_if_enabled
 def publish(self, data) -> None:
     sim_t = float(data.time)
     if getattr(self, "enable_sitl", False):
+        native = getattr(self, "native_sensors", None)
+        if getattr(native, "_pending_ping", None) is not None:
+            native._flush_ping()
         last = getattr(self, "_fcu_last_pub_t", -1.0)
         if sim_t < last:
             self.last_pub_t = -1.0

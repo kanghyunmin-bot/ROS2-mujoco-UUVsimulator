@@ -1,6 +1,8 @@
 """Native sensor measurements, time, energy estimates and Ping360 settings."""
 import json
 import math
+import time
+import struct
 import numpy as np
 
 from .ros2_publish_ping360_sample_cache import submerged_profile
@@ -52,6 +54,7 @@ class SensorPublisher:
         self.session = zenoh.open(config)
         self.count = dict.fromkeys(("imu", "bar30", "dvl", "ping360"), 0)
         self.count.update(dict.fromkeys(("clock", "battery", "ack/ping360"), 0))
+        self._pending_ping = None
         self._battery_due_ns = 0
         self._epoch = -1
         self._inbox = PingConfigInbox()
@@ -66,7 +69,9 @@ class SensorPublisher:
 
     def _send(self, stream, payload):
         payload["seq"] = self.count[stream]
-        self.pub[stream].put(json.dumps(payload, allow_nan=False, separators=(",", ":")).encode())
+        raw = json.dumps(payload, allow_nan=False, separators=(",", ":")).encode()
+        # A local monotonic timestamp travels outside the public sensor schema.
+        self.pub[stream].put(raw, attachment=struct.pack("!Q", time.monotonic_ns()))
         self.count[stream] += 1
 
     def publish(self, owner, state, data, general_due):
@@ -84,12 +89,31 @@ class SensorPublisher:
         for stream, payload in measurements(owner, state):
             self._send(stream, payload)
         if general_due and owner._ping360 is not None:
-            sample = submerged_profile(owner, data, float(data.time))
-            if sample is not None and sample.updated:
-                self._send("ping360", dict(capture_s=float(sample.sim_time_s),
-                           angle_grad=int(sample.angle_grad), profile=sample.profile.tolist()))
+            if (getattr(owner, "enable_sitl", False) and not owner._enable_ros
+                    and not owner._dvl_device_emulator_enabled and data is owner.sensor_input.scene):
+                # The private acoustic scene is frozen until the next sensor
+                # tick. Spread the ray fan over the next physics tick without
+                # changing its capture pose, settings, or simulated timestamp.
+                self._pending_ping = (owner, data, float(data.time))
+            else:
+                self._ping(owner, data, float(data.time))
+
+    def _ping(self, owner, data, stamp):
+        if data.time != stamp:
+            raise RuntimeError("Ping360 capture geometry was overwritten")
+        sample = submerged_profile(owner, data, stamp)
+        if sample is not None and sample.updated:
+            self._send("ping360", dict(capture_s=float(sample.sim_time_s),
+                       angle_grad=int(sample.angle_grad), profile=sample.profile.tolist()))
+
+    def _flush_ping(self):
+        """Consume the previous private scene before any update or clock rewind."""
+        if self._pending_ping is not None:
+            pending, self._pending_ping = self._pending_ping, None
+            self._ping(*pending)
 
     def close(self):
-        """Flush this peer's lifecycle and report the sent packet counts."""
+        """Finish any pending capture and close the local peer."""
+        self._flush_ping()
         self.session.close()
         print("[zenoh] sent", self.count, flush=True)

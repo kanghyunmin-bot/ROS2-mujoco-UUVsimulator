@@ -243,3 +243,23 @@ make transport-check ARGS="--with-ros2 --seconds 10"
 On 2026-12-13, we tested Newton CPU, BlueROV2 Standard and the experimental CFD profile on Ubuntu. In the 10 s after the configuration test, we received 500 IMU, 100 Bar30, 100 DVL, 997 Ping360, 1,000 clock, 10 battery and 50 vehicle state messages. No stream showed a sequence gap. Ping360 covered 400 directions and the DVL had bottom lock in all 100 samples.
 
 A separate Jazzy integration test received all eight ROS topics. All seven native streams remained active after the adapter stopped. This verifies local reception only. It establishes neither a network latency bound nor physical battery accuracy or a performance advantage over other transports.
+
+### Sustained local control and latency
+
+For an isolated sustained trial, run
+`STATION_DYNAMIC=1 bash tools/qualify_station.sh NEW_DIRECTORY mujoco 60 bluerov2_cfd`
+from a committed checkout with `ARDUPILOT_ROOT` configured. Use
+`newton-mujoco` for the second CPU path. This mode refreshes changing
+four-axis inputs, measures the commanded interval, confirms neutral PWM
+and disarms the local simulated vehicle. Keep its results separate from
+the eight manual and ten automatic checks. The propulsion waveform can
+drive the vehicle near the pool boundaries. This is a load test.
+
+The publisher attaches an eight-byte unsigned big-endian monotonic send
+timestamp in nanoseconds to Zenoh packets. JSON fields are unchanged.
+The station auditor measures local put-to-callback delay separately from
+the modeled simulation-time delay. This metric excludes encoding and
+requires the same monotonic clock on both ends. During native Zenoh SITL,
+the Ping360 fan uses a private scene frozen at capture and runs on the
+next publish callback, normally one physics tick later. The sensor keeps
+its original simulated timestamp. The last pending scan runs on shutdown.

@@ -1,5 +1,7 @@
 # Architecture and design decisions
 
+See the [UT27 evidence and prior work](validation/ut27-evidence.md) for claim boundaries.
+
 See the [UT27 experimental record](validation/ut27-stage2.md) for the integrated load path, CFD screening, DFKI errors, timing and reproduction steps.
 
 ## BlueROV2 model boundaries

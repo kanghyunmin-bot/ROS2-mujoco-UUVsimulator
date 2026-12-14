@@ -67,7 +67,9 @@ def _dvl_site_velocity_body_bmj(
 
 
 def _filtered_velocity(owner: Any, vel_body_bmj: np.ndarray) -> np.ndarray:
-    vel_body_bmj = np.nan_to_num(np.asarray(vel_body_bmj, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
+    vel_body_bmj = np.array(vel_body_bmj, dtype=np.float64, copy=True)
+    if not np.isfinite(vel_body_bmj).all():
+        np.nan_to_num(vel_body_bmj, copy=False, nan=0., posinf=0., neginf=0.)
     alpha = float(owner._dvl_filter_alpha)
     if alpha <= 0.0:
         owner._dvl_vel_body_filt = vel_body_bmj

@@ -6,12 +6,11 @@ import numpy as np
 
 
 def clipped_specific_force(self, vec: np.ndarray) -> np.ndarray:
-    return np.nan_to_num(
-        np.clip(vec, -self._imu_acc_clip_mps2, self._imu_acc_clip_mps2),
-        nan=0.0,
-        posinf=0.0,
-        neginf=0.0,
-    )
+    limit = self._imu_acc_clip_mps2
+    result = np.clip(vec, -limit, limit)
+    if not np.isfinite(result).all():
+        np.nan_to_num(result, copy=False, nan=0., posinf=0., neginf=0.)
+    return result
 
 
 def apply_sitl_accel_sign_contract(self, vec: np.ndarray) -> np.ndarray:

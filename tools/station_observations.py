@@ -1,6 +1,7 @@
 """Bounded, read-only observation of native sensor delivery on a local station."""
 from collections import defaultdict
 import math
+import struct
 
 from tools.check_zenoh import SENSORS
 
@@ -13,10 +14,19 @@ class Delivery:
         self.bad = defaultdict(int)
         self.previous = {}
         self.delays = defaultdict(list)
+        self.transport = defaultdict(list)
 
-    def record(self, name, packet):
+    def record(self, name, packet, *, attachment=None, received_s=None):
         if name not in SENSORS:
             return
+        if attachment is not None:
+            raw = attachment.to_bytes()
+            if len(raw) != 8 or received_s is None:
+                raise ValueError("Invalid Zenoh send timestamp")
+            delay = received_s - struct.unpack("!Q", raw)[0] * 1e-9
+            if not math.isfinite(delay) or delay < 0:
+                raise ValueError("Invalid local Zenoh transport delay")
+            self.transport[name].append(1000 * delay)
         seq, stamp = packet["seq"], packet["capture_s"]
         if not isinstance(seq, int) or not math.isfinite(stamp):
             raise ValueError("Invalid sensor sequence or capture time")
@@ -37,7 +47,11 @@ class Delivery:
         rows = {}
         for k in SENSORS:
             delays = self.delays[k]
-            rows[k] = dict(packets=self.counts[k], discontinuities=self.bad[k],
+            times = sorted(self.transport[k])
+            rows[k] = dict(transport_samples=len(times),
+                           transport_median_ms=median(times) if times else None,
+                           transport_p99_ms=times[math.ceil(.99*len(times))-1] if times else None,
+                           packets=self.counts[k], discontinuities=self.bad[k],
                            modeled_median_ms=median(delays) if delays else None,
                            modeled_max_ms=max(delays) if delays else None)
         return rows

@@ -24,7 +24,7 @@ def diagonal_wrench(velocity, acceleration, linear, quadratic, added_mass):
     The caller owns the time history and the immersion and directional scales.
     """
     wrench = np.zeros(6)
-    if np.any(added_mass > 1.e-9):
+    if np.any(added_mass):
         wrench -= added_mass * acceleration
         wrench -= added_mass_coriolis(added_mass, velocity) @ velocity
     wrench -= linear * velocity
