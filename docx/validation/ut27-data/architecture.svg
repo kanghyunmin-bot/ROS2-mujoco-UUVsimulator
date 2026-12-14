@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1010" viewBox="0 0 1600 1010" role="img" aria-labelledby="title desc">
+<title id="title">UUV-SIM CPU and CUDA execution paths</title>
+<desc id="desc">Shared configuration and control feed separate CPU and CUDA physics paths. Both feed host sensor models and communication. The CUDA live path copies a synchronized state and sensor mirror to the host each physics step.</desc>
+<defs>
+ <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#36536a"/></marker>
+ <style>text{font-family:DejaVu Sans,Arial,sans-serif;fill:#182f42} .title{font-size:32px;font-weight:700} .subtitle{font-size:18px;fill:#4e6678} .head{font-size:24px;font-weight:700} .label{font-size:20px;font-weight:700} .body{font-size:17px} .small{font-size:15px;fill:#405a6a} .box{fill:#fff;stroke:#9cb2bf;stroke-width:2} .cpu{fill:#f1f7fb;stroke:#9cb7c7;stroke-width:2} .gpu{fill:#f1f8f5;stroke:#91b9a7;stroke-width:2} .common{fill:#f9f6ed;stroke:#d4bf88;stroke-width:2} .arrow{fill:none;stroke:#36536a;stroke-width:3;marker-end:url(#arrow)} .line{fill:none;stroke:#36536a;stroke-width:3}</style>
+</defs>
+<rect width="1600" height="1010" fill="#ffffff"/>
+<text x="64" y="57" class="title">UUV-SIM · CPU and CUDA execution</text>
+<text x="64" y="88" class="subtitle">Single-vehicle live path at revision 3e5b9f4 · physical quantities in SI units</text>
+<rect x="64" y="115" width="1472" height="108" rx="14" class="common"/>
+<text x="91" y="150" class="label">Shared vehicle and environment configuration</text>
+<text x="91" y="180" class="body">MJCF body, inertial and mount geometry · T200 tables and voltage · profile coefficients · water surface and current</text>
+<text x="91" y="205" class="small">The selected CUDA path validates its supported subset. Offline probes and unsupported models are excluded.</text>
+<rect x="64" y="270" width="706" height="362" rx="15" class="cpu"/>
+<rect x="830" y="270" width="706" height="362" rx="15" class="gpu"/>
+<text x="92" y="308" class="head">CPU physics</text>
+<text x="858" y="308" class="head">CUDA physics</text>
+<rect x="90" y="333" width="654" height="95" rx="10" class="box"/>
+<text x="112" y="364" class="label">T200 and hull loads</text>
+<text x="112" y="394" class="body">RPM response · hydrostatics · relative-flow damping</text>
+<text x="112" y="417" class="small">CPU runtime applies site controls and COM wrench once</text>
+<rect x="90" y="472" width="654" height="112" rx="10" class="box"/>
+<text x="112" y="504" class="label">One rigid-body integration</text>
+<text x="112" y="534" class="body">Native MuJoCo or Newton SolverMuJoCo CPU</text>
+<text x="112" y="559" class="small">Gravity and contact belong to the selected solver</text>
+<path d="M417 429 V465" class="arrow"/>
+<rect x="856" y="333" width="654" height="95" rx="10" class="box"/>
+<text x="878" y="364" class="label">Resident Warp modules</text>
+<text x="878" y="394" class="body">T200 RPM · hull loads · optional sealed displacement</text>
+<text x="878" y="417" class="small">Per-world state, control and preallocated buffers</text>
+<rect x="856" y="472" width="654" height="112" rx="10" class="box"/>
+<text x="878" y="504" class="label">Newton SolverMuJoCo + MJWarp</text>
+<text x="878" y="534" class="body">One CUDA integration · optional CUDA Graph replay</text>
+<text x="878" y="559" class="small">Single-world live mirror includes device mount stimuli</text>
+<path d="M1183 429 V465" class="arrow"/>
+<path d="M390 224 V258" class="arrow"/><path d="M1210 224 V258" class="arrow"/>
+<rect x="64" y="700" width="1472" height="144" rx="14" class="common"/>
+<text x="91" y="736" class="label">Host sensors and communication</text>
+<text x="91" y="767" class="body">Sensor models and timing · IMU · Bar30 · DVL and Ping360 ray queries · battery estimate · Zenoh / optional ROS 2</text>
+<text x="91" y="796" class="body">ArduSub SITL JSON/UDP · MAVSDK · Viser controls and rendering</text>
+<text x="91" y="823" class="small">The CUDA live path synchronizes a pinned state mirror every physics step. It does not establish a 2 kHz deadline.</text>
+<path d="M417 632 V690" class="arrow"/>
+<path d="M1183 632 V690" class="arrow"/>
+<rect x="64" y="882" width="1472" height="77" rx="12" fill="#f4f7f9"/>
+<text x="91" y="913" class="body">Control returns from local SITL as PWM. The 400 Hz JSON plant feed and sensor schedules use simulation time.</text>
+<text x="91" y="939" class="small">Measured closed-loop and numerical accuracy depend on the specific revision, workload and validation record.</text>
+<path d="M800 845 V871" class="arrow"/>
+<path d="M64 920 H35 V380 H80" class="arrow"/>
+<path d="M1536 920 H1565 V380 H1520" class="arrow"/>
+</svg>
