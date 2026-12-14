@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .waterline import surface_at
+
 import numpy as np
 
 from .ros2_sitl_sensor_types import BaseKinematicState
@@ -23,7 +25,7 @@ def bar30_velocity_after_initial_hold(
         held_vel_enu[:] = 0.0
     else:
         held_vel_enu[2] = 0.0
-    self._sitl_bar30_prev_depth_m = float(max(0.0, self._water_surface_z - float(bar30_pos_enu[2])))
+    self._sitl_bar30_prev_depth_m = float(max(0.0, surface_at(self, bar30_pos_enu, base.sim_t) - float(bar30_pos_enu[2])))
     self._sitl_bar30_prev_t = base.sim_t
     return held_vel_enu
 

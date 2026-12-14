@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .waterline import surface_at
+
 from typing import Any
 
 from .ros2_publish_ping360_cache_state import Ping360PublishCache
@@ -10,7 +12,8 @@ from .ros2_publish_ping360_cache_state import Ping360PublishCache
 def submerged_profile(owner, data, sim_t):
     """Skip dry pings and do not backfill them on re-entry."""
     sonar = owner._ping360
-    if data.site_xpos[sonar.site_id, 2] >= owner._water_surface_z:
+    position = data.site_xpos[sonar.site_id]
+    if position[2] >= surface_at(owner, position, sim_t):
         sonar._latest = None
         sonar._next_profile_t = -1.0
         return None

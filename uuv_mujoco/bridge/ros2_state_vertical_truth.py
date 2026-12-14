@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .waterline import surface_at
+
 import numpy as np
 
 from .ros2_math import pressure_abs_from_depth_m
@@ -49,8 +51,9 @@ def _estimate_bar30_pressure_pa(
     self,
     bar30_pos_enu: np.ndarray,
     depth_bias_m: float = 0.0,
+    sim_t: float = 0.0,
 ) -> float:
-    bar30_depth_m = float(max(0.0, self._water_surface_z - float(bar30_pos_enu[2]) + float(depth_bias_m)))
+    bar30_depth_m = float(max(0.0, surface_at(self, bar30_pos_enu, sim_t) - float(bar30_pos_enu[2]) + float(depth_bias_m)))
     return pressure_abs_from_depth_m(
         bar30_depth_m,
         self._bar30_surface_pressure_pa,

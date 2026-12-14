@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .waterline import surface_at
+
 import numpy as np
 
 from .ros2_state_sitl_baro import (
@@ -24,7 +26,7 @@ def _estimate_sitl_vertical(
 ) -> VerticalEstimate:
     """Canonical vertical state for ArduSub SITL."""
     physical_depth_m = sitl_bar30_physical_depth_m(
-        water_surface_z=self._water_surface_z,
+        water_surface_z=surface_at(self, bar30_pos_enu, sim_t),
         bar30_pos_enu=bar30_pos_enu,
         depth_sensor_bias_m=self._sitl_depth_sensor_bias_m,
     )

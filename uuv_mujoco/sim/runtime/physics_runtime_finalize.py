@@ -41,6 +41,8 @@ def build_runtime_physics_setup_result(
     if bridge is not None:
         from bridge.battery import BatteryEstimate
         bridge._battery_estimate = BatteryEstimate(thruster_actuator_runtime)
+        if hydro_runtime.free_surface.active:
+            bridge._surface_height_sampler = hydro_runtime.water_environment_runtime.surface_height_world_m
         import os
         if getattr(bridge, "enable_sitl", False) and "UUV_LOCAL_PLANT_FD" in os.environ:
             import socket
