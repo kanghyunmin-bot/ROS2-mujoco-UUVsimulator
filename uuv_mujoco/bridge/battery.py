@@ -11,7 +11,8 @@ import os
 
 import numpy as np
 
-from sim.physics.thruster_force_performance import ESC_DEADBAND_US, native_pwm_direction
+from physics.t200 import _current_pwm
+from sim.physics.thruster_force_performance import native_pwm_direction
 
 
 def _setting(key, default=None):
@@ -63,7 +64,7 @@ class BatteryEstimate:
                     for name in motors.all_thruster_names]
         if not commands or not all(-1.0 <= cmd <= 1.0 for cmd in commands):
             return self._missing("missing_motor_state")
-        pwm = [1500.0 if abs(x * 400) <= ESC_DEADBAND_US else 1500.0 + x * 400 for x in commands]
+        pwm = [_current_pwm(x) for x in commands]
         amps = float(np.interp(pwm, cfg["pwm"], cfg["current_a"]).sum()) + self.aux_w / voltage
         watts = amps * voltage
         if not (math.isfinite(amps) and math.isfinite(watts) and amps >= 0):

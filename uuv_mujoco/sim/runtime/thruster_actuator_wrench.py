@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from physics.t200 import _reaction_torque
+
 
 def accumulate_thruster_wrench(
     runtime,
@@ -44,11 +46,8 @@ def accumulate_thruster_wrench(
     runtime.last_torque_body += torque_body
     if not hasattr(runtime, "last_reaction_torque_body"):
         runtime.last_reaction_torque_body = np.zeros(3, dtype=np.float64)
-    reaction_torque_body = (
-        -runtime.prop_spin_sign.get(name, 1.0)
-        * fdir
-        * force
-        * reaction_torque_gain
+    reaction_torque_body = fdir * _reaction_torque(
+        force, runtime.prop_spin_sign.get(name, 1.0), reaction_torque_gain
     )
     runtime.last_reaction_torque_body += reaction_torque_body
     runtime.last_reaction_torque_world += base_rot @ reaction_torque_body

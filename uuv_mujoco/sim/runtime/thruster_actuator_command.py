@@ -7,7 +7,8 @@ import numpy as np
 from physics.hydrodynamics_helpers import shape_thruster_command
 from sim.physics.thruster_dynamics import thruster_response
 from sim.physics.thruster_force_model import force_from_shaped_command
-from sim.physics.thruster_force_performance import ESC_DEADBAND_US, native_pwm_direction, rotor_rpm_from_command
+from sim.physics.thruster_force_performance import ESC_DEADBAND_US
+from physics.t200 import _advance_rotor, _static_thrust
 from sim.runtime.thruster_actuator_immersion import force_immersion_scale
 from sim.runtime.thruster_actuator_params import ThrusterUpdateParams, thruster_tau
 
@@ -17,12 +18,9 @@ def update_thruster_state(runtime, name: str, dt: float, params: ThrusterUpdateP
     tau_up, tau_down = thruster_tau(runtime, name, params)
     perf = runtime.perf_cfg
     if "rpm" in perf:
-        direction = native_pwm_direction(name, perf)
-        target_rpm = rotor_rpm_from_command(name, target_norm, perf)
-        rpm = thruster_response(runtime.rotor_rpm.get(name, 0.0), target_rpm, dt, tau_up, tau_down)
-        runtime.rotor_rpm[name] = rpm
-        equivalent_pwm = np.interp(direction * rpm, perf["rotor_rpm_knots"], perf["rotor_pwm_knots"])
-        runtime.state[name] = direction * float(equivalent_pwm - 1500.0) / 400.0
+        runtime.rotor_rpm[name], runtime.state[name] = _advance_rotor(
+            perf, name, target_norm, runtime.rotor_rpm.get(name, 0.0), dt, tau_up, tau_down
+        )
     else:
         if perf.get("active") and perf.get("direct") and abs(target_norm) <= ESC_DEADBAND_US / 400.0:
             target_norm = 0.0
@@ -39,10 +37,9 @@ def shaped_thruster_command(runtime, state_value: float, params: ThrusterUpdateP
 def thruster_force(runtime, name: str, shaped_cmd: float) -> float:
     perf = runtime.perf_cfg
     if "rpm" in perf:
-        direction = native_pwm_direction(name, perf)
-        force = direction * float(np.interp(
-            direction * runtime.rotor_rpm[name], perf["rotor_rpm_knots"], perf["rotor_force_knots"]
-        )) * float(runtime.thruster_direct_scale.get(name, 1.0))
+        force = _static_thrust(perf, name, runtime.rotor_rpm[name]) * float(
+            runtime.thruster_direct_scale.get(name, 1.0)
+        )
     else:
         force = force_from_shaped_command(
             name=name,

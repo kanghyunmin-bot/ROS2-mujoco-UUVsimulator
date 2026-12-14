@@ -101,3 +101,27 @@ Start at `docx/index.md`. The site redirects `reference/` to the Python API.
 ## Newton and Zenoh experiments
 
 Existing commands still work. Use `make research` for CPU integration and native transport of the four sensor streams. The initial vehicle position and both acoustic sensor mounts changed in the research pool. See [experimental conditions](architecture.md) for coordinate-dependent runs and pressure sensor density settings.
+
+### Independent motor calculation after ff51c74
+
+Run with `PYTHONPATH=uuv_mujoco .venv/bin/python`. Existing actuator and battery
+entry points are unchanged. To evaluate a single motor without a simulation,
+use the same measured voltage surface and pass signed RPM between steps.
+
+~~~python
+from physics.t200 import T200
+
+motor = T200()
+rpm = 0.0
+for pwm in (1500, 1700, 1700, 1300):
+    sample = motor.step(pwm, 14.8, 0.01, rpm, immersion=1.0)
+    rpm = sample.rpm
+    print(rpm, sample.thrust_n, sample.reaction_torque_nm, sample.current_a, sample.power_w)
+~~~
+
+The standalone axis follows native PWM. Apply mounting direction once when
+converting to a vehicle frame. The adapter handles clipping, site geometry and
+air scaling. Reaction torque is signed about the thrust axis. Its gain defaults
+to zero. Inflow is off by default. The 40/60 ms acceleration/braking times
+remain assumptions. Electrical estimates use rotor-equivalent command, even
+in air. Run `python -m pytest tests/test_t200.py` to check the extraction.

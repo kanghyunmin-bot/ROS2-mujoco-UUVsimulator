@@ -60,6 +60,8 @@ The real-time and offline paths handle voltage differently. When comparing logs,
 
 ::: sim.physics.thruster_dynamics
 
+::: physics.t200
+
 ### Offline curve at a single voltage
 
 ::: physics.thruster_performance
