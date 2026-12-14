@@ -80,7 +80,16 @@ class NewtonMuJoCoStep:
             rigid, use_mujoco_cpu=True, use_mujoco_contacts=True,
             integrator="implicit", density=0., viscosity=0.,
         )
-        _validate_import(mj, model, self.solver.mj_model)
+        # The profile moves only this passive hydrostatic marker after XML
+        # loading. Newton rereads the original XML, so mirror it before the
+        # same strict comparison of all sites, inertias and actuators.
+        cob = mj.mj_name2id(model, mj.mjtObj.mjOBJ_SITE, "cob_site")
+        converted = self.solver.mj_model
+        if (0 <= cob < converted.nsite and model.site_bodyid[cob] == 1
+                and cob not in model.actuator_trnid[:, 0]
+                and converted.site(cob).name.rsplit("/", 1)[-1].rsplit("_", 1)[0] == "cob_site"):
+            converted.site_pos[cob] = model.site_pos[cob]
+        _validate_import(mj, model, converted)
         self.warning_data = self.solver.mj_data
         self.src, self.dst, self.ctrl = rigid.state(), rigid.state(), rigid.control()
         self.q = self.src.joint_q.numpy()
