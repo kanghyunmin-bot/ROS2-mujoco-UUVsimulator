@@ -1,0 +1,134 @@
+{
+  "input": {
+    "steps": 2000,
+    "dt_s": 0.0005,
+    "mass_kg": 10.011999999999997,
+    "diagonal_kg_m2": [
+      0.099,
+      0.178,
+      0.269
+    ],
+    "common_sha256": "eafee1b8c1b8b86b06c69096d1a64000ded9cd172e8e648ebbbabb5793f513e0",
+    "loads_sha256": "1648f281299101d3fab7f1a0f65e6c53321a40ad6c155d613d6bca2258a806ee",
+    "native_sha256": "3bd984bb5b3786eea60b0902fb760126b8ddfaf33d80a1f46de18687b88a9aee",
+    "origin": [
+      -3.25,
+      0.0,
+      -1.989
+    ],
+    "native_final_body_position": [
+      -3.0845428099097174,
+      -0.022940501989173644,
+      -1.9992079466487176
+    ],
+    "fields": "time_s, COM displacement xyz m, xyzw, v_COM xyz m/s, omega xyz rad/s",
+    "scope": "Fixed net world force and COM torque including gravity. Disable every native external load."
+  },
+  "repeats": [
+    {
+      "repeat": 1,
+      "errors_vs_mujoco_proxy": {
+        "stonefish": {
+          "com_position_m": 4.796772766651274e-19,
+          "attitude_rad": 2.0411545115572065e-07,
+          "vertical_m": 1.0917095715227563e-19,
+          "com_velocity_mps": 4.3982468471200365e-18,
+          "angular_velocity_rad_s": 3.688698283425765e-07,
+          "endpoint_distance_m": 3.2526065174565133e-19,
+          "first_velocity_error_mps": 0.0,
+          "sha256": "922a825e62d342d1b75909bd38af2178c65f523a976278a88b17a7a3dd2fdc8f"
+        },
+        "gazebo": {
+          "com_position_m": 2.5293636345131245e-08,
+          "attitude_rad": 2.109290816573871e-07,
+          "vertical_m": 6.956677289172255e-11,
+          "com_velocity_mps": 1.3184642688246918e-05,
+          "angular_velocity_rad_s": 2.6898348220471872e-05,
+          "endpoint_distance_m": 1.4474943860529427e-12,
+          "first_velocity_error_mps": 2.7105261106501894e-20,
+          "sha256": "00933856da2b568155e18a24a0c5e2f38563083d780fd90a6048f4b41b430dc4"
+        },
+        "isaac": {
+          "com_position_m": 1.6310347682474543e-08,
+          "attitude_rad": 2.297415488129988e-05,
+          "vertical_m": 1.297597823088226e-10,
+          "com_velocity_mps": 1.3796081634400416e-07,
+          "angular_velocity_rad_s": 5.4444854770027995e-05,
+          "endpoint_distance_m": 8.42126771362336e-09,
+          "first_velocity_error_mps": 1.969717837404526e-11,
+          "sha256": "c5ccd8fe80a6bdb0888a2647399a832b6977ac79de62751e6a2550a467f71b7a"
+        }
+      }
+    },
+    {
+      "repeat": 2,
+      "errors_vs_mujoco_proxy": {
+        "stonefish": {
+          "com_position_m": 4.796772766651274e-19,
+          "attitude_rad": 2.0411545115572065e-07,
+          "vertical_m": 1.0917095715227563e-19,
+          "com_velocity_mps": 4.3982468471200365e-18,
+          "angular_velocity_rad_s": 3.688698283425765e-07,
+          "endpoint_distance_m": 3.2526065174565133e-19,
+          "first_velocity_error_mps": 0.0,
+          "sha256": "922a825e62d342d1b75909bd38af2178c65f523a976278a88b17a7a3dd2fdc8f"
+        },
+        "gazebo": {
+          "com_position_m": 2.5293636345131245e-08,
+          "attitude_rad": 2.109290816573871e-07,
+          "vertical_m": 6.956677289172255e-11,
+          "com_velocity_mps": 1.3184642688246918e-05,
+          "angular_velocity_rad_s": 2.6898348220471872e-05,
+          "endpoint_distance_m": 1.4474943860529427e-12,
+          "first_velocity_error_mps": 2.7105261106501894e-20,
+          "sha256": "00933856da2b568155e18a24a0c5e2f38563083d780fd90a6048f4b41b430dc4"
+        },
+        "isaac": {
+          "com_position_m": 1.6310347682474543e-08,
+          "attitude_rad": 2.297415488129988e-05,
+          "vertical_m": 1.297597823088226e-10,
+          "com_velocity_mps": 1.3796081634400416e-07,
+          "angular_velocity_rad_s": 5.4444854770027995e-05,
+          "endpoint_distance_m": 8.42126771362336e-09,
+          "first_velocity_error_mps": 1.969717837404526e-11,
+          "sha256": "c5ccd8fe80a6bdb0888a2647399a832b6977ac79de62751e6a2550a467f71b7a"
+        }
+      }
+    },
+    {
+      "repeat": 3,
+      "errors_vs_mujoco_proxy": {
+        "stonefish": {
+          "com_position_m": 4.796772766651274e-19,
+          "attitude_rad": 2.0411545115572065e-07,
+          "vertical_m": 1.0917095715227563e-19,
+          "com_velocity_mps": 4.3982468471200365e-18,
+          "angular_velocity_rad_s": 3.688698283425765e-07,
+          "endpoint_distance_m": 3.2526065174565133e-19,
+          "first_velocity_error_mps": 0.0,
+          "sha256": "922a825e62d342d1b75909bd38af2178c65f523a976278a88b17a7a3dd2fdc8f"
+        },
+        "gazebo": {
+          "com_position_m": 2.5293636345131245e-08,
+          "attitude_rad": 2.109290816573871e-07,
+          "vertical_m": 6.956677289172255e-11,
+          "com_velocity_mps": 1.3184642688246918e-05,
+          "angular_velocity_rad_s": 2.6898348220471872e-05,
+          "endpoint_distance_m": 1.4474943860529427e-12,
+          "first_velocity_error_mps": 2.7105261106501894e-20,
+          "sha256": "00933856da2b568155e18a24a0c5e2f38563083d780fd90a6048f4b41b430dc4"
+        },
+        "isaac": {
+          "com_position_m": 1.6310347682474543e-08,
+          "attitude_rad": 2.297415488129988e-05,
+          "vertical_m": 1.297597823088226e-10,
+          "com_velocity_mps": 1.3796081634400416e-07,
+          "angular_velocity_rad_s": 5.4444854770027995e-05,
+          "endpoint_distance_m": 8.42126771362336e-09,
+          "first_velocity_error_mps": 1.969717837404526e-11,
+          "sha256": "c5ccd8fe80a6bdb0888a2647399a832b6977ac79de62751e6a2550a467f71b7a"
+        }
+      }
+    }
+  ]
+}
