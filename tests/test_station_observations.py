@@ -22,3 +22,9 @@ def test_discontinuous_sequence_and_missing_delivery_stamp():
 def test_invalid_delay_rejected(arrival):
     with pytest.raises(ValueError):
         Delivery().record("bar30", dict(seq=7, capture_s=1., arrival_s=arrival))
+
+
+def test_tree_cpu_treats_reused_pids_as_new_processes():
+    from tools.station_resources import cpu_percent
+    assert cpu_percent({(101, 3): 1., (102, 4): 400.},
+                       {(101, 3): 2.5, (102, 5): 0.}, 1.) == 150.
