@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="610" viewBox="0 0 1000 610">
+<rect width="1000" height="610" fill="white"/>
+<text x="35" y="32" font-family="sans-serif" font-size="20">Cumulative relative depth RMSE on reused regression recordings</text>
+<path d="M80 490 H900" stroke="#dddddd"/>
+<text x="15" y="495" font-family="sans-serif">0.000 m</text>
+<path d="M80 410 H900" stroke="#dddddd"/>
+<text x="15" y="415" font-family="sans-serif">0.166 m</text>
+<path d="M80 330 H900" stroke="#dddddd"/>
+<text x="15" y="335" font-family="sans-serif">0.332 m</text>
+<path d="M80 250 H900" stroke="#dddddd"/>
+<text x="15" y="255" font-family="sans-serif">0.499 m</text>
+<path d="M80 170 H900" stroke="#dddddd"/>
+<text x="15" y="175" font-family="sans-serif">0.665 m</text>
+<path d="M80 90 H900" stroke="#dddddd"/>
+<text x="15" y="95" font-family="sans-serif">0.831 m</text>
+<circle cx="100" cy="468.8791248961178" r="5" fill="#165788"/>
+<circle cx="350" cy="435.0539061189943" r="5" fill="#165788"/>
+<circle cx="600" cy="385.90676229606987" r="5" fill="#165788"/>
+<circle cx="850" cy="221.32247189686825" r="5" fill="#165788"/>
+<polyline points="100,468.8791248961178 350,435.0539061189943 600,385.90676229606987 850,221.32247189686825" stroke="#165788" fill="none" stroke-width="3"/>
+<text x="85" y="575" fill="#165788" font-family="sans-serif">standard</text>
+<circle cx="100" cy="459.04498896824714" r="5" fill="#c13d20"/>
+<circle cx="350" cy="408.0150163870521" r="5" fill="#c13d20"/>
+<circle cx="600" cy="346.29664296097656" r="5" fill="#c13d20"/>
+<circle cx="850" cy="142.17391304347825" r="5" fill="#c13d20"/>
+<polyline points="100,459.04498896824714 350,408.0150163870521 600,346.29664296097656 850,142.17391304347825" stroke="#c13d20" fill="none" stroke-width="3"/>
+<text x="305" y="575" fill="#c13d20" font-family="sans-serif">cfd</text>
+<circle cx="100" cy="462.0721164296192" r="5" fill="#35813c"/>
+<circle cx="350" cy="422.39465481790717" r="5" fill="#35813c"/>
+<circle cx="600" cy="388.23122146188393" r="5" fill="#35813c"/>
+<circle cx="850" cy="324.5298914341241" r="5" fill="#35813c"/>
+<polyline points="100,462.0721164296192 350,422.39465481790717 600,388.23122146188393 850,324.5298914341241" stroke="#35813c" fill="none" stroke-width="3"/>
+<text x="525" y="575" fill="#35813c" font-family="sans-serif">previous_dfki_fit</text>
+<text x="90" y="520" font-family="sans-serif">1 s</text>
+<text x="340" y="520" font-family="sans-serif">3 s</text>
+<text x="590" y="520" font-family="sans-serif">5 s</text>
+<text x="840" y="520" font-family="sans-serif">10 s</text>
+<text x="80" y="550" font-family="sans-serif">Training-only selection; 12 regression windows; zero initial linear velocity</text>
+</svg>
