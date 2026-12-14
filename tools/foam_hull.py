@@ -2,12 +2,35 @@
 from pathlib import Path
 import argparse
 import json
+import hashlib
 import numpy as np
 from scipy import ndimage
 import trimesh
 
 
-def _mesh(h):
+def _regularize_solid(solid):
+    """Fill ambiguous voxel corners/edges so the boundary is locally manifold."""
+    offsets = list(np.ndindex(2, 2, 2))
+    ambiguous = np.zeros(256, dtype=bool)
+    for code in range(256):
+        cube = np.array([(code >> bit) & 1 for bit in range(8)], dtype=bool).reshape(2,2,2)
+        ambiguous[code] = ndimage.label(cube)[1] > 1 or ndimage.label(~cube)[1] > 1
+    solid = solid.copy()
+    for _ in range(100):
+        codes = np.zeros(tuple(n-1 for n in solid.shape), dtype=np.uint8)
+        for bit, offset in enumerate(offsets):
+            slices = tuple(slice(k, k+n) for k,n in zip(offset, codes.shape))
+            codes |= solid[slices].astype(np.uint8) << bit
+        bad = ambiguous[codes]
+        if not bad.any():
+            return solid
+        for offset in offsets:
+            slices = tuple(slice(k, k+n) for k,n in zip(offset, codes.shape))
+            solid[slices] |= bad
+    raise ValueError("Voxel boundary regularization did not converge")
+
+
+def _mesh(h, refinement=1, *, near_hull=False, historical=False):
     assets = Path(__file__).resolve().parents[1] / "uuv_mujoco/assets/bluerov2_standard"
     hull = trimesh.util.concatenate([trimesh.load_mesh(p, process=False)
                                      for p in sorted(assets.glob("body_material_*.obj"))])
@@ -15,7 +38,8 @@ def _mesh(h):
     # Sample CAD surfaces at subcell resolution before aggregating thin structures.
     vox = hull.voxelized(pitch=h/4).fill()
     core = np.ceil(hull.extents / (2*h)).astype(int) + 2
-    extra = h * np.cumsum(1.21 ** np.arange(1, 16))
+    growth = 1.21 ** np.arange(1, 16)
+    extra = h * np.cumsum(growth if historical else np.minimum(growth, 6.0))
     xyz = [np.r_[-extra[::-1]-n*h, np.arange(-n, n+1)*h, extra+n*h] for n in core]
     counts = np.zeros(tuple(len(x)-1 for x in xyz), dtype=int)
     ijk = np.floor(vox.points/h).astype(int) + core + len(extra)
@@ -23,11 +47,41 @@ def _mesh(h):
     solid = ndimage.binary_fill_holes(counts >= 10)
     # Close sub-grid slots and single-cell dead ends before generating wall patches.
     solid = ndimage.binary_closing(solid, structure=np.ones((3, 3, 3)))
+    if not historical:
+        solid = _regularize_solid(solid)
     labels, _ = ndimage.label(~solid)
     fluid = labels == labels[0, 0, 0]
     info = dict(h_m=h, extent_m=hull.extents.tolist(), cells=int(fluid.sum()),
                 solid_volume_m3=float(np.sum(~fluid)*h**3),
                 area_m2=[float(np.any(~fluid, axis=i).sum()*h*h) for i in range(3)])
+    # Freeze the reference voxel boundary; refinement only subdivides its cells.
+    identity = hashlib.sha256()
+    for coordinate in xyz:
+        identity.update(coordinate.astype("<f8").tobytes())
+    identity.update(np.packbits(fluid).tobytes())
+    info["geometry_sha256"] = identity.hexdigest()
+    info["reference_pitch_m"] = h
+    info["refinement"] = refinement
+    info["geometry_note"] = "Closed voxel screening proxy; not watertight CAD validation."
+    if not isinstance(refinement, int) or refinement < 1:
+        raise ValueError("Refinement must be a positive integer")
+    info["refinement_region"] = "inner coordinate bands" if near_hull else "entire domain"
+    info["historical"] = historical
+    if refinement > 1:
+        for axis, x in enumerate(xyz):
+            repeats = np.full(len(x) - 1, refinement)
+            if near_hull:
+                # Preserve both the outer boundary and every wall coordinate.
+                # Limit cell aspect ratio to eight even where an outer
+                # interval crosses a refined band on another axis.
+                splits = np.ceil(np.diff(x) * refinement / (8 * h)).astype(int)
+                repeats[:len(extra)] = splits[:len(extra)]
+                repeats[-len(extra):] = splits[-len(extra):]
+            xyz[axis] = np.concatenate([np.linspace(a, b, n, endpoint=False)
+                                        for a, b, n in zip(x[:-1], x[1:], repeats)] + [x[-1:]])
+            fluid = np.repeat(fluid, repeats, axis=axis)
+    info["h_m"] = h / refinement
+    info["cells"] = int(fluid.sum())
     print(info, flush=True)
     return xyz, fluid, info
 
@@ -42,7 +96,7 @@ def _items(rows):
     return f"{len(rows)}\n(\n" + "\n".join(rows) + "\n)\n"
 
 
-def _poly(root, xyz, fluid, axis):
+def _poly(root, xyz, fluid, axis, direction=1):
     dst = root/"constant/polyMesh"
     # i, j, k with right-handed cyclic faces. Internal faces sorted owner then neighbour.
     cells = np.argwhere(fluid)
@@ -62,7 +116,7 @@ def _poly(root, xyz, fluid, axis):
             quad = np.column_stack([nodes[tuple((base+delta).T)] for delta in offsets])
             if sign == 1:
                 inner.append(np.column_stack((np.where(nbr>=0)[0], nbr[nbr>=0], quad[nbr>=0])))
-            edge = ("inlet" if sign == -1 else "outlet") if axis == d else "far"
+            edge = ("inlet" if sign == -direction else "outlet") if axis == d else "far"
             for code, patch in ((-1, "hull"), (-2, edge)):
                 patches[patch].append(np.column_stack((np.where(nbr==code)[0], quad[nbr==code])))
     inside = np.concatenate(inner)
@@ -88,9 +142,9 @@ def _poly(root, xyz, fluid, axis):
     _write(dst/"boundary", "polyBoundaryMesh", _items(patch_rows))
 
 
-def _case(path, axis, speed, stop):
+def _case(path, axis, speed, stop, pressure="PCG"):
     U = "(" + " ".join(map(str, np.eye(3)[axis]*speed)) + ")"
-    k = 1.5 * (0.03*speed)**2
+    k = 1.5 * (0.03*abs(speed))**2
     eps = 0.09**0.75 * k**1.5 / 0.015
     for field, dim, val, bc in [
             ("U", "1 -1", U, "noSlip"), ("p", "2 -2", 0, "zeroGradient"),
@@ -155,13 +209,18 @@ laplacianSchemes { default Gauss linear orthogonal; }
 interpolationSchemes { default linear; }
 snGradSchemes { default orthogonal; }
 wallDist { method meshWave; }""")
+    p_solver = {
+        "PCG": "solver PCG; preconditioner DIC;",
+        "GAMG": ("solver GAMG; smoother GaussSeidel; cacheAgglomeration true; "
+                 "agglomerator faceAreaPair; nCellsInCoarsestLevel 30; mergeLevels 1;"),
+    }[pressure]
     _write(path/"system/fvSolution", "dictionary", """solvers
 {
- p { solver PCG; preconditioner DIC; tolerance 1e-8; relTol 0.001; }
+ p { PRESSURE_SOLVER tolerance 1e-8; relTol 0.001; }
  "(U|k|epsilon)" { solver smoothSolver; smoother symGaussSeidel; tolerance 1e-8; relTol 0.05; }
 }
 SIMPLE { nNonOrthogonalCorrectors 0; }
-relaxationFactors { fields { p 0.12; } equations { U 0.35; k 0.35; epsilon 0.35; } }""")
+relaxationFactors { fields { p 0.12; } equations { U 0.35; k 0.35; epsilon 0.35; } }""".replace("PRESSURE_SOLVER", p_solver))
 
 
 if __name__ == "__main__":
@@ -169,20 +228,27 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--pitch", type=float, default=.02)
+    parser.add_argument("--refinement", type=int, default=1, help="Integer subdivision of frozen --pitch geometry")
+    parser.add_argument("--near-hull", action="store_true", help="Refine inner bands with aspect-limited outer intervals")
+    parser.add_argument("--historical", action="store_true", help="Reproduce old voxel closing and uncapped domain growth")
+    parser.add_argument("--axes", type=int, nargs="+", choices=[0, 1, 2], default=[0, 1, 2])
+    parser.add_argument("--directions", type=int, nargs="+", choices=[-1, 1], default=[1])
+    parser.add_argument("--pressure", choices=["PCG", "GAMG"], default="PCG")
     parser.add_argument("--steps", type=int, default=550)
     parser.add_argument("--speeds", type=float, nargs="+", default=[.25, .5, .75])
     args = parser.parse_args()
-    if not 0 < args.pitch <= .05 or args.steps < 100 or not all(0 < v < np.inf for v in args.speeds):
+    if args.refinement < 1 or not 0 < args.pitch <= .05 or args.steps < 100 or not all(0 < v < np.inf for v in args.speeds):
         parser.error("Set a positive pitch up to 0.05 m, at least 100 iterations and positive speeds")
-    xyz, fluid, meta = _mesh(args.pitch)
-    for d in range(3):
-        for i, speed in enumerate(args.speeds):
+    xyz, fluid, meta = _mesh(args.pitch, args.refinement, near_hull=args.near_hull, historical=args.historical)
+    for d, direction in ((d, sign) for d in args.axes for sign in args.directions):
+        for i, magnitude in enumerate(args.speeds):
+            speed = magnitude * direction
             case = args.out / f"{d}_{speed:g}"
             case.mkdir(parents=True, exist_ok=False)
             if i == 0:
                 base = case / "constant/polyMesh"
-                _poly(case, xyz, fluid, d)
+                _poly(case, xyz, fluid, d, direction)
             else:
                 shutil.copytree(base, case / "constant/polyMesh")
-            _case(case, d, speed, args.steps)
-            (case / "input.json").write_text(json.dumps(dict(meta, axis=d, speed=speed, steps=args.steps)))
+            _case(case, d, speed, args.steps, args.pressure)
+            (case / "input.json").write_text(json.dumps(dict(meta, axis=d, speed=speed, steps=args.steps, pressure=args.pressure)))

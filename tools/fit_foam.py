@@ -15,21 +15,31 @@ def _case(path, axis, speed):
     raw = (path/"postProcessing/drag/0/force.dat").read_bytes()
     forces = np.loadtxt(raw.decode().replace("(", "").replace(")", "").splitlines())
     log = (path/"run.log").read_text()
-    if (not log.rstrip().endswith("End") or len(forces) != meta["steps"]
+    if (not log.rstrip().removesuffix("Finalising parallel run").rstrip().endswith("End")
+            or len(forces) != meta["steps"]
             or not np.array_equal(forces[:, 0], np.arange(1, meta["steps"]+1))
             or not np.isfinite(forces).all() or len(forces) < 100):
         raise ValueError(f"Incomplete force history in {path}")
-    f = forces[:, axis+1]
+    f = forces[:, axis+1] * np.sign(speed)
     mean = f[-50:].mean()
     spread = f[-50:].std()/abs(mean)
     drift = abs(mean-f[-100:-50].mean())/abs(mean)
     continuity = float(re.findall(r"sum local = ([^,]+)", log)[-1])
     residuals = {key: float(value) for key, value in
                  re.findall(r"Solving for (\w+), Initial residual = ([^,]+)", log)}
-    if (mean <= 0 or spread > .02 or drift > .03 or not 0 <= continuity < 1.e-5
+    if (mean <= 0 or not residuals or spread > .02 or drift > .03 or not 0 <= continuity < 1.e-5
             or not all(np.isfinite(list(residuals.values())))):
         raise ValueError(f"Unsteady screening case {path}: {mean} {spread} {drift} {continuity}")
-    return dict(speed_m_s=speed, mean_N=mean, rel_std=spread, rel_drift=drift,
+    check = path/"check.log"
+    if meta.get("geometry_sha256") and not check.exists():
+        raise ValueError(f"Missing checkMesh report in {path}")
+    if check.exists() and "Mesh OK." not in check.read_text():
+        raise ValueError(f"Mesh quality failed in {path}")
+    return dict(geometry_sha256=meta.get("geometry_sha256"), pressure=meta.get("pressure", "PCG"),
+                refinement_region=meta.get("refinement_region"),
+                refinement=meta.get("refinement"),
+                reference_pitch_m=meta.get("reference_pitch_m"),
+                speed_m_s=speed, mean_N=mean, rel_std=spread, rel_drift=drift,
                 continuity=continuity, residuals=residuals, cells=meta["cells"],
                 h_m=meta["h_m"], force_sha256=hashlib.sha256(raw).hexdigest())
 
@@ -50,6 +60,34 @@ def fit_cases(fine, coarse):
                              fit_l2_N=norm, held_error_N=estimate-held,
                              grid_relative_delta=(ref["mean_N"]-held)/held)
     return summary
+
+
+def grid_study(paths, axis=0, speed=.5):
+    """Compare three or more frozen-geometry grids without assuming asymptotic order."""
+    if len(paths) < 3:
+        raise ValueError("At least three grids are required")
+    rows = [_case(path, axis, speed) for path in paths]
+    rows.sort(key=lambda row: row["h_m"], reverse=True)
+    identities = {row["geometry_sha256"] for row in rows}
+    if None in identities or len(identities) != 1:
+        raise ValueError("Frozen geometry hashes must match across every grid")
+    if len({row.get("refinement_region") for row in rows}) != 1:
+        raise ValueError("Mixed grid refinement strategies")
+    if len({row.get("pressure") for row in rows}) != 1:
+        raise ValueError("Mixed pressure solvers")
+    h = np.array([row["h_m"] for row in rows])
+    if not np.all(np.diff(h) < 0):
+        raise ValueError("Grids must have distinct, decreasing pitches")
+    forces = np.array([row["mean_N"] for row in rows])
+    delta = np.diff(forces)
+    monotone = bool(np.all(delta > 0) or np.all(delta < 0))
+    result = dict(cases=rows, monotone=monotone,
+                  finest_relative_delta=float(abs(delta[-1])/forces[-1]),
+                  accepted=False,
+                  limitation="Frozen voxel proxy only; domain, wall treatment and CAD fidelity unqualified.")
+    # A small grid difference alone does not establish an asymptotic convergence range.
+    result["status"] = "monotone_screening_only" if monotone else "nonmonotone_or_flat"
+    return result
 
 
 if __name__ == "__main__":
