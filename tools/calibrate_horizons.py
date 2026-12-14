@@ -128,13 +128,20 @@ def select_model(scores, p99_budget_ms, max_over_budget_fraction):
     return min(feasible, key=lambda k: (feasible[k]["objective"], k)) if feasible else None
 
 
-def run_window(streams, start, folder, profile_file, engine):
+def run_window(streams, start, folder, profile_file, engine, *, velocity_body=None, pose_samples=None):
     costs = []
     original = replay.create_runtime
 
     def create(args):
         args.profile_file = str(profile_file.resolve())
+        if velocity_body is not None:
+            velocity = np.asarray(velocity_body, dtype=float)
+            if velocity.shape != (3,) or not np.isfinite(velocity).all():
+                raise ValueError("Invalid release velocity")
+            args.release_linear_velocity_body = velocity.tolist()
         runtime = list(original(args))
+        initial = runtime[1]
+        origin = float(initial.data.time)
         steps = runtime[4]
         count = 0
 
@@ -144,6 +151,9 @@ def run_window(streams, start, folder, profile_file, engine):
             result = steps.run_step(*args, **kwargs)
             elapsed = (time.perf_counter_ns() - before) / 1e6
             count += 1
+            if pose_samples is not None and count % 10 == 0:
+                offset = initial.world_qpos_adr + 3
+                pose_samples.append([float(initial.data.time) - origin, *initial.data.qpos[offset:offset+4]])
             if count > 100:
                 costs.append(elapsed)
             return result
