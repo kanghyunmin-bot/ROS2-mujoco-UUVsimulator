@@ -129,7 +129,8 @@ def _serve(node, session, clock):
             wake.trigger()
 
     with session.declare_subscriber("uuv/bluerov2/*", receive):
-        rclpy.spin(node)
+        while rclpy.ok():
+            rclpy.spin_once(node, timeout_sec=.1)
 
 
 def main():
@@ -148,8 +149,16 @@ def main():
     cfg.insert_json5("mode", '"client"')
     cfg.insert_json5("connect/endpoints", json.dumps([f"tcp/127.0.0.1:{args.zenoh_port}"]))
     cfg.insert_json5("scouting/multicast/enabled", "false")
+    import signal
+
+    def terminate(*_):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, terminate)
     with ros_transport(True):
-        rclpy.init()
+        # Python handles SIGINT. Avoid racing rclpy's signal thread at teardown.
+        from rclpy.signals import SignalHandlerOptions
+        rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
         node = rclpy.create_node("uuv_zenoh_adapter")
         try:
             with zenoh.open(cfg) as session:

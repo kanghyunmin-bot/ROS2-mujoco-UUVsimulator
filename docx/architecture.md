@@ -67,7 +67,7 @@ In the default research configuration, sensors and the simulation clock operate 
 
 ## Newton and MuJoCo 4.1 migration plan
 
-**Status on 2026-12-14.** The isolated force probe works on CPU and CUDA. The running station and default requirements remain on the previous stack. The current `--engine newton` option still selects `SolverSemiImplicit`. It does not select the new probe.
+**CPU rollout, 2026-12-14.** The standard research pool runs Newton SolverMuJoCo by default. The Warp force probe below remains a separate experiment. See [engine selection](migration.md#default-cpu-engine-after-d0935b1) and [qualification](communication.md#cpu-qualification).
 
 ### Reproduce the compatibility check
 
@@ -94,7 +94,7 @@ The separate 4.1.0 environment also passed 293 existing tests with ROS 2 Jazzy l
 
 ### Mounted sensors on the CPU solver
 
-The native runtime uses the same sensor models for `mujoco`, `newton` and the experimental `newton-mujoco` engine. `BodyMotion` carries a private sample in SI units. The pose and linear velocity refer to the hull origin in ENU. Angular velocity and angular acceleration use body axes. The quaternion order is wxyz. The adapter copies each sample before the next solver update.
+The native runtime uses the same sensor models for `mujoco`, `newton` and the default `newton-mujoco` engine. `BodyMotion` carries a private sample in SI units. The pose and linear velocity refer to the hull origin in ENU. Angular velocity and angular acceleration use body axes. The quaternion order is wxyz. The adapter copies each sample before the next solver update.
 
 - **IMU** computes specific force at the mount. Subtract gravity once and include angular acceleration and centripetal acceleration at the lever arm. The model reports body-aligned FLU vectors. The public stream omits the ideal quaternion.
 - **Bar30** uses the pressure port's world height and velocity, including rotation about the hull origin. The pressure model applies its own bias and timing.
@@ -105,25 +105,9 @@ The native runtime uses the same sensor models for `mujoco`, `newton` and the ex
 
 `newton-mujoco` removes the XML sensor definitions before compiling the source scene. The converted solver also has zero channels. It checks hull and actuator layouts, inertia in common axes, mount geometry and collision shapes at startup. One Newton `SolverMuJoCo.step` on CPU advances time. The original scene retains display geometry and acoustic targets. The existing T200 model and the frozen hydrodynamic coefficients supply loads once per update. Native fluid drag stays disabled. The CUDA force probe remains separate.
 
-### Run the isolated CPU experiment
+### Run the CPU solver
 
-Use an unused environment path and a local ArduPilot build. The optional ROS adapter can use the existing Jazzy environment through `SIM_ENV`. The simulator subprocess inherits the interpreter used to start the check.
-
-~~~bash
-export ARDUPILOT_ROOT=/path/to/ardupilot
-env_dir=logs/newton-41
-uv venv --python 3.12 "$env_dir"
-sed 's/^mujoco==3.12.0$/mujoco==4.1.0/' requirements.txt > "$env_dir/base.txt"
-py="$env_dir/bin/python"
-uv pip install --python "$py" -r "$env_dir/base.txt" -r requirements-research.txt \
-    -r requirements-mavsdk.txt 'newton[sim]==1.9.0' mujoco-warp==4.1.0
-uv pip check --python "$py"
-"$py" -m pytest -q tests/test_rigid_sensors.py
-"$py" -m tools.motion_check --engine newton-mujoco
-SIM_ENV=.venv "$py" -m tools.verify_native_sitl --engine newton-mujoco --seconds 10 --with-ros2
-~~~
-
-For a native-only transport check, omit `--with-ros2`. See [the recorded trial](communication.md#independent-sensor-trial) for the protocol and scope.
+Use a fresh environment with Python 3.12. Run `make setup`, then `make viser-setup` for the full station. Set `ARDUPILOT_ROOT` to your local checkout with a built ArduSub SITL binary. Run `make motion-check` and `make transport-check ARGS="--with-ros2 --seconds 12"`. For a native-only transport check, omit `--with-ros2`. See [the original trial](communication.md#independent-sensor-trial) for a comparison.
 
 ### Integration sequence and acceptance criteria
 
@@ -142,7 +126,7 @@ The baseline profile remains available as the default because the experimental c
 
 | Function | Implementation and scope |
 | --- | --- |
-| Rigid-body integration | Newton 1.9.0 CPU SolverSemiImplicit updates the position, orientation and velocity of a single hull. |
+| Rigid-body integration | Newton 1.9.0 SolverMuJoCo advances the hull once per tick. The semi-implicit CPU adapter is opt-in. |
 | Existing physics | T200 dynamics and six-degree-of-freedom fluid forces remain in use. MuJoCo handles contact constraints, thruster forces, acoustic geometry and rendering. Newton performs time integration on this path. |
 | Sensor transport | The local Zenoh peer publishes `uuv/bluerov2/{imu,bar30,dvl,ping360}` on TCP 7448. The embedded ROS 2 bridge and native transport are mutually exclusive in one process. A separate adapter can run concurrently. |
 | Control | ArduSub uses MAVLink with MAVSDK and JSON UDP with the simulator. The flight controller's internal dynamics input is separate from public sensor packets. |
@@ -214,6 +198,10 @@ make headless ARGS="--engine newton --profile-file logs/profiles.json --profile 
 ```
 
 ### Residuals against onboard measurements
+
+The tables below describe the original SolverSemiImplicit benchmark. Pass `--engine newton` to reproduce that path. The [SolverMuJoCo rerun](validation/onboard-solver-mujoco.json) uses the same four recordings, two profiles and twelve windows per profile. The pooled relative depth RMSE is 0.5583 m for standard and 0.7228 m for CFD. The CFD replay includes 42 steps with contact. These reused recordings support regression testing. Reserve unseen data for independent validation.
+
+The DFKI floor is a MuJoCo plane at −8 m. The importer changes its visual size and grid spacing. The conversion check keeps plane position, orientation, type, body and collision masks, and the regression test compares bottom contact against native integration.
 
 We converted the onboard sensor and servo logs from [DFKI v3](https://zenodo.org/records/17360027) into ROS 2 bags. These are derived files. Each run uses only six RC output channels, voltage, absolute pressure, attitude and angular velocity.
 

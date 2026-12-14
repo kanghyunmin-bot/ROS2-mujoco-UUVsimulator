@@ -1,6 +1,6 @@
 # UUV-SIM · BlueROV2 Standard
 
-Run a six-thruster BlueROV2 Standard in MuJoCo. The default scene is an empty 10 × 5 × 5 m pool. Each thruster uses the T200 model. ROS 2 and ArduSub SITL are optional.
+Run a six-thruster BlueROV2 Standard using Newton 1.9.0 SolverMuJoCo on CPU with MuJoCo 4.1.0. The default scene is an empty 10 × 5 × 5 m pool. Each thruster uses the T200 model. ROS 2 and ArduSub SITL are optional.
 
 ## Pilot the vehicle with Viser
 
@@ -37,6 +37,10 @@ ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:8765:127.0.0.1:8765 user@ubuntu
 Keep the terminal open and use [Viser on your Mac](http://127.0.0.1:8765/). Press Ctrl+C to close the tunnel. The launcher reuses an existing tunnel. Keep the port private because it provides control access.
 
 For the [read-only viewer](docx/validation/zenoh-view.png), run `make web-setup` and `make web` in the same Ubuntu X11 session as `make research`. Both viewers default to the same port. To run both, start Viser with `ARGS="--port 8766"` and update the SSH forward accordingly.
+
+## Engine selection
+
+`make run`, `make headless`, managed SITL and Viser select `newton-mujoco` for the standard pool. For a reference run, use `make headless ARGS="--engine mujoco --steps 2000"`. The older `--engine newton` selects SolverSemiImplicit. Check the [migration table](docx/migration.md#default-cpu-engine-after-d0935b1) for custom scenes and direct ROS. See the [qualification procedure](docx/communication.md#cpu-qualification) to check the installed environment.
 
 ## Newton and Zenoh experiments
 

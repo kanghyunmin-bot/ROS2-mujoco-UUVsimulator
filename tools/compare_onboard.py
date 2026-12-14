@@ -23,6 +23,7 @@ def compare(baseline, candidate):
     trials = {}
     pool = {"bluerov2_standard": [], "bluerov2_cfd": []}
     seen = set()
+    metadata = None
     for trial in ("7m", "12m", "14m", "serpentine"):
         a, b = [json.loads((p/trial/"scores.json").read_text()) for p in [baseline, candidate]]
         if (a["source"] != b["source"] or a["source"]["trial"] != trial
@@ -31,6 +32,12 @@ def compare(baseline, candidate):
                 or a["config_sha256"] != b["config_sha256"]
                 or len(a["windows"]) != 3 or len(b["windows"]) != 3):
             raise ValueError("Input, profile file or duration changed")
+        for record in (a, b):
+            run = {key: record.get(key) for key in ("engine", "versions", "config_sha256")}
+            run["timesteps_s"] = [w.get("timestep_s") for w in record["windows"]]
+            if metadata is not None and run != metadata:
+                raise ValueError("Engine, version or physics timestep changed")
+            metadata = run
         key = a["source"]["source_sha256"]["rc-out"]
         if key in seen:
             raise ValueError("Duplicate PWM recording")
@@ -44,7 +51,9 @@ def compare(baseline, candidate):
                 raise ValueError("Incorrect reference/candidate pair")
             pool[name].extend(record["windows"])
             trials[trial][name] = _pool(record["windows"])
-    return dict(config_sha256=a["config_sha256"], trials=trials,
+    if metadata["engine"] is None:
+        metadata["engine"] = "unrecorded"
+    return dict(trials=trials, **metadata,
                 pooled={k: _pool(v) for k, v in pool.items()})
 
 

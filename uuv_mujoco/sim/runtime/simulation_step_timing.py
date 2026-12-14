@@ -8,11 +8,14 @@ from typing import Any
 
 
 def record_step_phase(runtime: Any, phase: str, elapsed_s: float) -> None:
-    if os.environ.get("UUV_MUJOCO_STEP_STATS", "1").strip().lower() not in {"1", "true", "yes", "on"}:
-        return
     state = getattr(runtime, "_step_timing_state", None)
+    if state is False:
+        return
     now = time.perf_counter()
     if state is None:
+        if os.environ.get("UUV_MUJOCO_STEP_STATS", "1").strip().lower() not in {"1", "true", "yes", "on"}:
+            runtime._step_timing_state = False
+            return
         state = {"started": now, "steps": 0, "phases": {}}
         runtime._step_timing_state = state
     phases = state["phases"]

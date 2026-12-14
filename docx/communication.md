@@ -65,9 +65,59 @@ The default session has no command subscriber. Run `make research ARGS="--headle
 
 Inputs expire **250 ms after publication**. The subscriber checks about every 50 ms and attempts to send neutral when the latest input expires. A broken FCU link can prevent delivery. `last_manual_seq` identifies the last command that passed input validation. It cannot confirm that firmware executed the maneuver. This key cannot arm the vehicle or change modes. Enable it only in a trusted local test environment.
 
+## CPU qualification
+
+### Ubuntu results on 2026-12-14
+
+The [measurements and test settings](validation/stage1.json) cover the six-thruster pool with the fixed CFD profile, ArduSub SITL, MAVSDK, Zenoh and Viser. The CPU solver completed 1,200,000 ticks in a 600 s wall interval after 5 s warmup. Average throughput was 2,000 Hz, RTF 1.000. The 120 five-second windows ranged from 1,980.8 to 2,019.8 Hz. Nine fell below target.
+
+| Measurement | Result |
+| --- | ---: |
+| Time in the full step function, p50 / p95 / p99 | 0.350 / 0.918 / 1.204 ms |
+| Steps taking more than 0.5 ms | 293,410 (24.45%) |
+| Steps finishing past the scheduled deadline | 693,770 (57.81%) |
+| Largest completion delay | 191.66 ms |
+| Zenoh clock sequence gaps over 610.02 s | 0 of 61,003 packets |
+| Manual directions with all six PWM values neutral after release | 8/8 |
+| Scripted motions with sensor confirmation | 10/10 |
+
+The simulator caught up after delays. The proposed p99 goal of 0.5 ms was missed. This is one mixed-load run with manual input, scripted motion and disarmed time. The browser rendered the 3D view during part of the run. Other verification work ran on the same host. The manual test used the station WebSocket, without a USB joystick. A separate run received eight ROS topics and continued native delivery after stopping the adapter.
+
+| Unpaced engine | Median steps/s, three trials of 20,000 steps |
+| --- | ---: |
+| Native MuJoCo 3.12.0 on the earlier revision | 9,313.4 |
+| Native MuJoCo 4.1.0 on the new revision | 9,625.4 |
+| Newton 1.9.0 SolverMuJoCo with MuJoCo 4.1.0 | 3,096.5 |
+
+Use `make headless ARGS="--zenoh --profile bluerov2_cfd --steps 20000 --unpaced"` and select `--engine mujoco` for the native reference. The timings exclude model loading and use no SITL or viewer. The initial revision and the upgraded revision differ in code as well as packages. The measurements do not isolate the cost of the MuJoCo version change.
+
+### Reproduction
+
+Use the standard pool and a local SITL instance. Use the native adapter for this check. Direct ROS is a separate compatibility mode. Run these commands in the repository root after installing the [CPU stack](architecture.md#run-the-cpu-solver).
+
+~~~bash
+export OPENBLAS_NUM_THREADS=1
+make test-jazzy
+make docs-check
+make motion-check
+make transport-check ARGS="--with-ros2 --seconds 12"
+UUV_STEP_TRACE=logs/qualify.bin make viser
+~~~
+
+Use a fresh trace path. Wait until the station is ready, then run the following in another terminal. The test operates the simulator's manual controls and completes the ten motion tests. Keep the operator controls idle during this test.
+
+~~~bash
+.venv/bin/python -m tools.check_station --motion --seconds 610 --report logs/station.json
+.venv/bin/python tools/step_report.py logs/qualify.bin --warmup 5 --seconds 600
+~~~
+
+Check the output, then stop the station with Ctrl+C. The trace records scheduled, start and finish times on the same monotonic clock, followed by the timestep. It writes complete 1,024-step blocks of native float64 values. The report counts completed steps in a fixed wall interval. A computation over budget takes longer than the timestep. A late finish occurs after the scheduled deadline and includes accumulated lag. The station client checks the 100 Hz Zenoh clock separately. Repeat three times per configuration for a publication comparison.
+
+In a virtual desktop with no hardware WebGL, the instrument panel can still run. A dedicated Chrome window with `--use-gl=angle --use-angle=swiftshader` rendered the 3D view in the Ubuntu remote session. This uses software graphics.
+
 ## Viser
 
-Run `make setup` and `make viser-setup` once. Set `ARDUPILOT_ROOT` to the root of the built ArduPilot checkout. Use `make viser` for the GUI or `make motion-check` for the terminal tests. Add `ARGS="--engine newton"` to either command to use Newton CPU. The GUI and terminal tests have separate processes and ports.
+Run `make setup` and `make viser-setup` once. Set `ARDUPILOT_ROOT` to the root of the built ArduPilot checkout. Use `make viser` for the GUI or `make motion-check` for the terminal tests. Both commands select SolverMuJoCo by default. Add `ARGS="--engine newton"` to reproduce the original semi-implicit path. The GUI and terminal tests have separate processes and ports.
 
 | Session | SITL instance | SDK UDP | JSON UDP | Zenoh TCP | Browser TCP |
 | --- | --- | --- | --- | --- | --- |

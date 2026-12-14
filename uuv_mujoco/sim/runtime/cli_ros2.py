@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from physics.engines import ENGINES
 from .cli_common import env_float
 from .env import env_flag
 from sim.contracts.ground_truth import (
@@ -13,7 +14,11 @@ from sim.contracts.ground_truth import (
 
 
 def add_ros2_args(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--engine", choices=("newton", "mujoco", "newton-mujoco"), default="mujoco")
+    parser.add_argument("--engine", choices=ENGINES, help=(
+        "Default: newton-mujoco for the standard pool with external loads. "
+        "Direct ROS, replay, other scenes and built-in fluid use mujoco. "
+        "Use newton for the legacy semi-implicit solver."
+    ))
     parser.add_argument("--zenoh", action="store_true", help="Native modeled sensor stream on loopback")
     parser.add_argument("--zenoh-port", type=int, default=7448)
     parser.add_argument(

@@ -3,12 +3,13 @@ import argparse
 from pathlib import Path
 import time
 
+from uuv_mujoco.physics.engines import DEFAULT_ENGINE, ENGINES
 from uuv_mujoco.pilot import MOVES, Options, bench
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", choices=("newton", "mujoco", "newton-mujoco"), default="mujoco")
+    parser.add_argument("--engine", choices=ENGINES, default=DEFAULT_ENGINE)
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     output = args.report or Path(f"logs/motion-{args.engine}.json")

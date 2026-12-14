@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 from typing import Any, Callable
 
@@ -47,6 +48,10 @@ def run_headless_loop(
         f"max_step_lag={cadence.max_step_lag_s:.3f}s max_sensor_lag={cadence.max_sensor_lag_s:.3f}s",
         flush=True,
     )
+    trace = None
+    if path := os.environ.get("UUV_STEP_TRACE"):
+        from .step_trace import StepTrace
+        trace = StepTrace(path, timestep)
     next_step_wall = time.perf_counter()
     next_sensor_wall = next_step_wall
     while not stop_event.is_set():
@@ -80,7 +85,11 @@ def run_headless_loop(
                 next_step_wall=next_step_wall,
                 next_sensor_wall=next_sensor_wall,
             )
+            if trace is not None:
+                started = time.perf_counter()
             run_step(False, publish_ros)
+            if trace is not None:
+                trace.record(next_step_wall, started, time.perf_counter())
             if max_steps is not None:
                 max_steps -= 1
                 if max_steps == 0:

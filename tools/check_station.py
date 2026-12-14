@@ -1,0 +1,156 @@
+"""Exercise an isolated Viser SITL station and measure delivered Zenoh simulation time."""
+import argparse
+import json
+from pathlib import Path
+from time import monotonic
+from urllib.request import ProxyHandler, build_opener
+
+from websockets.sync.client import connect
+
+from tools.check_zenoh import PREFIX, client
+from uuv_mujoco.physics.engines import DEFAULT_ENGINE, ENGINES
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def test(ws, args, report, clock):
+    def read():
+        state = json.loads(ws.recv(timeout=3))
+        require(state["engine"] == args.engine, f'Wrong engine: {state["engine"]}')
+        return state
+
+    def wait(predicate, seconds):
+        end = monotonic() + seconds
+        while monotonic() < end:
+            state = read()
+            if predicate(state):
+                return state
+        raise TimeoutError(str((state['status'], state['armed'], state['online'])))
+
+    def send(action, state, **extra):
+        ws.send(json.dumps(dict(action=action, stamp=state["stamp"], **extra)))
+
+    def ready(s):
+        return s['phase'] == 'Ready' and s['online'] and s['armed'] is False and s['enabled']
+
+    state = wait(lambda s: ready(s) and all(x is not None for x in s['sensor_seq']) and clock, 30)
+    start = clock[-1]
+    report["start_sensors"] = state["sensor_seq"]
+    samples = report["samples"] = []
+    if not args.observe:
+        send("Manual", state)
+        state = wait(lambda s: s["mine"] and s["armed"] and s["phase"] == "Manual", 6)
+
+        def hold(axes, seconds):
+            nonlocal state
+            stamp = state['stamp']
+            while state['stamp'] - stamp < seconds:
+                require(state["mine"] and state["armed"] and state["phase"] == "Manual", "Control lost")
+                send("sticks", state, axes=axes)
+                state = read()
+            return dict(duration_s=state['stamp'] - stamp, pwm=state['pwm'],
+                        force=state['force'], input_seq=state['input_seq'])
+
+        try:
+            neutral = [0., 0., 0., 0.]
+            hold(neutral, .4)
+            # T1..T6 sign conventions from docx/validation/stick-check.json.
+            for i, (axis, signs) in enumerate(zip(('surge', 'sway', 'up', 'yaw'),
+                    ((-1,-1,1,1,0,0), (1,-1,1,-1,0,0), (0,0,0,0,-1,-1), (1,-1,-1,1,0,0)))):
+                for d in (1, -1):
+                    axes = neutral.copy()
+                    axes[i] = .6 * d
+                    held = hold(axes, .75)
+                    released = hold(neutral, .35)
+                    ok = (held["pwm"] and held["force"] and
+                          all((p-1500)*sign*d > 25 and f*sign*d > .25 if sign else p == 1500
+                              for p, f, sign in zip(held["pwm"], held["force"], signs, strict=True))
+                          and released["pwm"] == [1500]*6)
+                    samples.append(dict(axis=axis, direction=d, held=held, released=released, passed=bool(ok)))
+                    print(axis, d, held["pwm"], released["pwm"], bool(ok), flush=True)
+        finally:
+            if state["mine"]:
+                send("Stop", state)
+            state = wait(ready, 7)
+        report["manual_disarmed"] = state["armed"] is False
+    if args.motion:
+        send("Test all", state)
+        wait(lambda s: s["mine"] and s["armed"], 7)
+        state = wait(ready, 75)
+        report["motion"] = state["status"]
+        print("Motion", state["status"], flush=True)
+    while monotonic() - start[0] < args.seconds:
+        state = read()
+        require(ready(state), "Station stopped or another operator took control")
+    report["end_sensors"] = state["sensor_seq"]
+    report["end_armed"] = state["armed"]
+    require(all(b is not None and b > a for a, b in zip(report["start_sensors"], state["sensor_seq"])),
+            "Sensor sequence did not advance")
+    return start
+
+
+def stats(clock, start):
+    data = [p for p in clock if p[0] >= start[0]]
+    require(len(data) >= 2 and monotonic() - data[-1][0] < .5, "Stale simulation clock")
+    gaps = sum(b[2] != a[2]+1 for a, b in zip(data, data[1:]))
+    require(all(b[1] > a[1] and b[3] == a[3] for a,b in zip(data, data[1:])), "Time reset")
+    def rate(a,b):
+        return (b[1] - a[1]) / 500000 / (b[0] - a[0])
+    windows, last = [], start
+    for p in data:
+        if p[0]-last[0] >= 5:
+            windows.append(rate(last,p))
+            last = p
+    hz = rate(start, data[-1])
+    return dict(wall_s=data[-1][0]-start[0], sim_s=(data[-1][1]-start[1])*1e-9,
+                clock_messages=len(data), sequence_gaps=gaps, rtf=hz/2000,
+                estimated_step_hz=hz, complete_5s_estimated_hz=windows,
+                windows_below_2000=sum(x < 2000 for x in windows),
+                note="Zenoh clock samples at 100 Hz, 0.5 ms scene dt. No per-step deadline inference.")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--zenoh-port", type=int, default=7550)
+    p.add_argument("--engine", choices=ENGINES, default=DEFAULT_ENGINE)
+    p.add_argument("--seconds", type=float, default=15)
+    p.add_argument("--motion", action="store_true")
+    p.add_argument("--observe", action="store_true", help="Skip manual input")
+    p.add_argument("--report", type=Path, required=True)
+    args = p.parse_args()
+    require(not (args.observe and args.motion), "Choose observation or motion")
+    require(0 < args.seconds < float("inf"), "Choose a finite positive interval")
+    require(0 < args.port < 65536 and 0 < args.zenoh_port < 65536, "Invalid local ports")
+    host = f"127.0.0.1:{args.port}"
+    origin = "http://" + host
+    http = build_opener(ProxyHandler({}))
+    with http.open(origin + '/health', timeout=3) as response:
+        require(response.read() == b"uuv-sim-station", "Wrong server")
+    with http.open(origin + '/scene', timeout=3) as response:
+        require(b'<html' in response.read().lower(), "Missing Viser bundle")
+    clock = []
+    def capture(sample):
+        now = monotonic()
+        row = json.loads(sample.payload.to_bytes())
+        clock.append((now, row["sim_ns"], row["seq"], row["epoch"]))
+
+    report = dict(engine=args.engine, source="Viser control WebSocket and local Zenoh clock")
+    with client(args.zenoh_port) as session, session.declare_subscriber(PREFIX+"clock", capture):
+        with connect(f"ws://{host}/control", origin=origin, proxy=None, close_timeout=1) as ws:
+            start = test(ws, args, report, clock)
+        measure = report["timing"] = stats(clock, start)
+    args.report.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
+    print({k: v for k, v in measure.items() if not isinstance(v, list)}, flush=True)
+    require(measure["sequence_gaps"] == 0, "Clock gaps")
+    if not args.observe:
+        require(len(report["samples"]) == 8 and all(s["passed"] for s in report["samples"]),
+                "Stick test failure")
+    require(not args.motion or report["motion"] == "10/10 passed", "Motion test failure")
+
+
+if __name__ == '__main__':
+    main()

@@ -16,6 +16,7 @@ import time
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from .physics.engines import DEFAULT_ENGINE
 from .sitl import simulation
 
 ROOT = "uuv/bluerov2/"
@@ -86,7 +87,7 @@ def _set_armed(sub, armed):
 @dataclass
 class Options:
     """Isolated local process ports, engine and scenario for the interactive bench."""
-    engine: str = "mujoco"
+    engine: str = DEFAULT_ENGINE
     profile: str = "bluerov2_cfd"
     instance: int = 74
     zenoh_port: int = 7549

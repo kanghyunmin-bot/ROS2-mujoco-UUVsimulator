@@ -18,13 +18,16 @@ jobs:
           cache-dependency-path: requirements.txt
       - name: Install the simulator
         run: make setup
-      - name: Install Newton and native sensor dependencies
+      - name: Test the base installation before optional packages
+        run: make headless ARGS="--steps 10"
+      - name: Install native sensor dependencies
         run: make research-setup
       - name: Test physics, sensors, bridges and replay
         run: make test
       - name: Run Newton with native Zenoh
         run: |
-          make headless ARGS="--engine newton --zenoh --profile bluerov2_cfd --steps 2000 --unpaced" | tee /tmp/blue-sensors.log
+          make headless ARGS="--zenoh --profile bluerov2_cfd --steps 2000 --unpaced" | tee /tmp/blue-sensors.log
+          grep -F 'Newton SolverMuJoCo CPU' /tmp/blue-sensors.log
           grep -F "'imu': 50, 'bar30': 10, 'dvl': 10" /tmp/blue-sensors.log
       - name: Run the standalone pool
         run: make headless ARGS="--steps 2000"

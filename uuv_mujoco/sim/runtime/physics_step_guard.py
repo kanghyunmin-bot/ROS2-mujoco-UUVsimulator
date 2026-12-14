@@ -28,12 +28,19 @@ def step_with_reset_guard(mujoco, model, data) -> None:
         int(mujoco.mjtWarning.mjWARN_BADQVEL),
         int(mujoco.mjtWarning.mjWARN_BADQACC),
     ]
-    old_counts = [int(data.warning[i].number) for i in warning_ids]
-    mujoco.mj_step(model, data)
-    failed = float(data.time) < previous_time or any(
-        int(data.warning[i].number) > old for i, old in zip(warning_ids, old_counts)
+    # SolverMuJoCo owns its warning counters, separate from the display model.
+    warnings = getattr(mujoco, "warning_data", data).warning
+    old_counts = [int(warnings[i].number) for i in warning_ids]
+    failure = None
+    try:
+        mujoco.mj_step(model, data)
+    except RuntimeError as exc:
+        failure = exc
+    failed = failure is not None or float(data.time) <= previous_time or any(
+        int(warnings[i].number) > old for i, old in zip(warning_ids, old_counts)
     )
-    failed |= not (np.isfinite(data.qpos).all() and np.isfinite(data.qvel).all())
+    failed |= not (np.isfinite(data.qpos).all() and np.isfinite(data.qvel).all()
+                   and np.isfinite(data.qacc).all() and np.isfinite(data.time))
     if not failed:
         return
     folder = Path(__file__).resolve().parents[2] / "generated" / "physics_failures"
@@ -52,4 +59,4 @@ def step_with_reset_guard(mujoco, model, data) -> None:
     raise RuntimeError(
         f"Physics instability at {previous_time:.6f} s; stopped instead of continuing "
         f"after an automatic reset. Previous state: {path}"
-    )
+    ) from failure

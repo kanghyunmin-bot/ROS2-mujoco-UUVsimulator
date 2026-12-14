@@ -12,6 +12,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
+from physics.engines import select_engine
 from sim.runtime.cli import build_runner_parser
 from sim.runtime.control_bridge_setup import create_runtime_control_bridge_setup
 from sim.runtime.env import env_flag as _env_flag
@@ -62,6 +63,8 @@ def main() -> None:
     if profile_setup.listed_profiles:
         return
 
+    args.engine = select_engine(args, replay=profile_setup.plant_replay_direct_rcout)
+    print(f"[physics] engine={args.engine} mujoco={mujoco.__version__}", flush=True)
     with ros_transport(args.ros2):
         _run(args, profile_setup)
 
@@ -117,6 +120,10 @@ def _run(args, profile_setup):
             physics_setup=physics_setup,
             plant_replay_direct_rcout=profile_setup.plant_replay_direct_rcout,
         )
+        # End a managed headless session at a step boundary. Interrupting a
+        # Warp allocation can otherwise leave the solver half way through a tick.
+        if args.headless and args.sitl and os.environ.get("UUV_LOCAL_PLANT_FD"):
+            signal.signal(signal.SIGINT, lambda *_: control_setup.stop_event.set())
         run_configured_simulation_loop(
             args=args,
             mujoco_module=mujoco,

@@ -14,7 +14,7 @@ export NO_MKDOCS_2_WARNING := 1
 
 help:
 	@echo 'make research-setup | research | transport-check | ros2-adapter | viser-setup | viser | motion-check | web-setup | web'
-	@echo 'make setup | run | sitl-setup | sitl | headless [ARGS="--steps 2000"] | test | ros2-build | ros2'
+	@echo 'make setup | run | sitl-setup | sitl | headless [ARGS="--steps 2000"] | test | test-jazzy | ros2-build | ros2'
 	@echo 'make docs-setup | docs | docs-serve | docs-check [BASE=origin/main] | docs-api | docs-snapshot VERSION=vX.Y.Z'
 
 .PHONY: setup run headless test
@@ -31,12 +31,16 @@ headless:
 test:
 	$(PYTHON) -m pytest -q tests
 
+.PHONY: test-jazzy
+test-jazzy:
+	SIM_ENV=$(SIM_ENV) PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 bash -ec 'source ros2/env.bash && "$(PYTHON)" -c "import rosgraph_msgs.msg" && $(MAKE) test'
+
 .PHONY: research-setup research
 research-setup: sitl-setup
 	$(PYTHON) -m pip install -r requirements-research.txt
 
 research:
-	SIM_ENV=$(SIM_ENV) $(PYTHON) -m uuv_mujoco.sitl --engine newton --zenoh --profile bluerov2_cfd $(ARGS)
+	SIM_ENV=$(SIM_ENV) $(PYTHON) -m uuv_mujoco.sitl --zenoh --profile bluerov2_cfd $(ARGS)
 
 .PHONY: transport-check ros2-adapter
 transport-check:

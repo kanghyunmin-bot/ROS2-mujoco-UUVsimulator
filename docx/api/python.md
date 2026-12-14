@@ -20,7 +20,11 @@ Install the dependencies with `make sitl-setup`. From the project root, import t
 
 ## Newton and Zenoh
 
-::: physics.newton_step
+::: physics.engines
+
+::: physics.legacy.semi_implicit
+
+The previous import `physics.newton_step.NewtonStep` remains available for compatibility.
 
 ::: physics.newton_mujoco_step
 

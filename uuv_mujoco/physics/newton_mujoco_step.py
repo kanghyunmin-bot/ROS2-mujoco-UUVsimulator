@@ -1,10 +1,10 @@
-"""Experimental CPU Newton SolverMuJoCo bridge for the BlueROV2 pool."""
+"""CPU Newton SolverMuJoCo bridge for the BlueROV2 pool."""
 
 from pathlib import Path
 
 import numpy as np
 
-from .newton_step import _cross
+from .rigid_math import _cross
 
 
 def _rotation(mj, q):
@@ -47,6 +47,10 @@ def _validate_import(mj, source, converted):
     # A cylinder has two physical dimensions. Some importers repeat its radius
     # in the third slot, which MuJoCo ignores for this primitive.
     for i, kind in enumerate(converted.geom_type):
+        # MuJoCo planes collide infinitely. Their sizes are rendering extents
+        # and grid spacing. Type, body, mask, position and rotation still match.
+        if kind == mj.mjtGeom.mjGEOM_PLANE:
+            continue
         columns = 2 if kind == mj.mjtGeom.mjGEOM_CYLINDER else 3
         match("collision dimensions", source.geom_size[mask][i, :columns], converted.geom_size[i, :columns])
     for a, b in zip(source.geom_quat[mask], converted.geom_quat, strict=True):
@@ -59,7 +63,7 @@ class NewtonMuJoCoStep:
 
     def __init__(self, mj, model, scene):
         if not mj.__version__.startswith("4.1."):
-            raise RuntimeError("Use the isolated MuJoCo 4.1 environment for newton-mujoco")
+            raise RuntimeError("Run make setup to install MuJoCo 4.1 for newton-mujoco")
         import newton
         from newton.solvers import SolverMuJoCo
 
@@ -77,6 +81,7 @@ class NewtonMuJoCoStep:
             integrator="implicit", density=0., viscosity=0.,
         )
         _validate_import(mj, model, self.solver.mj_model)
+        self.warning_data = self.solver.mj_data
         self.src, self.dst, self.ctrl = rigid.state(), rigid.state(), rigid.control()
         self.q = self.src.joint_q.numpy()
         self.qd = self.src.joint_qd.numpy()

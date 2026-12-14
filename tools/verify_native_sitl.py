@@ -9,6 +9,7 @@ import time
 from queue import Queue, Empty
 
 from tools.check_zenoh import PREFIX, client, collect
+from uuv_mujoco.physics.engines import DEFAULT_ENGINE, ENGINES
 from uuv_mujoco.sitl import simulation
 
 
@@ -69,6 +70,8 @@ def check_adapter():
             except subprocess.TimeoutExpired:
                 sidecar.terminate()
                 sidecar.wait(timeout=4)
+    if sidecar.returncode:
+        raise RuntimeError(f"ROS adapter exited with status {sidecar.returncode}")
     print("ROS adapter stopped, checking native continuity", flush=True)
 
 
@@ -76,7 +79,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seconds", type=float, default=10.)
     parser.add_argument("--with-ros2", action="store_true", help="Also check eight ROS topics on domain 187")
-    parser.add_argument("--engine", choices=("newton", "mujoco", "newton-mujoco"), default="newton")
+    parser.add_argument("--engine", choices=ENGINES, default=DEFAULT_ENGINE)
     args = parser.parse_args()
     flags = ["--headless", "--engine", args.engine, "--vehicle", "bluerov2_standard",
              "--profile", "bluerov2_cfd", "--zenoh", "--zenoh-port", "7548",

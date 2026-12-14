@@ -2,6 +2,7 @@
 from pathlib import Path
 import argparse
 import json
+from importlib.metadata import version
 import os
 import sys
 import time
@@ -58,7 +59,7 @@ def _summary(error):
                 bias=np.mean(error, axis=0).tolist(), mae=np.mean(abs(error), axis=0).tolist())
 
 
-def _replay(streams, t0, folder, profile):
+def _replay(streams, t0, folder, profile, engine):
     import run_uuv_mujoco as runner
     from bridge.sensor_runtime import SensorRuntime
     folder.mkdir(parents=True, exist_ok=False)
@@ -73,7 +74,7 @@ def _replay(streams, t0, folder, profile):
     np.savetxt(volt, np.vstack(([0., *_last(bat, t0)], v)), delimiter=",",
                header="sim_time,voltage_v", comments="")
     args = runner.build_parser().parse_args([
-        "--headless", "--engine", "newton", "--vehicle", "bluerov2_standard",
+        "--headless", "--engine", engine, "--vehicle", "bluerov2_standard",
         "--scene", str(RUNTIME/"scenes/bluerov2_dfki_scene.xml"),
         "--profile", profile, "--pwm-layout", "dfki",
         "--initial-bar30-depth-m", str(depth), "--initial-rpy-rad", *map(str, seed[:3]),
@@ -108,12 +109,12 @@ def _replay(streams, t0, folder, profile):
     rates = _residual(receiver.samples["imu"], att, t0, [4, 5, 6], origin)
     np.savetxt(folder/"pressure.csv", pressure, delimiter=",", header="t_s,residual_pa", comments="")
     np.savetxt(folder/"rates.csv", rates, delimiter=",", header="t_s,wx_rad_s,wy_rad_s,wz_rad_s", comments="")
-    return dict(start_s=float(t0), contact_steps=contact_steps, pressure_pa=_summary(pressure[:,1:]),
+    return dict(start_s=float(t0), timestep_s=float(dt), contact_steps=contact_steps, pressure_pa=_summary(pressure[:,1:]),
                 relative_depth_m=_summary((pressure[:,1:]-pressure[0,1:])/(RHO*G)),
                 rates_rad_s=_summary(rates[:,1:]))
 
 
-def evaluate(bag, out, profile):
+def evaluate(bag, out, profile, engine="newton-mujoco"):
     """Run three non-overlapping fixed windows. Never fit on recorded outputs."""
     os.environ.update(ROS2_UUV_BAR30_WATER_DENSITY=str(RHO), ROS2_UUV_BAR30_GRAVITY=str(G),
                       ROS2_UUV_BAR30_SURFACE_PRESSURE_PA=str(SURFACE_PA),
@@ -128,9 +129,10 @@ def evaluate(bag, out, profile):
     end = min(a[-1,0] for a in streams.values())
     if end-start < 3*DURATION:
         raise ValueError("Need nonoverlapping windows")
-    rows = [_replay(streams, start+f*(end-start), out/str(i), profile)
+    rows = [_replay(streams, start+f*(end-start), out/str(i), profile, engine)
             for i, f in enumerate(FRACTIONS)]
     result = dict(source=src, profile=profile, seconds=DURATION,
+                  engine=engine, versions={k: version(k) for k in ("mujoco", "newton", "warp-lang")},
                   config_sha256=sha256(RUNTIME/"config/sim_profiles_bluerov2.json"),
                   bag_sha256=[sha256(p) for p in sorted(bag.glob("*.db3"))], windows=rows)
     (out/"scores.json").write_text(json.dumps(result, indent=2, allow_nan=False))
@@ -141,5 +143,7 @@ if __name__ == "__main__":
     parser.add_argument("bag", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--profile", choices=["bluerov2_standard", "bluerov2_cfd"], required=True)
+    from physics.engines import DEFAULT_ENGINE, ENGINES
+    parser.add_argument("--engine", choices=ENGINES, default=DEFAULT_ENGINE)
     opts = parser.parse_args()
-    evaluate(opts.bag, opts.out, opts.profile)
+    evaluate(opts.bag, opts.out, opts.profile, opts.engine)

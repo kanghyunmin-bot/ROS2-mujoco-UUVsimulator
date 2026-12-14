@@ -9,6 +9,7 @@ import signal
 import time
 from urllib.parse import urlsplit
 
+from .physics.engines import DEFAULT_ENGINE, ENGINES
 from .pilot import MOVES, Options, SCENE, bench
 from .viser_scene import PoolScene
 
@@ -263,7 +264,7 @@ def main():
     """Start local SITL with a manual control station on the forwarded port."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--engine", choices=("mujoco", "newton"), default="mujoco")
+    parser.add_argument("--engine", choices=ENGINES, default=DEFAULT_ENGINE)
     parser.add_argument("--profile", default="bluerov2_cfd")
     args = parser.parse_args()
     if not 1 <= args.port < 65535:

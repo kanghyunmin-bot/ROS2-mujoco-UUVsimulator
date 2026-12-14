@@ -70,7 +70,7 @@ def create_runner_step_setup(
 
     integrator = mujoco_module
     if getattr(args, "engine", "mujoco") == "newton":
-        from physics.newton_step import NewtonStep
+        from physics.legacy.semi_implicit import NewtonStep
         integrator = NewtonStep(mujoco_module, initial_setup.model)
     elif getattr(args, "engine", "mujoco") == "newton-mujoco":
         if getattr(args, "ros2", False):

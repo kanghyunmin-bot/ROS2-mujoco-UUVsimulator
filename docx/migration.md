@@ -4,7 +4,19 @@
 
 After `75d2227`, the native runtime requires a free `base_link` with rigidly attached `imu_site`, `bar30_site` and `dvl_site`. Enable the IMU, Bar30 and A50 models. When using Ping360, provide its configured mount. Preserve these sites when editing a scene. The old XML measurement channels remain available for comparison and direct ROS compatibility. The native path ignores `ROS2_UUV_IMU_ACCEL_SOURCE` and uses motion at the IMU mount.
 
-Existing launch commands keep their engines. Use [the isolated CPU setup](architecture.md#run-the-isolated-cpu-experiment) to try `--engine newton-mujoco` with the standard BlueROV2 research pool. Select the Zenoh adapter for ROS 2. To return to the baseline, run the original interpreter with `--engine mujoco`. The Zenoh keys and units are unchanged.
+## Default CPU engine after d0935b1
+
+Create a fresh Python 3.12 environment with `make setup` and `make viser-setup`. Keep the old environment and source together for rollback. The engine used for a run is logged at startup.
+
+| Entry point | Engine when omitted |
+| --- | --- |
+| Standard research pool with custom loads, including managed SITL, Viser, research, motion and transport checks | `newton-mujoco` (Newton 1.9.0 SolverMuJoCo CPU, MuJoCo 4.1.0) |
+| Direct ROS 2, custom scenes or vehicles, general replay and native fluid | `mujoco` (native MuJoCo) |
+| Paired DFKI `evaluate_bag.py` | `newton-mujoco` on the validated plane scene, at 1 ms |
+
+Use `--engine mujoco` for native integration, or `--engine newton` for the original semi-implicit adapter. Its implementation moved to `physics.legacy.semi_implicit`. The old import remains valid. `pilot.Options.engine` now defaults to `newton-mujoco`. The hydrodynamic model named `legacy` denotes external forces and is independent of engine selection. Native fluid density and viscosity remain zero on the Newton CPU path. Explicit requests for incompatible engine options fail rather than switching engines. Use the Zenoh adapter to publish ROS topics from SolverMuJoCo.
+
+For a full rollback, check out `d0935b1` in a separate worktree and install that revision's requirements. Keep the original virtual environment at its original path when restoring it because entry points can contain absolute paths. Zenoh keys and units are unchanged.
 
 ## English interface and documentation
 
