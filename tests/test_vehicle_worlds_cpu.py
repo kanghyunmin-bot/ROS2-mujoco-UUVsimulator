@@ -72,3 +72,28 @@ def test_small_native_cpu_run_preserves_seed_and_command(tmp_path):
         saved = next(csv.DictReader(file))
     assert int(saved["seed"]) == seeds[0] and int(saved["ticks"]) == 25
     np.testing.assert_allclose([float(saved[f"target_{i}"]) for i in range(6)], commands[-1, 0], atol=1.e-8)
+
+
+@pytest.mark.parametrize("sign", [1., -1.])
+def test_endpoint_resolves_small_rotations_with_float32_roundoff(tmp_path, sign):
+    # Roundoff in the norm would swamp the true 0.00002 rad rotation under acos(dot).
+    record = gpu_fixture(tmp_path)
+    record.update(qx=sign*1.e-5, qy=0, qz=0, qw=sign*.99999996, wx_rad_s=0, wy_rad_s=.01, wz_rad_s=0)
+    with (tmp_path / "worlds.csv").open("w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(record))
+        writer.writeheader()
+        writer.writerow(record)
+    result = compare_worlds([row()], tmp_path, {"worlds": 1})[0]
+    assert result["attitude_geodesic_error_rad"] == pytest.approx(2.e-5, abs=1e-11)
+    assert result["angular_velocity_error_rad_s"] == pytest.approx(.01)
+
+
+def test_reject_partial_endpoint_state(tmp_path):
+    record = gpu_fixture(tmp_path)
+    record["qx"] = 0.
+    with (tmp_path / "worlds.csv").open("w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(record))
+        writer.writeheader()
+        writer.writerow(record)
+    with pytest.raises(ValueError, match="Incomplete GPU"):
+        compare_worlds([row()], tmp_path, {"worlds": 1})

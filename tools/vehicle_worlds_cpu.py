@@ -150,15 +150,23 @@ def compare_worlds(cpu_rows, gpu_dir, expected_metadata):
                      rpm_within_tolerance=bool(np.all(np.abs(rpm - cpu["rpm"]) <= .05 + 1.e-4*np.abs(cpu["rpm"]))),
                      force_within_tolerance=bool(np.all(np.abs(force - cpu["force"]) <= .002 + 1.e-4*np.abs(cpu["force"]))),
                      cpu_contact_count=cpu["contact_count"])
-        # The default GPU CSV may not include orientation or angular rate.
+        # Older archives lack attitude and angular rate. Never silently accept a truncated group.
         quat_fields = [f"q{axis}" for axis in ("x", "y", "z", "w")]
         angular_fields = [f"w{axis}_rad_s" for axis in "xyz"]
+        for fields in (quat_fields, angular_fields):
+            if any(k in gpu for k in fields) and not all(k in gpu for k in fields):
+                raise ValueError("Incomplete GPU endpoint fields")
         if all(field in gpu for field in quat_fields):
             other = np.array([float(gpu[field]) for field in quat_fields])
             if not np.isfinite(other).all() or abs(np.linalg.norm(other) - 1.) > 1.e-4:
                 raise ValueError("Invalid GPU quaternion")
-            dot = abs(float(np.dot(other, cpu["quaternion"])))
-            error["attitude_geodesic_error_rad"] = float(2*np.arccos(np.clip(dot, 0., 1.)))
+            other /= np.linalg.norm(other)
+            ref = cpu["quaternion"] / np.linalg.norm(cpu["quaternion"])
+            if np.dot(other, ref) < 0.:
+                other = -other
+            # Unit quaternion chord with the nearest sign avoids acos near one.
+            error["attitude_geodesic_error_rad"] = float(
+                4*np.arctan2(np.linalg.norm(other - ref), np.linalg.norm(other + ref)))
         else:
             error["attitude_geodesic_error_rad"] = None
         if all(field in gpu for field in angular_fields):

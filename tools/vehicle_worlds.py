@@ -198,7 +198,8 @@ def run(output, worlds, steps, seed=731, graph=True, graph_steps=1, reset_world=
             or not all(np.isfinite(a).all() for a in (poses, velocity, rpm, forces, targets))):
         raise RuntimeError("Invalid simulation ticks, overflow, motor status or nonfinite state")
     with (output / "worlds.csv").open("w", newline="") as file:
-        fields = ["world", "seed", "ticks", "x_m", "y_m", "z_m", "vx_mps", "vy_mps", "vz_mps",
+        fields = ["world", "seed", "ticks", "x_m", "y_m", "z_m", "qx", "qy", "qz", "qw",
+                  "vx_mps", "vy_mps", "vz_mps", "wx_rad_s", "wy_rad_s", "wz_rad_s",
                   "current_x_mps", "current_y_mps", "current_z_mps", "voltage_v"]
         fields += [f"rpm_{i}" for i in range(p.targets.shape[1])]
         fields += [f"force_{i}_n" for i in range(p.targets.shape[1])]
@@ -207,8 +208,8 @@ def run(output, worlds, steps, seed=731, graph=True, graph_steps=1, reset_world=
         writer = csv.writer(file)
         writer.writerow(fields)
         for world in range(worlds):
-            writer.writerow([world, int(seeds[world]), int(ticks[world]), *poses[world, :3],
-                             *velocity[world, :3], *currents[world], voltage[world],
+            writer.writerow([world, int(seeds[world]), int(ticks[world]), *poses[world],
+                             *velocity[world], *currents[world], voltage[world],
                              *rpm[world], *forces[world], *targets[world]])
     git = lambda *args: subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
     report = dict(created_utc=datetime.now(timezone.utc).isoformat(), commit=git("rev-parse", "HEAD"),
