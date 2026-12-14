@@ -1,0 +1,26 @@
+{
+  "created_utc": "2026-12-14T11:42:37.158163+00:00",
+  "revision": "3e5b9f43f7da9fa34486be68260d2f09bcb8cb0f",
+  "cpu_freeze": "adbd8d4a1ae4c6997b3c9049540d141805b6a37d",
+  "device": "cuda:0",
+  "part_count": 8,
+  "samples": 864,
+  "tolerance": {
+    "rtol": 0.0001,
+    "fraction_atol": 0.0001,
+    "centroid_atol_m": 0.00025
+  },
+  "max_fraction_error": 2.974505719510745e-08,
+  "max_centroid_component_error_m": 3.30055274760932e-06,
+  "fraction_failures": 0,
+  "centroid_component_failures": 0,
+  "geometry": "Eight visualized sealed proxies, normalized in runtime, flat water plane; no measured CAD or water impact.",
+  "notes": [
+    "Single flat surface, identical geometry and no rigid-body solver, SITL or sensors.",
+    "Exactly dry centroid uses the CPU whole-hull fallback. Box projected widths below 1e-6 of maximum are ignored to reduce cancellation."
+  ],
+  "profile_sha256": "4e899d1425d5a85bd3a5d2af26730707b7e89198f50e184695074b8f068033a5",
+  "scene_sha256": "a382d9aa3e557d8925732cfdfdd9cb5774bd1e1942422bd6318266b4ff0aa864",
+  "kernel_sha256": "31b47a4154bd5ed92419151800fa312644be5b1034891ee025e576a5e39b3778",
+  "cpu_reference_sha256": "3ba5f7f83c1fe032f589345d4f108cb070fba824fb592596241fb2b739464d3b"
+}

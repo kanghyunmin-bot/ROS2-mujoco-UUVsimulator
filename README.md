@@ -48,6 +48,10 @@ use `make viser DEVICE=cuda` or `make research DEVICE=cuda ARGS="--check"`.
 The station reports the execution device. CUDA uses Newton/MJWarp with
 resident thrust and hull loads. `GRAPH=0` selects plain kernel launches.
 The default remains CPU.
+See the [UT27 CPU and CUDA report](docx/validation/ut27-gpu.md) for the
+measured limits. Direct CUDA lost the flight-controller connection in all
+three motion trials on the test host. For independent vehicle simulation,
+use `make research DEVICE=cuda WORLDS=32 ARGS="--steps 2000"`.
 
 ## Newton and Zenoh experiments
 

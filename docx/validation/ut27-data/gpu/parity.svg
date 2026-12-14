@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="344" viewBox="0 0 1100 344">
+<title>Trajectory agreement with native MuJoCo</title><rect width="100%" height="100%" fill="#fff"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#182f43">
+<text x="28" y="34" font-size="22" font-weight="700" text-anchor="start">Trajectory agreement with native MuJoCo</text>
+<text x="28" y="60" font-size="14" font-weight="400" text-anchor="start">Newton MJWarp with CUDA Graph   /   0.5 ms integration   /   Same six PWM channels   /   Cumulative RMS</text>
+<text x="28" y="132" font-size="15" font-weight="400" text-anchor="start">1 s</text>
+<text x="28" y="171" font-size="15" font-weight="400" text-anchor="start">3 s</text>
+<text x="28" y="210" font-size="15" font-weight="400" text-anchor="start">5 s</text>
+<text x="28" y="249" font-size="15" font-weight="400" text-anchor="start">10 s</text>
+<text x="28" y="288" font-size="15" font-weight="400" text-anchor="start">60 s</text>
+<text x="219" y="94" font-size="15" font-weight="700" text-anchor="start">Position (mm)</text>
+<rect x="219" y="116" width="290" height="19" fill="#eef2f4"/>
+<rect x="219" y="116" width="27.246" height="19" fill="#086d78"/>
+<text x="618" y="132" font-size="15" font-weight="400" text-anchor="end">0.013169</text>
+<rect x="219" y="155" width="290" height="19" fill="#eef2f4"/>
+<rect x="219" y="155" width="206.196" height="19" fill="#086d78"/>
+<text x="618" y="171" font-size="15" font-weight="400" text-anchor="end">0.09966</text>
+<rect x="219" y="194" width="290" height="19" fill="#eef2f4"/>
+<rect x="219" y="194" width="249.781" height="19" fill="#086d78"/>
+<text x="618" y="210" font-size="15" font-weight="400" text-anchor="end">0.12073</text>
+<rect x="219" y="233" width="290" height="19" fill="#eef2f4"/>
+<rect x="219" y="233" width="290.000" height="19" fill="#086d78"/>
+<text x="618" y="249" font-size="15" font-weight="400" text-anchor="end">0.14017</text>
+<rect x="219" y="272" width="290" height="19" fill="#eef2f4"/>
+<rect x="219" y="272" width="223.750" height="19" fill="#086d78"/>
+<text x="618" y="288" font-size="15" font-weight="400" text-anchor="end">0.10815</text>
+<text x="656" y="94" font-size="15" font-weight="700" text-anchor="start">Attitude (mrad)</text>
+<rect x="656" y="116" width="290" height="19" fill="#eef2f4"/>
+<rect x="656" y="116" width="0.793" height="19" fill="#a64c28"/>
+<text x="1055" y="132" font-size="15" font-weight="400" text-anchor="end">0.00018002</text>
+<rect x="656" y="155" width="290" height="19" fill="#eef2f4"/>
+<rect x="656" y="155" width="0.718" height="19" fill="#a64c28"/>
+<text x="1055" y="171" font-size="15" font-weight="400" text-anchor="end">0.00016301</text>
+<rect x="656" y="194" width="290" height="19" fill="#eef2f4"/>
+<rect x="656" y="194" width="2.711" height="19" fill="#a64c28"/>
+<text x="1055" y="210" font-size="15" font-weight="400" text-anchor="end">0.00061574</text>
+<rect x="656" y="233" width="290" height="19" fill="#eef2f4"/>
+<rect x="656" y="233" width="15.124" height="19" fill="#a64c28"/>
+<text x="1055" y="249" font-size="15" font-weight="400" text-anchor="end">0.0034347</text>
+<rect x="656" y="272" width="290" height="19" fill="#eef2f4"/>
+<rect x="656" y="272" width="290.000" height="19" fill="#a64c28"/>
+<text x="1055" y="288" font-size="15" font-weight="400" text-anchor="end">0.065858</text>
+</g></svg>

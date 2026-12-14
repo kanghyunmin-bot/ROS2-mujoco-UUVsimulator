@@ -1,0 +1,229 @@
+{
+  "created_utc": "2026-12-14T12:55:21.110620+00:00",
+  "cpu_report": "/home/khm/UUV-SIM/stage3-cpu-b9e6db6/rates/results.json",
+  "cpu_report_sha256": "191025792e4b52ba69f9e90f86dca3e61a20c111623fa7641cb8122f08e24509",
+  "cuda_report": "/home/khm/UUV-SIM/stage4-gpu/rates/results.json",
+  "cuda_report_sha256": "8d9dd7c3687419ef3325f4f2c955275bf7eb8a988f38cbfb29e0e992317abeff",
+  "bags": "/home/khm/UUV-SIM/stage2-ff51c74/calibration/run2/bags",
+  "sources": {
+    "random": {
+      "trial": "random",
+      "derived": true,
+      "time_origin_s": -0.040022612,
+      "source_sha256": {
+        "rc-out": "c326cda9ee336da208ce8961dbca72cde5fc51eeb200a29e4679edb5e6fa1cc8",
+        "pressure2": "c4613a47e8f72a1f7a73db12e5dd22d6adcfd52aa2947ad975e7ff5091306bdb",
+        "attitude": "3be6fd079597d6800f88727512601ae117fc21f078aae235b8fbcaf4439dfbf9",
+        "battery": "773e42cccc0e433ee2aa46337528d2fc79eb09e16f50408d1ddbfa3b6059e64e"
+      },
+      "bag_sha256": [
+        "983f3cec06ec9bb6bbab4a6d5bcf0153fdf950f8232e02b443f46f7c2a286ec3"
+      ]
+    },
+    "7m": {
+      "trial": "7m",
+      "derived": true,
+      "time_origin_s": 1.950093269,
+      "source_sha256": {
+        "rc-out": "16f975c2614b005825acbf3060b2275d16f22fa6bbf1fd478ecbd2f54e878555",
+        "pressure2": "982c6372ad4d46f447c9df259cf42e1e80077ab19e8a82fffa6ac956a9267279",
+        "attitude": "e365c84ff7ea76c76ef964cdd0360c557ceb7cc5c015d60438149fa4000fb183",
+        "battery": "c39e9cec28bfca63d2c9caf4ec47adc3dddb52154a3ff63eac4fd93df1beeeea"
+      },
+      "bag_sha256": [
+        "4af8338825fe93129548fb6d2b7b4d6d791f413df0f232e953d6e8c2ebdb0c8c"
+      ]
+    }
+  },
+  "profile": "bluerov2_standard",
+  "config_sha256": "4e899d1425d5a85bd3a5d2af26730707b7e89198f50e184695074b8f068033a5",
+  "scene_sha256": "6e57b040e388841cdd8af43c33797fcc2128bae52b8283be1d85a2494769afa1",
+  "versions": {
+    "mujoco": "4.1.0",
+    "newton": "1.9.0",
+    "warp-lang": "1.20.1"
+  },
+  "residual_hashes": {
+    "random": {
+      "cpu_pressure": "10e0c88e7bb59d142ea258ba5b45713db4498b9e4112e5a3f2aad2ce9b67dd68",
+      "cpu_rates": "68b4af75e64d76b70e06b1c280636e5a0bd572b573e1459502a395973bcfdd61",
+      "cuda_pressure": "969dda6870061100354b07158f552728530e1e4a99d352e9e8cc8b783a295df7",
+      "cuda_rates": "90c5ae4cc395bc36f99806df3b4096d030cca927f3cc48c634478870129c6f53"
+    },
+    "7m": {
+      "cpu_pressure": "bfa054e99591ee8d90082e991608c9fc5e3dd39127acde0b8eb5e8a17a3f7ac7",
+      "cpu_rates": "1f9b2e7dcfb9eb26e0fbe4338f72291de26e76e537901c6ff86e0b01115c1709",
+      "cuda_pressure": "bfa054e99591ee8d90082e991608c9fc5e3dd39127acde0b8eb5e8a17a3f7ac7",
+      "cuda_rates": "1f9b2e7dcfb9eb26e0fbe4338f72291de26e76e537901c6ff86e0b01115c1709"
+    }
+  },
+  "windows": {
+    "random": {
+      "cpu": {
+        "start_s": 0.051046133,
+        "actual_timestep_s": 0.0005,
+        "actual_device": null,
+        "actual_cuda_graph": null,
+        "contact_steps": 0
+      },
+      "cuda": {
+        "start_s": 0.051046133,
+        "actual_timestep_s": 0.0005,
+        "actual_device": "cuda:0",
+        "actual_cuda_graph": true,
+        "contact_steps": 0
+      }
+    },
+    "7m": {
+      "cpu": {
+        "start_s": 0.060363531000000005,
+        "actual_timestep_s": 0.0005,
+        "actual_device": null,
+        "actual_cuda_graph": null,
+        "contact_steps": 0
+      },
+      "cuda": {
+        "start_s": 0.060363531000000005,
+        "actual_timestep_s": 0.0005,
+        "actual_device": "cuda:0",
+        "actual_cuda_graph": true,
+        "contact_steps": 0
+      }
+    }
+  },
+  "metrics_rmse": {
+    "random": {
+      "cpu": {
+        "1": {
+          "relative_depth_m": 0.00424431067879573,
+          "wx_rad_s": 0.290284460392207,
+          "wy_rad_s": 0.08528040472685267,
+          "wz_rad_s": 0.18351746857432372
+        },
+        "3": {
+          "relative_depth_m": 0.005213924856197601,
+          "wx_rad_s": 0.22507841029884512,
+          "wy_rad_s": 0.08453562773504844,
+          "wz_rad_s": 0.22362105848981378
+        },
+        "5": {
+          "relative_depth_m": 0.042620957677590776,
+          "wx_rad_s": 0.19616463846573107,
+          "wy_rad_s": 0.08170344003172533,
+          "wz_rad_s": 0.23344920733822822
+        },
+        "10": {
+          "relative_depth_m": 0.056597537188442223,
+          "wx_rad_s": 0.15949557133722064,
+          "wy_rad_s": 0.1296228131474197,
+          "wz_rad_s": 0.1844565818189492
+        }
+      },
+      "cuda": {
+        "1": {
+          "relative_depth_m": 0.00424431067879573,
+          "wx_rad_s": 0.290284460392207,
+          "wy_rad_s": 0.08528040472685267,
+          "wz_rad_s": 0.18351746857432372
+        },
+        "3": {
+          "relative_depth_m": 0.005213924856197601,
+          "wx_rad_s": 0.22507841029884512,
+          "wy_rad_s": 0.08453562773504844,
+          "wz_rad_s": 0.22362105848981378
+        },
+        "5": {
+          "relative_depth_m": 0.042620957677590776,
+          "wx_rad_s": 0.19616463846573107,
+          "wy_rad_s": 0.08170344003172533,
+          "wz_rad_s": 0.23344920733822822
+        },
+        "10": {
+          "relative_depth_m": 0.056643582100804654,
+          "wx_rad_s": 0.15949557133722064,
+          "wy_rad_s": 0.1296228131474197,
+          "wz_rad_s": 0.18445725262137302
+        }
+      }
+    },
+    "7m": {
+      "cpu": {
+        "1": {
+          "relative_depth_m": 0.017047702693624874,
+          "wx_rad_s": 0.3163532865896934,
+          "wy_rad_s": 0.12272095368525812,
+          "wz_rad_s": 0.19252327493018173
+        },
+        "3": {
+          "relative_depth_m": 0.05634056778138146,
+          "wx_rad_s": 0.1997063892760877,
+          "wy_rad_s": 0.10468276923643224,
+          "wz_rad_s": 0.2171376769020242
+        },
+        "5": {
+          "relative_depth_m": 0.08028792881725541,
+          "wx_rad_s": 0.2129489533755582,
+          "wy_rad_s": 0.08917657852920245,
+          "wz_rad_s": 0.16961287660865074
+        },
+        "10": {
+          "relative_depth_m": 0.31272933391101326,
+          "wx_rad_s": 0.27382407451291013,
+          "wy_rad_s": 0.2823116888178796,
+          "wz_rad_s": 0.2794266651171292
+        }
+      },
+      "cuda": {
+        "1": {
+          "relative_depth_m": 0.017047702693624874,
+          "wx_rad_s": 0.3163532865896934,
+          "wy_rad_s": 0.12272095368525812,
+          "wz_rad_s": 0.19252327493018173
+        },
+        "3": {
+          "relative_depth_m": 0.05634056778138146,
+          "wx_rad_s": 0.1997063892760877,
+          "wy_rad_s": 0.10468276923643224,
+          "wz_rad_s": 0.2171376769020242
+        },
+        "5": {
+          "relative_depth_m": 0.08028792881725541,
+          "wx_rad_s": 0.2129489533755582,
+          "wy_rad_s": 0.08917657852920245,
+          "wz_rad_s": 0.16961287660865074
+        },
+        "10": {
+          "relative_depth_m": 0.31272933391101326,
+          "wx_rad_s": 0.27382407451291013,
+          "wy_rad_s": 0.2823116888178796,
+          "wz_rad_s": 0.2794266651171292
+        }
+      }
+    }
+  },
+  "horizons_s": [
+    1,
+    3,
+    5,
+    10
+  ],
+  "notes": [
+    "7m is reused regression data; random is a training recording.",
+    "Residuals are simulated minus recorded; both depth series start at the first pressure sample.",
+    "Pressure converts to depth using 1000 kg/m3 and 9.80665 m/s2.",
+    "Recorded body angular rates use ROS FLU, converted from DFKI FRD.",
+    "Recorded data are interpolated only at sensor capture timestamps, without time warping.",
+    "The historical report has no source revision or complete model-setting digest; matching hashes do not establish full implementation identity.",
+    "No position, linear velocity, attitude or full 6-DOF accuracy is inferred."
+  ],
+  "command": [
+    "--cpu",
+    "/home/khm/UUV-SIM/stage3-cpu-b9e6db6/rates",
+    "--cuda",
+    "/home/khm/UUV-SIM/stage4-gpu/rates",
+    "--bags",
+    "/home/khm/UUV-SIM/stage2-ff51c74/calibration/run2/bags",
+    "--output",
+    "/home/khm/UUV-SIM/stage5-comparison/dfki-motion"
+  ]
+}

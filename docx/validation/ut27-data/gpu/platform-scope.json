@@ -1,0 +1,167 @@
+[
+  {
+    "mode": "prepare",
+    "repeat": 1,
+    "loop_s": 0.0459808220002742,
+    "command_wall_s": 0.43,
+    "command_cpu_pct": 147.0,
+    "command_max_rss_mib": 324.1328125,
+    "board_samples": 1,
+    "board_mean_utilization_pct": 0.0,
+    "board_peak_used_mib": 112.0
+  },
+  {
+    "mode": "stonefish",
+    "repeat": 1,
+    "loop_s": 0.00130358,
+    "command_wall_s": 0.92,
+    "command_cpu_pct": 99.0,
+    "command_max_rss_mib": 291.95703125,
+    "board_samples": 2,
+    "board_mean_utilization_pct": 0.0,
+    "board_peak_used_mib": 112.0
+  },
+  {
+    "mode": "gazebo",
+    "repeat": 1,
+    "loop_s": 1.9183446610004466,
+    "command_wall_s": 2.38,
+    "command_cpu_pct": 0.0,
+    "command_max_rss_mib": 31.5234375,
+    "board_samples": 5,
+    "board_mean_utilization_pct": 0.0,
+    "board_peak_used_mib": 112.0
+  },
+  {
+    "mode": "isaac",
+    "repeat": 1,
+    "loop_s": 1.3814849909977056,
+    "command_wall_s": 6.26,
+    "command_cpu_pct": 638.0,
+    "command_max_rss_mib": 5993.5546875,
+    "board_samples": 13,
+    "board_mean_utilization_pct": 0.6153846153846154,
+    "board_peak_used_mib": 1927.0
+  },
+  {
+    "mode": "render",
+    "repeat": 1,
+    "loop_s": 2.386973684999248,
+    "command_wall_s": 7.61,
+    "command_cpu_pct": 536.0,
+    "command_max_rss_mib": 6090.265625,
+    "board_samples": 16,
+    "board_mean_utilization_pct": 2.75,
+    "board_peak_used_mib": 2106.0
+  },
+  {
+    "mode": "prepare",
+    "repeat": 2,
+    "loop_s": 0.04544421299942769,
+    "command_wall_s": 0.43,
+    "command_cpu_pct": 145.0,
+    "command_max_rss_mib": 324.80859375,
+    "board_samples": 1,
+    "board_mean_utilization_pct": 0.0,
+    "board_peak_used_mib": 112.0
+  },
+  {
+    "mode": "stonefish",
+    "repeat": 2,
+    "loop_s": 0.00131149,
+    "command_wall_s": 0.91,
+    "command_cpu_pct": 100.0,
+    "command_max_rss_mib": 292.17578125,
+    "board_samples": 2,
+    "board_mean_utilization_pct": 0.0,
+    "board_peak_used_mib": 112.0
+  },
+  {
+    "mode": "gazebo",
+    "repeat": 2,
+    "loop_s": 1.9271137389987416,
+    "command_wall_s": 2.38,
+    "command_cpu_pct": 0.0,
+    "command_max_rss_mib": 31.1953125,
+    "board_samples": 5,
+    "board_mean_utilization_pct": 0.0,
+    "board_peak_used_mib": 112.0
+  },
+  {
+    "mode": "isaac",
+    "repeat": 2,
+    "loop_s": 1.3637303720024647,
+    "command_wall_s": 6.32,
+    "command_cpu_pct": 626.0,
+    "command_max_rss_mib": 5984.4453125,
+    "board_samples": 13,
+    "board_mean_utilization_pct": 0.15384615384615385,
+    "board_peak_used_mib": 1927.0
+  },
+  {
+    "mode": "render",
+    "repeat": 2,
+    "loop_s": 1.3595225110002502,
+    "command_wall_s": 6.8,
+    "command_cpu_pct": 592.0,
+    "command_max_rss_mib": 6072.5,
+    "board_samples": 14,
+    "board_mean_utilization_pct": 5.428571428571429,
+    "board_peak_used_mib": 2106.0
+  },
+  {
+    "mode": "prepare",
+    "repeat": 3,
+    "loop_s": 0.04561657399972319,
+    "command_wall_s": 0.44,
+    "command_cpu_pct": 145.0,
+    "command_max_rss_mib": 324.1796875,
+    "board_samples": 1,
+    "board_mean_utilization_pct": 0.0,
+    "board_peak_used_mib": 112.0
+  },
+  {
+    "mode": "stonefish",
+    "repeat": 3,
+    "loop_s": 0.00134663,
+    "command_wall_s": 0.91,
+    "command_cpu_pct": 99.0,
+    "command_max_rss_mib": 292.55859375,
+    "board_samples": 2,
+    "board_mean_utilization_pct": 0.0,
+    "board_peak_used_mib": 112.0
+  },
+  {
+    "mode": "gazebo",
+    "repeat": 3,
+    "loop_s": 1.9259793060009542,
+    "command_wall_s": 2.37,
+    "command_cpu_pct": 0.0,
+    "command_max_rss_mib": 30.88671875,
+    "board_samples": 5,
+    "board_mean_utilization_pct": 0.0,
+    "board_peak_used_mib": 112.0
+  },
+  {
+    "mode": "isaac",
+    "repeat": 3,
+    "loop_s": 1.3636853560019517,
+    "command_wall_s": 6.31,
+    "command_cpu_pct": 627.0,
+    "command_max_rss_mib": 5983.15625,
+    "board_samples": 13,
+    "board_mean_utilization_pct": 0.3076923076923077,
+    "board_peak_used_mib": 1927.0
+  },
+  {
+    "mode": "render",
+    "repeat": 3,
+    "loop_s": 1.318011564999324,
+    "command_wall_s": 6.62,
+    "command_cpu_pct": 592.0,
+    "command_max_rss_mib": 6070.7890625,
+    "board_samples": 14,
+    "board_mean_utilization_pct": 5.571428571428571,
+    "board_peak_used_mib": 2105.0
+  }
+]
