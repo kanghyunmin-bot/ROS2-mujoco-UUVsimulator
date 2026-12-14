@@ -19,6 +19,32 @@ def accumulate_thruster_wrench(
     com_body: np.ndarray,
     reaction_torque_gain: float,
 ) -> None:
+    # Rigid base mounts are already expressed in the required frame. Keep
+    # the world-space path for moving or otherwise non-base-mounted sites.
+    fixed = getattr(runtime, "_fixed_mounts", {}).get(name)
+    if fixed is not None and fixed[0] == base_id:
+        _, fdir, arm_moment = fixed
+        runtime.last_force_body += fdir * force
+        torque_body = arm_moment * force
+    else:
+        fdir, torque_body = _moving_mount(runtime, aid, sid, force, base_id, base_rot)
+    runtime.last_torque_body += torque_body
+    if reaction_torque_gain:
+        shaft = fdir * _reaction_torque(force, runtime.prop_spin_sign.get(name, 1.0), reaction_torque_gain)
+        if not hasattr(runtime, "last_reaction_torque_body"):
+            runtime.last_reaction_torque_body = np.zeros(3)
+        runtime.last_reaction_torque_body += shaft
+        runtime.last_reaction_torque_world += base_rot @ shaft
+    yaw_scale = float(runtime.yaw_torque_thruster_scales.get(name, runtime.yaw_torque_scale))
+    if abs(yaw_scale - 1.0) > 1.0e-9 and name in runtime.yaw_thrusters and sid >= 0:
+        extra = torque_body[2] * (yaw_scale - 1.0)
+        if not hasattr(runtime, "last_reaction_torque_body"):
+            runtime.last_reaction_torque_body = np.zeros(3)
+        runtime.last_reaction_torque_body[2] += extra
+        runtime.last_reaction_torque_world += base_rot[:, 2] * extra
+
+
+def _moving_mount(runtime, aid, sid, force, base_id, base_rot):
     gear_direction = runtime.model.actuator_gear[aid, :3]
     gear_direction = gear_direction / (np.linalg.norm(gear_direction) + 1e-9)
     if sid >= 0:
@@ -43,24 +69,7 @@ def accumulate_thruster_wrench(
     rx, ry, rz = r_body
     fx, fy, fz = force_body
     torque_body = np.array((ry * fz - rz * fy, rz * fx - rx * fz, rx * fy - ry * fx))
-    runtime.last_torque_body += torque_body
-    if not hasattr(runtime, "last_reaction_torque_body"):
-        runtime.last_reaction_torque_body = np.zeros(3, dtype=np.float64)
-    reaction_torque_body = fdir * _reaction_torque(
-        force, runtime.prop_spin_sign.get(name, 1.0), reaction_torque_gain
-    )
-    runtime.last_reaction_torque_body += reaction_torque_body
-    runtime.last_reaction_torque_world += base_rot @ reaction_torque_body
-    yaw_torque_scale = float(
-        runtime.yaw_torque_thruster_scales.get(name, runtime.yaw_torque_scale)
-    )
-    if abs(yaw_torque_scale - 1.0) > 1.0e-9 and name in runtime.yaw_thrusters and sid >= 0:
-        extra_tau_body = np.array(
-            [0.0, 0.0, torque_body[2] * (yaw_torque_scale - 1.0)],
-            dtype=np.float64,
-        )
-        runtime.last_reaction_torque_body += extra_tau_body
-        runtime.last_reaction_torque_world += base_rot @ extra_tau_body
+    return fdir, torque_body
 
 
 def reaction_torque_world_for_rotation(runtime, base_rot: np.ndarray) -> np.ndarray:

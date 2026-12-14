@@ -74,9 +74,10 @@ def create_runtime_physics_setup(
     thruster_actuator_runtime.set_current_velocity_sampler(
         hydro_runtime.water_environment_runtime.velocity_world
     )
-    thruster_actuator_runtime.set_surface_height_sampler(
-        hydro_runtime.water_environment_runtime.surface_height_world_m
-    )
+    if hydro_runtime.free_surface.active:
+        thruster_actuator_runtime.set_surface_height_sampler(
+            hydro_runtime.water_environment_runtime.surface_height_world_m
+        )
     underwater_wrench_runtime, body_velocity_local = create_underwater_runtime(
         ctx,
         hydrostatic_context,

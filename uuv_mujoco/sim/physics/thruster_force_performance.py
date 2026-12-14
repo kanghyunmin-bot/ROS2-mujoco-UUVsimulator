@@ -19,7 +19,7 @@ def native_pwm_direction(name: str, perf_cfg: Mapping[str, Any] | None = None) -
 def rotor_rpm_from_command(name: str, command: float, perf_cfg: Mapping[str, Any]) -> float:
     """Return steady, signed rotor speed [RPM] for the scene-axis PWM command."""
     direction = native_pwm_direction(name, perf_cfg)
-    pwm = 1500.0 + 400.0 * direction * float(np.clip(command, -1.0, 1.0))
+    pwm = 1500.0 + 400.0 * direction * min(max(float(command), -1.0), 1.0)
     if abs(pwm - 1500.0) <= ESC_DEADBAND_US:
         return 0.0
     return direction * float(np.interp(pwm, perf_cfg["pwm"], perf_cfg["rpm"]))

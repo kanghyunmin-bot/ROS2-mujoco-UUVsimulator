@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import numpy as np
-
 from physics.hydrodynamics_helpers import shape_thruster_command
 from sim.physics.thruster_dynamics import thruster_response
 from sim.physics.thruster_force_model import force_from_shaped_command
@@ -14,7 +12,7 @@ from sim.runtime.thruster_actuator_params import ThrusterUpdateParams, thruster_
 
 
 def update_thruster_state(runtime, name: str, dt: float, params: ThrusterUpdateParams) -> float:
-    target_norm = float(np.clip(runtime.target[name], -params.command_limit, params.command_limit))
+    target_norm = min(max(float(runtime.target[name]), -params.command_limit), params.command_limit)
     tau_up, tau_down = thruster_tau(runtime, name, params)
     perf = runtime.perf_cfg
     if "rpm" in perf:
@@ -30,7 +28,7 @@ def update_thruster_state(runtime, name: str, dt: float, params: ThrusterUpdateP
 
 def shaped_thruster_command(runtime, state_value: float, params: ThrusterUpdateParams) -> float:
     if runtime.perf_cfg.get("active") and runtime.perf_cfg.get("direct"):
-        return float(np.clip(state_value, -1.0, 1.0))
+        return min(max(state_value, -1.0), 1.0)
     return shape_thruster_command(state_value, params.deadzone, params.command_limit)
 
 

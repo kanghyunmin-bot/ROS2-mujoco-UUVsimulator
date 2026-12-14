@@ -56,6 +56,21 @@ class ThrusterActuatorRuntime:
     last_axial_advance_speed_mps: dict[str, float]
     rotor_rpm: dict[str, float] = field(default_factory=dict)
 
+    def __post_init__(self):
+        # MJCF geometry and CoM are fixed after vehicle setup. Cache the
+        # per-newton moment, without adding it to the solver's site load.
+        self._fixed_mounts = {}
+        for name, sid in self.site_ids.items():
+            if sid < 0:
+                continue
+            body = int(self.model.site_bodyid[sid])
+            axis = self.model.actuator_gear[self.actuator_ids[name], :3]
+            rotation = np.empty(9)
+            self.mujoco_module.mju_quat2Mat(rotation, self.model.site_quat[sid])
+            direction = rotation.reshape(3, 3) @ (axis / (np.linalg.norm(axis) + 1.e-9))
+            arm = self.model.site_pos[sid] - self.model.body_ipos[body]
+            self._fixed_mounts[name] = (body, direction, np.cross(arm, direction))
+
     @classmethod
     def create(cls, **kwargs) -> "ThrusterActuatorRuntime":
         return cls(**build_thruster_actuator_kwargs(**kwargs))

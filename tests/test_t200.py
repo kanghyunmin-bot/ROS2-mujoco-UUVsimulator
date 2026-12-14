@@ -96,3 +96,28 @@ def test_invalid_inputs(values):
     from physics.t200 import T200
     with pytest.raises(ValueError):
         T200().step(*values)
+
+
+@pytest.mark.parametrize("quat", [(1., 0., 0., 0.), (.3, .4, -.7, .1)])
+def test_fixed_mount_cache_matches_world_wrench(simulator, quat):
+    """Rotation, COM offset, signed PWM and reaction torque share one frame."""
+    import mujoco
+
+    sim = simulator("--engine", "mujoco")
+    a = sim.thruster_actuator
+    base = sim.model.body("base_link").id
+    sim.data.qpos[:3] = [1.2, -2., -.7]
+    sim.data.qpos[3:7] = np.array(quat) / np.linalg.norm(quat)
+    mujoco.mj_forward(sim.model, sim.data)
+    assert len(a._fixed_mounts) == len(a.all_thruster_names) == 6
+    a.thruster_global["reaction_torque_gain"] = .014
+    a.yaw_torque_scale = 1.15
+    a.target.update(zip(a.all_thruster_names, [.6, -.6, -.35, .4, .65, -.7]))
+    a.update_forces(.03, base_id=base)
+    fields = ("last_force_body", "last_torque_body", "last_reaction_torque_body",
+              "last_reaction_torque_world")
+    cached = [getattr(a, key).copy() for key in fields]
+    a._fixed_mounts.clear()
+    a.update_forces(0., base_id=base)
+    for key, expected in zip(fields, cached):
+        np.testing.assert_allclose(getattr(a, key), expected, atol=1.e-12, rtol=0.)

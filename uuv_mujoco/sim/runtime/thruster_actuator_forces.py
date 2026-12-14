@@ -64,7 +64,7 @@ def _update_one_thruster(
         command_fraction=shaped_cmd,
         config=params.inflow,
     )
-    force = float(np.clip(force, lo, hi))
+    force = float(min(max(force, lo), hi))
     runtime.data.ctrl[aid] = force
     runtime.force_cmd[name] = force
 

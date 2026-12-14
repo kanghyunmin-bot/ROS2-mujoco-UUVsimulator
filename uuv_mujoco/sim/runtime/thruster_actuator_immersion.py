@@ -32,7 +32,6 @@ def force_immersion_scale(runtime: Any, thr_name: str) -> float:
         runtime.thruster_immersion_half_height_m,
         runtime.buoyancy_model,
     )
-    water_fraction = float(np.clip(water_fraction, 0.0, 1.0))
     return float(runtime.thruster_air_force_scale + (1.0 - runtime.thruster_air_force_scale) * water_fraction)
 
 
