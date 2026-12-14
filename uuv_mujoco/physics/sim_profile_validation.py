@@ -75,6 +75,8 @@ SIM_PROFILE_OPTIONAL_VECTOR_LENGTHS: dict[str, int] = {
     "added_mass_diag": 6,
     "added_mass_linear": 3,
     "added_mass_angular": 3,
+    "negative_velocity_linear_damping": 3,
+    "negative_velocity_quadratic_damping": 3,
     "linear_damping_diag": 6,
     "linear_damping_linear": 3,
     "linear_damping_angular": 3,
@@ -184,7 +186,12 @@ def _validate_optional_vectors(profile: Mapping[str, Any]) -> None:
     for key, expected_length in SIM_PROFILE_OPTIONAL_VECTOR_LENGTHS.items():
         if key not in profile or profile[key] is None:
             continue
-        _validated_vector(profile[key], key, expected_length)
+        components = _validated_vector(profile[key], key, expected_length)
+        if key.startswith("negative_velocity_") and min(components) < 0.:
+            raise ValueError(f"{key} must contain nonnegative damping magnitudes")
+    keys = ("negative_velocity_linear_damping", "negative_velocity_quadratic_damping")
+    if sum(profile.get(k) is not None for k in keys) == 1:
+        raise ValueError("Provide both negative velocity damping vectors")
 
 
 def _validate_hydrostatic_restoring(profile: Mapping[str, Any]) -> None:

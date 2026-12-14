@@ -96,6 +96,11 @@ def collect_hydrodynamics_runtime_values(
         ),
         yaw_torque_thruster_scales=yaw_torque_thruster_scales,
         yaw_damping_asymmetry=float(sim_profile.get("yaw_damping_asymmetry", 0.0)),
+        negative_velocity_damping=(
+            np.asarray([sim_profile["negative_velocity_linear_damping"],
+                        sim_profile["negative_velocity_quadratic_damping"]], dtype=float)
+            if sim_profile.get("negative_velocity_linear_damping") is not None else None
+        ),
         water_current_world=water_current_world,
         **damping_array_fields(hydro_cfg),
         body_components=active_body_components,

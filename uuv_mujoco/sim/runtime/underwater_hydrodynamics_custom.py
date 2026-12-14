@@ -39,6 +39,15 @@ def apply_custom_hydrodynamics(
     immersed_quadratic_damping = (
         hyd.quadratic_damping_diag * coefficient_scales.quadratic_damping_diag * submerged
     )
+    reverse = getattr(hyd, "negative_velocity_damping", None)
+    if reverse is not None:
+        # Choose by vehicle velocity relative to water before applying heave scaling.
+        negative = nu_rel_body[:3] < 0.
+        for target, scale, coeff in (
+            (immersed_linear_damping, coefficient_scales.linear_damping_diag, reverse[0]),
+            (immersed_quadratic_damping, coefficient_scales.quadratic_damping_diag, reverse[1]),
+        ):
+            np.copyto(target[:3], coeff * scale[:3] * submerged, where=negative)
     immersed_linear_damping[2] *= hyd.heave_damping_scale
     immersed_quadratic_damping[2] *= hyd.heave_damping_scale
     # Positive profile asymmetry increases drag during right turns (negative FLU yaw rate).

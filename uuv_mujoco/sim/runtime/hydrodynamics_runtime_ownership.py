@@ -25,6 +25,13 @@ def validate_advanced_hydrodynamics_ownership(
     distributed_active = bool(distributed_hydrodynamics.active)
     matrix_active = bool(full_matrix_hydrodynamics.active)
     cfd_active = bool(wrenches.cfd_dynamic_wrench_enabled)
+    reverse = getattr(values, "negative_velocity_damping", None)
+    if reverse is not None:
+        if not use_custom_hydrodynamics or distributed_active or matrix_active or cfd_active:
+            raise ValueError("Directional translation requires exclusive diagonal damping")
+        if (reverse.shape != (2, 3) or not np.isfinite(reverse).all() or np.any(reverse < 0.)
+                or np.any(values.linear_damping_diag[:3] < 0.) or np.any(values.quadratic_damping_diag[:3] < 0.)):
+            raise ValueError("Directional translation requires finite nonnegative damping")
     if getattr(values, "yaw_damping_asymmetry", 0.0) and (
         not use_custom_hydrodynamics or distributed_active or matrix_active
         or float(values.linear_damping_diag[5]) <= 0.0

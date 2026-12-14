@@ -44,6 +44,7 @@ class HydrodynamicsRuntimeValues:
     heave_extra_damping_n_per_mps: float
     neutral_volume: float
     yaw_damping_asymmetry: float = 0.0
+    negative_velocity_damping: Any = None
 
 
 @dataclass
@@ -139,6 +140,7 @@ class HydrodynamicsRuntimeSetup:
     update_dynamic_fluidcoef: Callable
     displacement_hull: Any = None
     yaw_damping_asymmetry: float = 0.0
+    negative_velocity_damping: Any = None
 
 
 __all__ = [
