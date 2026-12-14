@@ -1,0 +1,68 @@
+"""Comparison metrics must preserve phase, frame and equal-input constraints."""
+
+import json
+import numpy as np
+import pytest
+
+from tools.vehicle_trial import DT, FIELDS, compare, digest, errors, timing, waveform
+
+
+def test_pwm_direction_and_release():
+    pulses = waveform("cycle", 400)
+    assert np.all(pulses[:35] == [1445, 1445, 1555, 1555, 1500, 1500])
+    assert np.all(pulses[70:100] == 1500)
+    assert np.all(pulses[200:235, 4:] == 1445)
+    assert np.all((pulses-1500).sum(axis=0) == 0)
+    assert np.all(waveform("rest", 1) == 1500)
+    with pytest.raises(ValueError):
+        waveform("unsupported", 1)
+
+
+def test_strict_budget_and_no_claim_for_unpaced_deadlines():
+    metrics = timing([499_000, 500_000, 501_000, 510_000])
+    assert metrics["over_budget_pct"] == 50.
+    assert metrics["late_finish_pct"] is None
+    with pytest.raises(ValueError):
+        timing([np.nan])
+
+
+def test_attitude_sign_geodesic_and_vector_error():
+    a = np.zeros((10, len(FIELDS)))
+    a[:, 4] = 1.
+    b = a.copy()
+    b[:, 4] = -1.
+    b[:, 1:4] = [3., 0., 4.]
+    result = errors(a, b)
+    assert result["position_m"] == 5.
+    assert result["depth_m"] == 4.
+    assert result["attitude_rad"] == 0.
+    b[:, 4:8] = [np.cos(.25), 0., 0., np.sin(.25)]
+    assert errors(a, b)["attitude_rad"] == pytest.approx(.5)
+    b[0, 0] += DT
+    with pytest.raises(ValueError, match="misaligned"):
+        errors(a, b)
+
+
+def test_score_rejects_different_inputs_and_separates_events(tmp_path):
+    trace = np.zeros((2000, len(FIELDS)))
+    trace[:, 0] = np.arange(1, 2001) * DT
+    trace[:, 4] = 1.
+    attrs = dict(scenario="rest", profile="bluerov2_cfd", n=len(trace), dt_s=DT, input_sha256="one",
+                 profile_sha256="profile", scene_sha256="scene", initial_pose=[], initial_twist=[],
+                 actuator_order=[], wiring="standard")
+    a, b = tmp_path/"a", tmp_path/"b"
+    for folder in (a, b):
+        folder.mkdir()
+        if folder == b:
+            trace[-1, 14] = 1.
+        np.savez(folder/"trace.npz", state=trace, pwm=waveform("rest", 100))
+        attrs.update(trace_sha256=digest(folder/"trace.npz"))
+        (folder/"metrics.json").write_text(json.dumps(attrs))
+    limits = tmp_path/"limits.json"
+    limits.write_text(json.dumps({"smooth_open_water": {"absolute_rmse_1_to_10_s": {"position_m": .01}}}))
+    row, = compare(a, b, tmp_path/"result.json", limits)
+    assert row["passes"] is None and row["contact_mismatches"] == 1
+    attrs["input_sha256"] = "two"
+    (b/"metrics.json").write_text(json.dumps(attrs))
+    with pytest.raises(ValueError, match="Different input_sha256"):
+        compare(a, b, tmp_path/"wrong.json", limits)

@@ -1,0 +1,25 @@
+{
+  "prespecified_local_date": "2026-12-14",
+  "cpu_freeze": "adbd8d4a1ae4c6997b3c9049540d141805b6a37d",
+  "scope": "Engineering thresholds for numerical consistency on prescribed open-loop inputs. These are choices for this study, not manufacturer accuracy specifications or a physical validation.",
+  "component_test": "For identical states compare absolute differences <= atol + rtol * abs(reference). Saturated nonmonotonic motor knots, exactly dry centers and transitions must be separately identified.",
+  "rtol": 0.0001,
+  "atol": {
+    "rpm": 0.05, "thrust_n": 0.002, "current_a": 0.002, "power_w": 0.04,
+    "reaction_torque_nm": 0.0001, "force_n": 0.005, "moment_nm": 0.001,
+    "fraction": 0.0001, "centroid_m": 0.00025, "volume_m3": 0.000001,
+    "acceleration_mps2": 0.001, "angular_rate_rad_s": 0.0001, "depth_m": 0.0001
+  },
+  "smooth_open_water": {
+    "test": "Vector RMS errors at 1, 3, 5, 10, 60 s over matched physical time. No time warping. Clipped quaternion dot product with sign invariance. Crossing contact, surface events or loss of beam validity require separate event analysis.",
+    "absolute_rmse_1_to_10_s": {
+      "position_m": 0.01, "attitude_rad": 0.01, "velocity_mps": 0.01, "angular_rate_rad_s": 0.01, "depth_m": 0.01
+    },
+    "absolute_rmse_60_s": {
+      "position_m": 0.05, "attitude_rad": 0.05, "velocity_mps": 0.02, "angular_rate_rad_s": 0.02, "depth_m": 0.05
+    }
+  },
+  "discontinuities": "Report event time, contact or wet counts, finite recovery, penetration or emergence and errors. These tests cannot substitute for smooth trajectory agreement.",
+  "realtime": {"hz_min": 2000, "rtf_range": [0.99,1.01], "p99_ms_max": 0.5, "budget_miss_fraction_strictly_below": 0.01, "stream_gaps_max": 0},
+  "safety": "Local simulations and loopback SITL only. Reject a silent CPU device fallback. Do not run concurrent heavy calculations."
+}
