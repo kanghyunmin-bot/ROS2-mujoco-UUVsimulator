@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 660" width="1150" height="660">
+<rect width="100%" height="100%" fill="white"/>
+<style>text{font-family:"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}</style>
+<text x="36.0" y="44.0" font-size="30" font-weight="700" text-anchor="start" fill="#173851">Paced station timing across six 600 s trials</text>
+<text x="37.0" y="78.0" font-size="19" font-weight="400" text-anchor="start" fill="#466176">BlueROV2 CFD profile  ·  local SITL, Zenoh, sensors and Viser  ·  0.5 ms timestep  ·  5 s warmup</text>
+<text x="36.0" y="130.0" font-size="18" font-weight="600" text-anchor="start" fill="#173851">Engine  /  trial</text>
+<text x="240.0" y="130.0" font-size="18" font-weight="600" text-anchor="start" fill="#173851">P50 → P95 → P99  (ms)</text>
+<text x="740.0" y="130.0" font-size="18" font-weight="600" text-anchor="end" fill="#173851">P99</text>
+<text x="899.0" y="130.0" font-size="18" font-weight="600" text-anchor="end" fill="#173851">Over 0.5 ms</text>
+<text x="1095.0" y="130.0" font-size="18" font-weight="600" text-anchor="end" fill="#173851">Finished late</text>
+<path d="M240.00 154.00L240.00 515.00" stroke="#d5e0e8" stroke-width="1" />
+<text x="240.0" y="541.0" font-size="17" font-weight="400" text-anchor="middle" fill="#466176">0</text>
+<path d="M323.00 154.00L323.00 515.00" stroke="#d5e0e8" stroke-width="1" />
+<text x="323.0" y="541.0" font-size="17" font-weight="400" text-anchor="middle" fill="#466176">0.25</text>
+<path d="M406.00 154.00L406.00 515.00" stroke="#c45925" stroke-width="2" stroke-dasharray="5 5"/>
+<text x="406.0" y="541.0" font-size="17" font-weight="600" text-anchor="middle" fill="#c45925">0.5</text>
+<path d="M489.00 154.00L489.00 515.00" stroke="#d5e0e8" stroke-width="1" />
+<text x="489.0" y="541.0" font-size="17" font-weight="400" text-anchor="middle" fill="#466176">0.75</text>
+<path d="M572.00 154.00L572.00 515.00" stroke="#d5e0e8" stroke-width="1" />
+<text x="572.0" y="541.0" font-size="17" font-weight="400" text-anchor="middle" fill="#466176">1</text>
+<path d="M655.00 154.00L655.00 515.00" stroke="#d5e0e8" stroke-width="1" />
+<text x="655.0" y="541.0" font-size="17" font-weight="400" text-anchor="middle" fill="#466176">1.25</text>
+<text x="36.0" y="187.0" font-size="20" font-weight="600" text-anchor="start" fill="#3167a2">Newton CPU  /  1</text>
+<path d="M350.21 181.00L596.02 181.00" stroke="#3167a2" stroke-width="3" />
+<circle cx="350.21" cy="181.00" r="7" fill="#3167a2" stroke="white" stroke-width="1.5"/>
+<rect x="506.1" y="176.0" width="10.0" height="10.0" fill="#3167a2"/>
+<circle cx="596.02" cy="181.00" r="8" fill="#3167a2" stroke="white" stroke-width="1.5"/>
+<circle cx="596.02" cy="181.00" r="3" fill="white" stroke="white" stroke-width="1.5"/>
+<text x="740.0" y="187.0" font-size="20" font-weight="600" text-anchor="end" fill="#3167a2">1.072</text>
+<text x="899.0" y="187.0" font-size="20" font-weight="500" text-anchor="end" fill="#173851">21.29%</text>
+<text x="1095.0" y="187.0" font-size="20" font-weight="500" text-anchor="end" fill="#173851">43.29%</text>
+<text x="36.0" y="245.0" font-size="20" font-weight="600" text-anchor="start" fill="#3167a2">Newton CPU  /  2</text>
+<path d="M350.17 239.00L592.41 239.00" stroke="#3167a2" stroke-width="3" />
+<circle cx="350.17" cy="239.00" r="7" fill="#3167a2" stroke="white" stroke-width="1.5"/>
+<rect x="505.8" y="234.0" width="10.0" height="10.0" fill="#3167a2"/>
+<circle cx="592.41" cy="239.00" r="8" fill="#3167a2" stroke="white" stroke-width="1.5"/>
+<circle cx="592.41" cy="239.00" r="3" fill="white" stroke="white" stroke-width="1.5"/>
+<text x="740.0" y="245.0" font-size="20" font-weight="600" text-anchor="end" fill="#3167a2">1.061</text>
+<text x="899.0" y="245.0" font-size="20" font-weight="500" text-anchor="end" fill="#173851">21.54%</text>
+<text x="1095.0" y="245.0" font-size="20" font-weight="500" text-anchor="end" fill="#173851">43.75%</text>
+<text x="36.0" y="303.0" font-size="20" font-weight="600" text-anchor="start" fill="#3167a2">Newton CPU  /  3</text>
+<path d="M349.73 297.00L593.47 297.00" stroke="#3167a2" stroke-width="3" />
+<circle cx="349.73" cy="297.00" r="7" fill="#3167a2" stroke="white" stroke-width="1.5"/>
+<rect x="507.1" y="292.0" width="10.0" height="10.0" fill="#3167a2"/>
+<circle cx="593.47" cy="297.00" r="8" fill="#3167a2" stroke="white" stroke-width="1.5"/>
+<circle cx="593.47" cy="297.00" r="3" fill="white" stroke="white" stroke-width="1.5"/>
+<text x="740.0" y="303.0" font-size="20" font-weight="600" text-anchor="end" fill="#3167a2">1.065</text>
+<text x="899.0" y="303.0" font-size="20" font-weight="500" text-anchor="end" fill="#173851">21.27%</text>
+<text x="1095.0" y="303.0" font-size="20" font-weight="500" text-anchor="end" fill="#173851">44.26%</text>
+<text x="36.0" y="375.0" font-size="20" font-weight="600" text-anchor="start" fill="#087768">Native  /  1</text>
+<path d="M270.87 369.00L509.64 369.00" stroke="#087768" stroke-width="3" />
+<circle cx="270.87" cy="369.00" r="7" fill="#087768" stroke="white" stroke-width="1.5"/>
+<rect x="418.8" y="364.0" width="10.0" height="10.0" fill="#087768"/>
+<circle cx="509.64" cy="369.00" r="8" fill="#087768" stroke="white" stroke-width="1.5"/>
+<circle cx="509.64" cy="369.00" r="3" fill="white" stroke="white" stroke-width="1.5"/>
+<text x="740.0" y="375.0" font-size="20" font-weight="600" text-anchor="end" fill="#087768">0.812</text>
+<text x="899.0" y="375.0" font-size="20" font-weight="500" text-anchor="end" fill="#173851">5.78%</text>
+<text x="1095.0" y="375.0" font-size="20" font-weight="500" text-anchor="end" fill="#173851">7.46%</text>
+<text x="36.0" y="433.0" font-size="20" font-weight="600" text-anchor="start" fill="#087768">Native  /  2</text>
+<path d="M271.42 427.00L506.85 427.00" stroke="#087768" stroke-width="3" />
+<circle cx="271.42" cy="427.00" r="7" fill="#087768" stroke="white" stroke-width="1.5"/>
+<rect x="417.5" y="422.0" width="10.0" height="10.0" fill="#087768"/>
+<circle cx="506.85" cy="427.00" r="8" fill="#087768" stroke="white" stroke-width="1.5"/>
+<circle cx="506.85" cy="427.00" r="3" fill="white" stroke="white" stroke-width="1.5"/>
+<text x="740.0" y="433.0" font-size="20" font-weight="600" text-anchor="end" fill="#087768">0.804</text>
+<text x="899.0" y="433.0" font-size="20" font-weight="500" text-anchor="end" fill="#173851">5.64%</text>
+<text x="1095.0" y="433.0" font-size="20" font-weight="500" text-anchor="end" fill="#173851">7.58%</text>
+<text x="36.0" y="491.0" font-size="20" font-weight="600" text-anchor="start" fill="#087768">Native  /  3</text>
+<path d="M273.91 485.00L531.25 485.00" stroke="#087768" stroke-width="3" />
+<circle cx="273.91" cy="485.00" r="7" fill="#087768" stroke="white" stroke-width="1.5"/>
+<rect x="433.2" y="480.0" width="10.0" height="10.0" fill="#087768"/>
+<circle cx="531.25" cy="485.00" r="8" fill="#087768" stroke="white" stroke-width="1.5"/>
+<circle cx="531.25" cy="485.00" r="3" fill="white" stroke="white" stroke-width="1.5"/>
+<text x="740.0" y="491.0" font-size="20" font-weight="600" text-anchor="end" fill="#087768">0.877</text>
+<text x="899.0" y="491.0" font-size="20" font-weight="500" text-anchor="end" fill="#173851">5.91%</text>
+<text x="1095.0" y="491.0" font-size="20" font-weight="500" text-anchor="end" fill="#173851">9.13%</text>
+<path d="M36.00 333.00L1095.00 333.00" stroke="#d5e0e8" stroke-width="1.3" />
+<text x="36.0" y="584.0" font-size="18" font-weight="400" text-anchor="start" fill="#466176">The budget counts steps whose own computation took more than 0.5 ms. Late completion also includes</text>
+<text x="36.0" y="612.0" font-size="18" font-weight="400" text-anchor="start" fill="#466176">delays carried over from previous steps. The dashed line marks the computation target.</text>
+</svg>
