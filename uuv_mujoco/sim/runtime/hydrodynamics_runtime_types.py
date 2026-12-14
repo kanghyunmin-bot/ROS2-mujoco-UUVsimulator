@@ -137,6 +137,7 @@ class HydrodynamicsRuntimeSetup:
     distributed_hydrodynamics: Any
     full_matrix_hydrodynamics: Any
     update_dynamic_fluidcoef: Callable
+    displacement_hull: Any = None
     yaw_damping_asymmetry: float = 0.0
 
 

@@ -6,6 +6,7 @@ from typing import Callable
 
 import numpy as np
 
+from sim.physics.displacement_geometry import displacement_geometry
 from sim.physics.current_field import DeterministicCurrentField
 from sim.physics.current_field_runtime import CurrentFieldRuntime
 from sim.physics.distributed_hydrodynamics import DistributedHullHydrodynamics
@@ -186,7 +187,14 @@ def build_hydrodynamics_runtime_setup(
         use_custom_hydrodynamics=use_custom_hydrodynamics,
         log=log,
     )
+    geometry = displacement_geometry(model, mujoco_module, sim_profile.get("displacement_geoms"))
+    if geometry is not None:
+        if (distributed_hydrodynamics.active or active_body_components or active_buoyancy_points
+                or hydro_cfg.hydrostatic_restoring_active or not use_custom_hydrodynamics):
+            raise ValueError("displacement_geoms requires exclusive ownership of hydrostatics")
+        log(f"[physics] displacement proxy {geometry.volume:.8f} m3 normalized to {values.neutral_volume:.8f} m3")
     return HydrodynamicsRuntimeSetup(
+        displacement_hull=geometry,
         **vars(values),
         **vars(wrenches),
         thruster_loop_hz=thruster_loop_hz,

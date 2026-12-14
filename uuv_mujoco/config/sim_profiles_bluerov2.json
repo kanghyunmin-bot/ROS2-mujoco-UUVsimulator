@@ -127,6 +127,15 @@
     },
     "yaw_damping_asymmetry": 0.5999999999999996
   },
+  "bluerov2_displacement": {
+    "extends": "bluerov2_standard",
+    "profile_note": "Experimental sealed collision proxies. Keep neutral volume and submerged trim. Exclude open frame and motors.",
+    "displacement_geoms": [
+      "electronics_enclosure", "electronics_enclosure_cap_front", "electronics_enclosure_cap_rear",
+      "battery_enclosure", "battery_enclosure_cap_front", "battery_enclosure_cap_rear",
+      "foam_port", "foam_starboard"
+    ]
+  },
   "bluerov2_cfd": {
     "extends": "bluerov2_standard",
     "profile_note": "Experimental OpenFOAM bare hull, 14 mm grid, positive translation only. No bag fit.",

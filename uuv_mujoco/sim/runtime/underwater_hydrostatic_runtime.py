@@ -37,6 +37,17 @@ def apply_hydrostatic_wrench(
             base_origin,
             float(data.time),
         )
+    geometry = getattr(hyd, "displacement_hull", None)
+    if geometry is not None:
+        # Use the local surface plane and preserve the fully submerged trim.
+        # The collision proxies determine volume fractions and CoB shifts.
+        fraction, centroid = geometry.submerged(base_origin, base_rot, surface_height)
+        point = cob + (centroid - (base_origin + base_rot @ geometry.center))
+        force, torque = buoyancy_world(
+            com, point, hyd.neutral_volume * fraction * hyd.buoyancy_scale,
+            runtime.rho, runtime.gravity, hyd.cob_torque_scale,
+        )
+        return HydrostaticWrenchResult(fraction, fraction, force, torque, point)
     depth = surface_height - float(base_origin[2])
     submerged = submerged_fraction(depth, hyd.half_height, hyd.buoyancy_model)
     buoyancy_submerged = submerged_fraction(

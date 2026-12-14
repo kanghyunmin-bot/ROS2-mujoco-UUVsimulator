@@ -266,3 +266,20 @@ A positive definite effective matrix alone does not guarantee stable explicit
 feedback. Tests use synthetic inertias and check work, reversal and step
 refinement. Contact with nonzero vehicle-specific added mass still requires
 validation before enabling such a model.
+
+### Sealed displacement experiment
+
+Run `make headless ARGS="--profile bluerov2_displacement --steps 2000"`
+to select eight non-overlapping sealed proxies from the pool MJCF.
+The two foam blocks, two tubes and four end caps contribute volume. Open frame
+voids, rotor disks and the unmeasured solid volume of the remaining parts are
+excluded. The listed primitives total 0.00799219 m³. We normalize their volume
+fractions to the existing neutral volume (0.010012 m³) and apply centroid
+changes relative to the configured fully submerged center. This preserves trim
+and does not measure the real distribution of displaced water.
+
+The local horizontal plane uses the shared surface sample at the hull origin.
+Sphere caps and rotated box cuts use analytic moments. Cylinders use 24-point
+Gauss quadrature of circular segments. Dry and fully wet bounds skip clipping.
+A low exposed hull may have a destabilizing roll moment when the foam is dry.
+No water impact or flooding model is included. The standard profile is unchanged.
