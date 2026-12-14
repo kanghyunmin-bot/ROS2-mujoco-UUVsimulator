@@ -1,0 +1,227 @@
+{
+  "mjwarp-1": {
+    "engine": "mjwarp",
+    "profile": "bluerov2_cfd",
+    "state_copy": "world pose xyzw and COM twist linear then angular, every step",
+    "position_world_m": [
+      -3.084541082382202,
+      -0.022940490394830704,
+      -1.9991748332977295
+    ],
+    "quaternion_xyzw": [
+      0.026880957186222076,
+      -0.013037010096013546,
+      4.77336798212491e-05,
+      0.9995536208152771
+    ],
+    "com_twist_world": [
+      0.30517733097076416,
+      -0.039727844297885895,
+      0.0031037230510264635,
+      -0.03306960314512253,
+      0.0047224429436028,
+      -4.8739970225142315e-05
+    ],
+    "scope": "bounded submerged rigid-body plus external buoyancy/diagonal damping; no T200/SITL/sensors/pacing"
+  },
+  "mjwarp-2": {
+    "engine": "mjwarp",
+    "profile": "bluerov2_cfd",
+    "state_copy": "world pose xyzw and COM twist linear then angular, every step",
+    "position_world_m": [
+      -3.084541082382202,
+      -0.022940490394830704,
+      -1.9991748332977295
+    ],
+    "quaternion_xyzw": [
+      0.026880957186222076,
+      -0.013037010096013546,
+      4.77336798212491e-05,
+      0.9995536208152771
+    ],
+    "com_twist_world": [
+      0.30517733097076416,
+      -0.039727844297885895,
+      0.0031037230510264635,
+      -0.03306960314512253,
+      0.0047224429436028,
+      -4.8739970225142315e-05
+    ],
+    "scope": "bounded submerged rigid-body plus external buoyancy/diagonal damping; no T200/SITL/sensors/pacing"
+  },
+  "mjwarp-3": {
+    "engine": "mjwarp",
+    "profile": "bluerov2_cfd",
+    "state_copy": "world pose xyzw and COM twist linear then angular, every step",
+    "position_world_m": [
+      -3.084541082382202,
+      -0.022940490394830704,
+      -1.9991748332977295
+    ],
+    "quaternion_xyzw": [
+      0.026880957186222076,
+      -0.013037010096013546,
+      4.77336798212491e-05,
+      0.9995536208152771
+    ],
+    "com_twist_world": [
+      0.30517733097076416,
+      -0.039727844297885895,
+      0.0031037230510264635,
+      -0.03306960314512253,
+      0.0047224429436028,
+      -4.8739970225142315e-05
+    ],
+    "scope": "bounded submerged rigid-body plus external buoyancy/diagonal damping; no T200/SITL/sensors/pacing"
+  },
+  "native-1": {
+    "engine": "native",
+    "profile": "bluerov2_cfd",
+    "state_copy": "world pose xyzw and COM twist linear then angular, every step",
+    "position_world_m": [
+      -3.084542809913406,
+      -0.022940501988201387,
+      -1.9992079461783403
+    ],
+    "quaternion_xyzw": [
+      0.026881087697211044,
+      -0.013037074569696178,
+      4.772942239549231e-05,
+      0.9995536201389004
+    ],
+    "com_twist_world": [
+      0.305177229980544,
+      -0.039727845315539106,
+      0.0031044621056649604,
+      -0.03307343456425574,
+      0.0047224825200851105,
+      -4.882754534564807e-05
+    ],
+    "scope": "bounded submerged rigid-body plus external buoyancy/diagonal damping; no T200/SITL/sensors/pacing"
+  },
+  "native-2": {
+    "engine": "native",
+    "profile": "bluerov2_cfd",
+    "state_copy": "world pose xyzw and COM twist linear then angular, every step",
+    "position_world_m": [
+      -3.084542809913406,
+      -0.022940501988201387,
+      -1.9992079461783403
+    ],
+    "quaternion_xyzw": [
+      0.026881087697211044,
+      -0.013037074569696178,
+      4.772942239549231e-05,
+      0.9995536201389004
+    ],
+    "com_twist_world": [
+      0.305177229980544,
+      -0.039727845315539106,
+      0.0031044621056649604,
+      -0.03307343456425574,
+      0.0047224825200851105,
+      -4.882754534564807e-05
+    ],
+    "scope": "bounded submerged rigid-body plus external buoyancy/diagonal damping; no T200/SITL/sensors/pacing"
+  },
+  "native-3": {
+    "engine": "native",
+    "profile": "bluerov2_cfd",
+    "state_copy": "world pose xyzw and COM twist linear then angular, every step",
+    "position_world_m": [
+      -3.084542809913406,
+      -0.022940501988201387,
+      -1.9992079461783403
+    ],
+    "quaternion_xyzw": [
+      0.026881087697211044,
+      -0.013037074569696178,
+      4.772942239549231e-05,
+      0.9995536201389004
+    ],
+    "com_twist_world": [
+      0.305177229980544,
+      -0.039727845315539106,
+      0.0031044621056649604,
+      -0.03307343456425574,
+      0.0047224825200851105,
+      -4.882754534564807e-05
+    ],
+    "scope": "bounded submerged rigid-body plus external buoyancy/diagonal damping; no T200/SITL/sensors/pacing"
+  },
+  "newton-cpu-1": {
+    "engine": "newton-cpu",
+    "profile": "bluerov2_cfd",
+    "state_copy": "world pose xyzw and COM twist linear then angular, every step",
+    "position_world_m": [
+      -3.084541082382202,
+      -0.022940507158637047,
+      -1.9991743564605713
+    ],
+    "quaternion_xyzw": [
+      0.026881083846092224,
+      -0.013037079013884068,
+      4.7728943172842264e-05,
+      0.9995536208152771
+    ],
+    "com_twist_world": [
+      0.305177241563797,
+      -0.03972785174846649,
+      0.0031041831243783236,
+      -0.03307339921593666,
+      0.004722514655441046,
+      -4.882782377535477e-05
+    ],
+    "scope": "bounded submerged rigid-body plus external buoyancy/diagonal damping; no T200/SITL/sensors/pacing"
+  },
+  "newton-cpu-2": {
+    "engine": "newton-cpu",
+    "profile": "bluerov2_cfd",
+    "state_copy": "world pose xyzw and COM twist linear then angular, every step",
+    "position_world_m": [
+      -3.084541082382202,
+      -0.022940507158637047,
+      -1.9991743564605713
+    ],
+    "quaternion_xyzw": [
+      0.026881083846092224,
+      -0.013037079013884068,
+      4.7728943172842264e-05,
+      0.9995536208152771
+    ],
+    "com_twist_world": [
+      0.305177241563797,
+      -0.03972785174846649,
+      0.0031041831243783236,
+      -0.03307339921593666,
+      0.004722514655441046,
+      -4.882782377535477e-05
+    ],
+    "scope": "bounded submerged rigid-body plus external buoyancy/diagonal damping; no T200/SITL/sensors/pacing"
+  },
+  "newton-cpu-3": {
+    "engine": "newton-cpu",
+    "profile": "bluerov2_cfd",
+    "state_copy": "world pose xyzw and COM twist linear then angular, every step",
+    "position_world_m": [
+      -3.084541082382202,
+      -0.022940507158637047,
+      -1.9991743564605713
+    ],
+    "quaternion_xyzw": [
+      0.026881083846092224,
+      -0.013037079013884068,
+      4.7728943172842264e-05,
+      0.9995536208152771
+    ],
+    "com_twist_world": [
+      0.305177241563797,
+      -0.03972785174846649,
+      0.0031041831243783236,
+      -0.03307339921593666,
+      0.004722514655441046,
+      -4.882782377535477e-05
+    ],
+    "scope": "bounded submerged rigid-body plus external buoyancy/diagonal damping; no T200/SITL/sensors/pacing"
+  }
+}
