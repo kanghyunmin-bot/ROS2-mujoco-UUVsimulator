@@ -243,3 +243,26 @@ done
 # Use a Python environment with Matplotlib installed.
 python3 tools/plot_onboard.py logs/bluerov2_standard logs/bluerov2_cfd logs/depth.png
 ```
+
+## Independent loads and numerical checks
+
+The runtime reads mounted kinematics and water conditions. The T200, hull
+buoyancy and diagonal damping calculations accept SI values without a solver.
+The hull adapter supplies water-relative COM velocity and its history, applies
+the selected coefficients, and rotates the returned body wrench into world
+coordinates. Site thrust enters through actuator control only. The extra shaft
+reaction is separate. The solver supplies gravity and integrates once.
+
+The [Warp batch test](validation/warp_hydrodynamics.md) evaluates distributed
+loads on the CPU and CUDA. It leaves the online path unchanged. The matrix,
+sampled current, wave and distributed implementations remain available from
+`sim.physics`. The profile ownership check rejects overlapping drag and
+inertia sources. The default added mass stays zero.
+
+For delayed acceleration feedback, `physics.hull.inertia_diagnostics` returns
+the effective inertia and spectral radius of the free acceleration error
+recurrence. Values at or above one rule out decay of every initial error.
+A positive definite effective matrix alone does not guarantee stable explicit
+feedback. Tests use synthetic inertias and check work, reversal and step
+refinement. Contact with nonzero vehicle-specific added mass still requires
+validation before enabling such a model.

@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from physics.hydrodynamics_helpers import added_mass_coriolis
+from physics.hull import diagonal_wrench
 
 
 def apply_custom_hydrodynamics(
@@ -46,12 +46,10 @@ def apply_custom_hydrodynamics(
     if asymmetry:
         immersed_linear_damping[5] *= 1.0 - np.sign(nu_rel_body[5]) * asymmetry
 
-    hydro_wrench_body = np.zeros(6, dtype=np.float64)
-    if np.any(immersed_added_mass > 1e-9):
-        hydro_wrench_body -= immersed_added_mass * rel_acc_body
-        hydro_wrench_body -= added_mass_coriolis(immersed_added_mass, nu_rel_body) @ nu_rel_body
-    hydro_wrench_body -= immersed_linear_damping * nu_rel_body
-    hydro_wrench_body -= immersed_quadratic_damping * np.abs(nu_rel_body) * nu_rel_body
+    hydro_wrench_body = diagonal_wrench(
+        nu_rel_body, rel_acc_body, immersed_linear_damping,
+        immersed_quadratic_damping, immersed_added_mass,
+    )
 
     data.xfrc_applied[base_id, 0:3] += base_rot @ hydro_wrench_body[:3]
     data.xfrc_applied[base_id, 3:6] += base_rot @ hydro_wrench_body[3:]

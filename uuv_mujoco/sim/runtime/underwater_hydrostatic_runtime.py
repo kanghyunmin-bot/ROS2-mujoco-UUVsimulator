@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 
 from physics.hydrodynamics_helpers import submerged_fraction
+from physics.hull import buoyancy_world
 from sim.runtime.underwater_hydrostatic_restoring import restoring_tau_world
 from sim.runtime.underwater_hydrostatic_weighted import (
     body_components_wrench,
@@ -43,10 +44,6 @@ def apply_hydrostatic_wrench(
         hyd.half_height,
         hyd.buoyancy_model,
     )
-    buoy_tau_world = np.zeros(3, dtype=np.float64)
-    buoy_force_world = np.zeros(3, dtype=np.float64)
-    buoy_point = cob.copy()
-
     if hs.active_buoyancy_points:
         result = buoyancy_points_wrench(runtime, base_rot=base_rot, base_origin=base_origin, com=com, cob=cob)
         submerged = result.submerged
@@ -64,13 +61,10 @@ def apply_hydrostatic_wrench(
     else:
         buoyancy_blend = hyd.buoyancy_point_blend * buoyancy_submerged
         buoy_point = ((1.0 - buoyancy_blend) * com) + (buoyancy_blend * cob)
-        buoy = runtime.rho * runtime.gravity * hyd.neutral_volume * buoyancy_submerged * hyd.buoyancy_scale
-        buoy_force_world = np.array([0.0, 0.0, buoy], dtype=np.float64)
-        if abs(hyd.cob_torque_scale) > 1e-9:
-            # Vertical buoyancy has no horizontal components or yaw moment.
-            dx, dy, _ = buoy_point - com
-            buoy_tau_world[0] = dy * buoy * hyd.cob_torque_scale
-            buoy_tau_world[1] = -dx * buoy * hyd.cob_torque_scale
+        buoy_force_world, buoy_tau_world = buoyancy_world(
+            com, buoy_point, hyd.neutral_volume * buoyancy_submerged * hyd.buoyancy_scale,
+            runtime.rho, runtime.gravity, hyd.cob_torque_scale,
+        )
 
     if hs.hydrostatic_restoring_active:
         buoy_tau_world += restoring_tau_world(runtime, base_rot)
