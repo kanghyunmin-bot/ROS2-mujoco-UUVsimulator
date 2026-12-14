@@ -89,7 +89,7 @@ def load_plant(options):
         return create_runtime(args)
 
 
-def run(out, engine, scenario, seconds, warmup, profile, extra=()):
+def run(out, engine, scenario, seconds, warmup, profile, extra=(), *, profile_file=None):
     """Drive each solver through the production replay contract with the same PWM schedule."""
     if not math.isfinite(warmup) or not 0 <= warmup < seconds or seconds < 1:
         raise ValueError("Invalid interval")
@@ -100,6 +100,10 @@ def run(out, engine, scenario, seconds, warmup, profile, extra=()):
     out.mkdir(parents=True, exist_ok=False)
     options = ["--headless", "--engine", engine, "--profile", profile, "--thruster-loop-hz", "100",
                *runtime_options(scenario), *extra]
+    config = PLANT / "config/sim_profiles_bluerov2.json"
+    if profile_file is not None:
+        config = Path(profile_file).resolve(strict=True)
+        options.extend(["--profile-file", str(config)])
     start = time.monotonic()
     with (out / "setup.log").open("w") as log, redirect_stdout(log):
         _, initial, _, setup, steps, _ = load_plant(options)
@@ -168,7 +172,8 @@ def run(out, engine, scenario, seconds, warmup, profile, extra=()):
                  initial_twist=initial_twist.tolist(), actuator_order=[m.actuator(i).name for i in range(m.nu)],
                  wiring=plant.mapping_label(), control_fast_path=getattr(getattr(driver, "solver", None), "_direct", None) is not None,
                  input_sha256=digest(out / "commands.csv"), trace_sha256=digest(out / "trace.npz"),
-                 profile_sha256=digest(PLANT / "config/sim_profiles_bluerov2.json"),
+                 profile_sha256=digest(config),
+                 added_mass_diag=setup.physics.underwater_wrench_runtime.hydrodynamics.added_mass_diag.tolist(),
                  scene_sha256=digest(PLANT / "scenes/bluerov2_research_pool_scene.xml"),
                  measured=timing(elapsed[skip:]), scope="One vehicle, physics step with raw servo conversion. No sensors, FCU, wall pacing or renderer. Loop time also includes command insertion and trace capture. Root kinetic energy excludes visual rotors.")
     if getattr(driver, "resident_cuda", False):
@@ -218,6 +223,8 @@ def compare(reference, other, output, thresholds):
                 "initial_pose", "initial_twist", "actuator_order", "wiring"):
         if left[key] != right[key]:
             raise ValueError(f"Different {key}")
+    if left.get("added_mass_diag") != right.get("added_mass_diag"):
+        raise ValueError("Different effective added inertia")
     np.testing.assert_array_equal(a["pwm"], b["pwm"])
     x, y = a["state"], b["state"]
     if x.shape[0] != left["n"] or y.shape[0] != right["n"]:
@@ -254,6 +261,7 @@ def main():
     trial.add_argument("--warmup", type=float, default=.5)
     trial.add_argument("--scenario", choices=SCENARIOS, default="cycle")
     trial.add_argument("--profile", default="bluerov2_cfd")
+    trial.add_argument("--profile-file", type=Path)
     score = modes.add_parser("compare")
     for name in ("reference", "candidate", "output", "thresholds"):
         score.add_argument(name, type=Path)
@@ -262,7 +270,8 @@ def main():
         extra = ["--device", args.device]
         if args.cuda_graph is not None:
             extra.append("--cuda-graph" if args.cuda_graph else "--no-cuda-graph")
-        print(run(args.output, args.engine, args.scenario, args.seconds, args.warmup, args.profile, extra)["measured"])
+        print(run(args.output, args.engine, args.scenario, args.seconds, args.warmup, args.profile, extra,
+                  profile_file=args.profile_file)["measured"])
     else:
         records = compare(args.reference, args.candidate, args.output, args.thresholds)
         print(records)

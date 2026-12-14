@@ -193,6 +193,10 @@ class NewtonCudaStep:
         self.motor_due = False
         self.upload_bytes = 0
         self.sync_s = 0.
+        if p.hull.added_mass_active:
+            self._inertia_previous_time = None
+            self._inertia_paused = False
+            self.prepare = self._prepare_with_inertia
         wp.synchronize_device(p.device)
         print(f"[physics] CUDA ready device={p.device} graph={int(graph)}", flush=True)
         print(f"[physics] name={p.device.name} "
@@ -225,6 +229,29 @@ class NewtonCudaStep:
         wp.copy(p.motor_dt, self.inputs, src_offset=6, count=1)
         wp.copy(p.motors.voltage, self.inputs, src_offset=7, count=1)
         self.upload_bytes += 32
+
+    def pause_inertia_history(self):
+        """Reseed the optional acceleration history after any paused tick."""
+        if self.plant.hull.added_mass_active:
+            self._inertia_paused = True
+
+    def _prepare_with_inertia(self, data, due, dt):
+        """Match CPU sample-time and hold-release history for the next step."""
+        p = self.plant
+        now = float(data.time)
+        if not np.isfinite(now):
+            raise ValueError("Added-mass history requires finite simulation time")
+        previous = self._inertia_previous_time
+        held = bool(self.wrench.initial_depth_hold.get("active", False))
+        release = self.was_held and not held
+        elapsed = now - previous if previous is not None else 0.0
+        if previous is not None and (not np.isfinite(elapsed) or not np.isclose(elapsed, p.dt, rtol=1e-7, atol=1e-9)):
+            raise ValueError("CUDA added-mass path cannot resynchronize an external clock discontinuity")
+        continuous = previous is not None and not self._inertia_paused and not release
+        p.hull.set_history_interval(elapsed if continuous else 0.0)
+        self._inertia_previous_time = now
+        self._inertia_paused = False
+        return type(self).prepare(self, data, due, dt)
 
     def mj_step(self, model, data):
         """Mirror the free state, site commands and instrumentation after one GPU integration."""

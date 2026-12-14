@@ -57,8 +57,8 @@ def test_hull_wrench_matches_cpu(device, profile):
 
 def test_rejects_unsupported_added_mass_and_duplicate_ids(device):
     _, runtime = _plant("bluerov2_standard")
-    runtime.hydrodynamics.added_mass_diag[0] = 1
-    with pytest.raises(ValueError, match="added_mass_diag"):
+    runtime.hydrodynamics.added_mass_diag[0] = runtime.model.body_mass[runtime.base_id] * 2
+    with pytest.raises(ValueError, match="stability"):
         WarpVehicleHull(runtime, np.array([0]), device)
     runtime.hydrodynamics.added_mass_diag[0] = 0
     with pytest.raises(ValueError, match="distinct"):

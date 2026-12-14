@@ -26,6 +26,8 @@ def apply_common_step_physics(
             owner.maybe_auto_release_initial_depth_hold()
         owner.process_pending_initial_depth_release()
         owner.apply_initial_depth_hold()
+        if is_paused:
+            owner.mujoco.pause_inertia_history()
         if not is_paused:
             started = time.perf_counter()
             owner.mujoco.prepare(owner.data, thruster_due, thr_dt)

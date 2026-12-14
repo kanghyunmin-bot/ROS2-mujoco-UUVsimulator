@@ -79,9 +79,9 @@ def test_probe_rejects_invalid_inertia(device):
         WarpAddedMassProbe(np.ones(6), np.triu(np.ones((6, 6))), 1, device)
 
 
-def test_live_hull_continues_rejecting_added_mass(device):
+def test_live_hull_rejects_unsafe_added_mass(device):
     _, _, _, setup, _, _ = load_plant(["--headless", "--engine", "mujoco", "--profile", "bluerov2_standard"])
     runtime = setup.physics.underwater_wrench_runtime
-    runtime.hydrodynamics.added_mass_diag[0] = 1.
-    with pytest.raises(ValueError, match="added_mass_diag"):
+    runtime.hydrodynamics.added_mass_diag[0] = runtime.model.body_mass[runtime.base_id] * 2.
+    with pytest.raises(ValueError, match="stability"):
         WarpVehicleHull(runtime, np.array([0]), device)

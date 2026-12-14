@@ -82,6 +82,32 @@ def _hull_load(
     body_f[h] = body_f[h] + wp.spatial_vector(force, torque)
 
 
+@wp.kernel
+def _added_mass_load(ids: wp.array(dtype=int), poses: wp.array(dtype=wp.transform),
+                     twists: wp.array(dtype=wp.spatial_vector), body_f: wp.array(dtype=wp.spatial_vector),
+                     currents: wp.array(dtype=wp.vec3), fractions: wp.array(dtype=float),
+                     added: wp.array(dtype=wp.float64), previous: wp.array(dtype=wp.spatial_vectord),
+                     elapsed: wp.array(dtype=wp.float64)):
+    i = wp.tid()
+    h = ids[i]
+    q = wp.transform_get_rotation(poses[h])
+    v = wp.vec3d(wp.quat_rotate_inv(q, wp.spatial_top(twists[h]) - currents[i]))
+    w = wp.vec3d(wp.quat_rotate_inv(q, wp.spatial_bottom(twists[h])))
+    nu = wp.spatial_vectord(v[0], v[1], v[2], w[0], w[1], w[2])
+    acc = wp.spatial_vectord()
+    if elapsed[i] > wp.float64(0.0):
+        acc = (nu - previous[i]) / elapsed[i]
+    previous[i] = nu
+    a = wp.vec3d(added[0] * v[0], added[1] * v[1], added[2] * v[2])
+    b = wp.vec3d(added[3] * w[0], added[4] * w[1], added[5] * w[2])
+    force = wp.cross(a, w) - wp.vec3d(added[0] * acc[0], added[1] * acc[1], added[2] * acc[2])
+    torque = (wp.cross(a, v) + wp.cross(b, w)
+              - wp.vec3d(added[3] * acc[3], added[4] * acc[4], added[5] * acc[5]))
+    wet = fractions[i]
+    body_f[h] = body_f[h] + wp.spatial_vector(wp.quat_rotate(q, wp.vec3(force)) * wet,
+                                              wp.quat_rotate(q, wp.vec3(torque)) * wet)
+
+
 class WarpVehicleHull:
     """Add supported CPU-model hull loads on one Warp device per Newton world.
 
@@ -115,14 +141,35 @@ class WarpVehicleHull:
                     "hydro_yawrate_heave_neg_coeff", "heave_extra_damping_n_per_mps"):
             if abs(getattr(hyd, key, 0.0)) > 1e-9:
                 unsupported.append(key)
-        if np.any(np.asarray(hyd.added_mass_diag) != 0):
-            unsupported.append("added_mass_diag")
+        added = np.asarray(hyd.added_mass_diag, dtype=np.float64)
+        if added.shape != (6,) or not np.isfinite(added).all() or np.any(added < 0):
+            raise ValueError("added_mass_diag must contain six finite nonnegative coefficients")
+        if np.any(added) and self.count != 1:
+            unsupported.append("added mass requires one world")
         if hyd.current_field_runtime.field.config.active:
             unsupported.append("current_field")
         if hs.active_body_components or hs.active_buoyancy_points or hs.hydrostatic_restoring_active:
             unsupported.append("weighted or restoring hydrostatics")
         if unsupported:
             raise ValueError("Unsupported Warp hull features: " + ", ".join(unsupported))
+        self.added_mass_active = bool(np.any(added))
+        if self.added_mass_active:
+            from .hull import inertia_diagnostics
+
+            body = int(runtime.base_id)
+            mass = float(runtime.model.body_mass[body])
+            inertia = float(np.min(runtime.model.body_inertia[body]))
+            rigid_lower_bound = np.r_[np.full(3, mass), np.full(3, inertia)]
+            _, radius = inertia_diagnostics(rigid_lower_bound, added)
+            if radius >= 1.0:
+                raise ValueError("Added-mass feedback fails the conservative inertia stability check")
+            self.added = wp.array(added, dtype=wp.float64, device=self.device)
+            self.previous = wp.zeros(self.count, dtype=wp.spatial_vectord, device=self.device)
+            self.elapsed = wp.zeros(self.count, dtype=wp.float64, device=self.device)
+            self._elapsed_host = wp.empty(self.count, dtype=wp.float64, device="cpu", pinned=self.device.is_cuda)
+            self._elapsed_view = self._elapsed_host.numpy()
+            self._interval_ready = False
+            self.launch = self._launch_added_mass
         if hs.cob_site_id < 0 or runtime.model.site_bodyid[hs.cob_site_id] != runtime.base_id:
             raise ValueError("Warp hull requires a CoB site attached to the root body")
         self.reference = wp.vec3(*runtime.model.body_ipos[runtime.base_id])
@@ -178,6 +225,28 @@ class WarpVehicleHull:
                           self.cob, self.center, self.surface, self.half_height, self.linear,
                           self.slope, self.blend, self.lift, self.torque_scale, self.heave_scale,
                           self.surface_heave, self.yaw_asymmetry, int(self.geometry is not None)])
+
+    def _launch_added_mass(self, state, reaction_world):
+        if not self._interval_ready:
+            raise ValueError("Added-mass history interval must be supplied before launch")
+        type(self).launch(self, state, reaction_world)
+        wp.launch(_added_mass_load, dim=self.count, device=self.device,
+                  inputs=[self.ids, state.body_q, state.body_qd, state.body_f, self.currents,
+                          self.fractions, self.added, self.previous, self.elapsed])
+        self._interval_ready = False
+
+    def set_history_interval(self, elapsed):
+        """Set the next interval, with zero reseeding acceleration history.
+
+        The caller must update the interval before every device step, including
+        graph replays. Graph replay bypasses Python launch-time validation.
+        """
+        if self.added_mass_active:
+            if not np.isfinite(elapsed) or elapsed < 0:
+                raise ValueError("History interval must be finite and nonnegative")
+            self._elapsed_view[0] = elapsed
+            wp.copy(self.elapsed, self._elapsed_host)
+            self._interval_ready = True
 
 
 @wp.kernel
