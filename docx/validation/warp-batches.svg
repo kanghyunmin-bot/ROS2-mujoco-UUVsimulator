@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 645" width="1150" height="645">
+<rect width="100%" height="100%" fill="white"/>
+<style>text{font-family:"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}</style>
+<text x="36.0" y="44.0" font-size="30" font-weight="700" text-anchor="start" fill="#173851">Resident hydrodynamic kernel cost</text>
+<text x="37.0" y="78.0" font-size="19" font-weight="400" text-anchor="start" fill="#466176">Warp 1.20.1  ·  float64  ·  105 hull samples per vehicle  ·  median of 100 measured repetitions</text>
+<rect x="217.0" y="110.0" width="20.0" height="15.0" fill="#173851"/>
+<text x="246.0" y="124.0" font-size="19" font-weight="500" text-anchor="start" fill="#173851">Ryzen 9 9950X3D</text>
+<rect x="532.0" y="110.0" width="20.0" height="15.0" fill="#087768"/>
+<text x="561.0" y="124.0" font-size="19" font-weight="500" text-anchor="start" fill="#173851">RTX 5080</text>
+<path d="M213.00 161.00L213.00 475.00" stroke="#d5e0e8" stroke-width="1.3" />
+<text x="213.0" y="507.0" font-size="18" font-weight="400" text-anchor="middle" fill="#466176">0.0</text>
+<path d="M401.00 161.00L401.00 475.00" stroke="#d5e0e8" stroke-width="1.3" />
+<text x="401.0" y="507.0" font-size="18" font-weight="400" text-anchor="middle" fill="#466176">0.2</text>
+<path d="M589.00 161.00L589.00 475.00" stroke="#d5e0e8" stroke-width="1.3" />
+<text x="589.0" y="507.0" font-size="18" font-weight="400" text-anchor="middle" fill="#466176">0.4</text>
+<path d="M777.00 161.00L777.00 475.00" stroke="#d5e0e8" stroke-width="1.3" />
+<text x="777.0" y="507.0" font-size="18" font-weight="400" text-anchor="middle" fill="#466176">0.6</text>
+<text x="965.0" y="507.0" font-size="18" font-weight="400" text-anchor="middle" fill="#466176">0.8</text>
+<text x="182.0" y="212.0" font-size="19" font-weight="500" text-anchor="end" fill="#173851">1 vehicle</text>
+<rect x="213.0" y="172.0" width="32.1" height="27.0" fill="#173851"/>
+<text x="255.1" y="192.0" font-size="17" font-weight="600" text-anchor="start" fill="#173851">0.0342</text>
+<rect x="213.0" y="205.0" width="70.5" height="27.0" fill="#087768"/>
+<text x="293.5" y="225.0" font-size="17" font-weight="600" text-anchor="start" fill="#087768">0.0750</text>
+<text x="182.0" y="317.0" font-size="19" font-weight="500" text-anchor="end" fill="#173851">32 vehicles</text>
+<rect x="213.0" y="277.0" width="116.1" height="27.0" fill="#173851"/>
+<text x="339.1" y="297.0" font-size="17" font-weight="600" text-anchor="start" fill="#173851">0.1236</text>
+<rect x="213.0" y="310.0" width="80.8" height="27.0" fill="#087768"/>
+<text x="303.8" y="330.0" font-size="17" font-weight="600" text-anchor="start" fill="#087768">0.0860</text>
+<text x="182.0" y="422.0" font-size="19" font-weight="500" text-anchor="end" fill="#173851">256 vehicles</text>
+<rect x="213.0" y="382.0" width="729.0" height="27.0" fill="#173851"/>
+<text x="952.0" y="402.0" font-size="17" font-weight="600" text-anchor="start" fill="#173851">0.7755</text>
+<rect x="213.0" y="415.0" width="137.7" height="27.0" fill="#087768"/>
+<text x="360.7" y="435.0" font-size="17" font-weight="600" text-anchor="start" fill="#087768">0.1464</text>
+<text x="587.0" y="541.0" font-size="18" font-weight="500" text-anchor="middle" fill="#466176">Kernel time per batch (ms)</text>
+<path d="M36.00 563.00L1114.00 563.00" stroke="#d5e0e8" stroke-width="1.3" />
+<text x="36.0" y="595.0" font-size="18" font-weight="400" text-anchor="start" fill="#466176">Inputs and outputs stay on the selected device. Costs exclude copies, solver, sensors, control and rendering.</text>
+<text x="36.0" y="622.0" font-size="18" font-weight="400" text-anchor="start" fill="#466176">Each batch size uses the same sampled-hull equations. These observations do not set a closed-loop speed limit.</text>
+</svg>

@@ -1,0 +1,78 @@
+{
+  "cases": [
+    {
+      "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+      "pressure": "GAMG",
+      "refinement_region": "inner coordinate bands",
+      "refinement": 1,
+      "reference_pitch_m": 0.025,
+      "speed_m_s": 0.5,
+      "mean_N": 11.578275999999999,
+      "rel_std": 5.786054581694831e-06,
+      "rel_drift": 2.677427969558558e-06,
+      "continuity": 1.53182e-10,
+      "residuals": {
+        "Ux": 3.71311e-06,
+        "Uy": 1.51408e-05,
+        "Uz": 1.75861e-05,
+        "p": 0.000115414,
+        "epsilon": 3.7981e-06,
+        "k": 6.00304e-06
+      },
+      "cells": 117458,
+      "h_m": 0.025,
+      "force_sha256": "0d6e64b27dbe52c1460896ab2c0018a5a9b43660444c164ceb3474f336b17e10"
+    },
+    {
+      "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+      "pressure": "GAMG",
+      "refinement_region": "inner coordinate bands",
+      "refinement": 2,
+      "reference_pitch_m": 0.025,
+      "speed_m_s": 0.5,
+      "mean_N": 11.556804,
+      "rel_std": 0.0007990617420865453,
+      "rel_drift": 0.004076473045662039,
+      "continuity": 2.28848e-09,
+      "residuals": {
+        "Ux": 5.10052e-05,
+        "Uy": 0.000323551,
+        "Uz": 0.000306019,
+        "p": 0.00200697,
+        "epsilon": 4.97722e-05,
+        "k": 0.000101335
+      },
+      "cells": 587032,
+      "h_m": 0.0125,
+      "force_sha256": "c626e6913248ea605f97adf67241df3d371ff5d3cf29c61f662ec300c8249d1a"
+    },
+    {
+      "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+      "pressure": "GAMG",
+      "refinement_region": "inner coordinate bands",
+      "refinement": 3,
+      "reference_pitch_m": 0.025,
+      "speed_m_s": 0.5,
+      "mean_N": 11.805942,
+      "rel_std": 0.0005814762059274582,
+      "rel_drift": 0.0015961115174037187,
+      "continuity": 6.58076e-09,
+      "residuals": {
+        "Ux": 8.62741e-05,
+        "Uy": 0.000466915,
+        "Uz": 0.000407434,
+        "p": 0.00275299,
+        "epsilon": 6.09274e-05,
+        "k": 0.000136796
+      },
+      "cells": 1749478,
+      "h_m": 0.008333333333333333,
+      "force_sha256": "ebdf7b71671ad248dfd3d93a469583c405886f56c44b2b3047502c1c0c276661"
+    }
+  ],
+  "monotone": false,
+  "finest_relative_delta": 0.021102763337309323,
+  "accepted": false,
+  "limitation": "Frozen voxel proxy only; domain, wall treatment and CAD fidelity unqualified.",
+  "status": "nonmonotone_or_flat"
+}

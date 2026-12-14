@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 692" width="1150" height="692">
+<rect width="100%" height="100%" fill="white"/>
+<style>text{font-family:"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}</style>
+<text x="36.0" y="44.0" font-size="30" font-weight="700" text-anchor="start" fill="#173851">Accuracy and computation on frozen training windows</text>
+<text x="37.0" y="78.0" font-size="19" font-weight="400" text-anchor="start" fill="#466176">Newton CPU  ·  5 runs × 10 s per variant  ·  49,500 timed steps per row  ·  sensor publication excluded</text>
+<text x="38.0" y="134.0" font-size="19" font-weight="600" text-anchor="start" fill="#173851">Variant</text>
+<text x="400.0" y="134.0" font-size="19" font-weight="600" text-anchor="start" fill="#173851">Objective</text>
+<text x="551.0" y="134.0" font-size="19" font-weight="600" text-anchor="start" fill="#173851">Computation P99 (ms)</text>
+<text x="991.0" y="134.0" font-size="19" font-weight="600" text-anchor="start" fill="#173851">Over budget</text>
+<path d="M36.00 154.00L1110.00 154.00" stroke="#d5e0e8" stroke-width="1.3" />
+<path d="M36.00 210.00L1110.00 210.00" stroke="#d5e0e8" stroke-width="1.3" />
+<path d="M36.00 266.00L1110.00 266.00" stroke="#d5e0e8" stroke-width="1.3" />
+<path d="M36.00 322.00L1110.00 322.00" stroke="#d5e0e8" stroke-width="1.3" />
+<path d="M36.00 378.00L1110.00 378.00" stroke="#d5e0e8" stroke-width="1.3" />
+<path d="M36.00 434.00L1110.00 434.00" stroke="#d5e0e8" stroke-width="1.3" />
+<path d="M36.00 490.00L1110.00 490.00" stroke="#d5e0e8" stroke-width="1.3" />
+<path d="M36.00 546.00L1110.00 546.00" stroke="#d5e0e8" stroke-width="1.3" />
+<text x="38.0" y="188.0" font-size="20" font-weight="400" text-anchor="start" fill="#173851">Standard 6-DOF</text>
+<text x="485.0" y="188.0" font-size="19" font-weight="500" text-anchor="end" fill="#173851">0.4151</text>
+<rect x="551.0" y="172.0" width="255.5" height="17.0" fill="#173851"/>
+<text x="959.0" y="188.0" font-size="18" font-weight="600" text-anchor="end" fill="#173851">0.426</text>
+<text x="1103.0" y="188.0" font-size="19" font-weight="500" text-anchor="end" fill="#173851">0.101%</text>
+<text x="38.0" y="244.0" font-size="20" font-weight="400" text-anchor="start" fill="#173851">Instantaneous motor</text>
+<text x="485.0" y="244.0" font-size="19" font-weight="500" text-anchor="end" fill="#173851">0.4259</text>
+<rect x="551.0" y="228.0" width="252.7" height="17.0" fill="#173851"/>
+<text x="959.0" y="244.0" font-size="18" font-weight="600" text-anchor="end" fill="#173851">0.421</text>
+<text x="1103.0" y="244.0" font-size="19" font-weight="500" text-anchor="end" fill="#173851">0.184%</text>
+<text x="38.0" y="300.0" font-size="20" font-weight="400" text-anchor="start" fill="#c45925">Axial inflow enabled</text>
+<text x="485.0" y="300.0" font-size="19" font-weight="500" text-anchor="end" fill="#c45925">0.3693</text>
+<rect x="551.0" y="284.0" width="344.4" height="17.0" fill="#c45925"/>
+<text x="959.0" y="300.0" font-size="18" font-weight="600" text-anchor="end" fill="#c45925">0.574</text>
+<text x="1103.0" y="300.0" font-size="19" font-weight="500" text-anchor="end" fill="#c45925">5.737%</text>
+<text x="38.0" y="356.0" font-size="20" font-weight="400" text-anchor="start" fill="#173851">No rotational damping</text>
+<text x="485.0" y="356.0" font-size="19" font-weight="500" text-anchor="end" fill="#173851">91.9358</text>
+<rect x="551.0" y="340.0" width="255.6" height="17.0" fill="#173851"/>
+<text x="959.0" y="356.0" font-size="18" font-weight="600" text-anchor="end" fill="#173851">0.426</text>
+<text x="1103.0" y="356.0" font-size="19" font-weight="500" text-anchor="end" fill="#173851">0.154%</text>
+<text x="38.0" y="412.0" font-size="20" font-weight="400" text-anchor="start" fill="#173851">Sealed displacement</text>
+<text x="485.0" y="412.0" font-size="19" font-weight="500" text-anchor="end" fill="#173851">0.4151</text>
+<rect x="551.0" y="396.0" width="258.8" height="17.0" fill="#173851"/>
+<text x="959.0" y="412.0" font-size="18" font-weight="600" text-anchor="end" fill="#173851">0.431</text>
+<text x="1103.0" y="412.0" font-size="19" font-weight="500" text-anchor="end" fill="#173851">0.196%</text>
+<text x="38.0" y="468.0" font-size="20" font-weight="600" text-anchor="start" fill="#087768">Previous DFKI fit</text>
+<text x="485.0" y="468.0" font-size="19" font-weight="500" text-anchor="end" fill="#087768">0.1521</text>
+<rect x="551.0" y="452.0" width="263.7" height="17.0" fill="#087768"/>
+<text x="959.0" y="468.0" font-size="18" font-weight="600" text-anchor="end" fill="#087768">0.439</text>
+<text x="1103.0" y="468.0" font-size="19" font-weight="500" text-anchor="end" fill="#087768">0.182%</text>
+<text x="38.0" y="524.0" font-size="20" font-weight="400" text-anchor="start" fill="#173851">Signed CFD on standard</text>
+<text x="485.0" y="524.0" font-size="19" font-weight="500" text-anchor="end" fill="#173851">0.4090</text>
+<rect x="551.0" y="508.0" width="261.9" height="17.0" fill="#173851"/>
+<text x="959.0" y="524.0" font-size="18" font-weight="600" text-anchor="end" fill="#173851">0.437</text>
+<text x="1103.0" y="524.0" font-size="19" font-weight="500" text-anchor="end" fill="#173851">0.208%</text>
+<path d="M851.00 155.00L851.00 551.00" stroke="#c45925" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="851.0" y="574.0" font-size="17" font-weight="600" text-anchor="middle" fill="#c45925">0.5 ms</text>
+<text x="37.0" y="614.0" font-size="18" font-weight="400" text-anchor="start" fill="#466176">Lower scores indicate smaller depth and angular-rate errors. The score averages 1, 3, 5 and 10 s horizons.</text>
+<text x="37.0" y="644.0" font-size="18" font-weight="400" text-anchor="start" fill="#466176">Screening requires P99 ≤ 0.5 ms and fewer than 1% of steps over 0.5 ms. Replay uses a 1 ms physics step.</text>
+<text x="37.0" y="674.0" font-size="18" font-weight="400" text-anchor="start" fill="#466176">The station includes additional controller and sensor work. Its deadlines are measured separately.</text>
+</svg>

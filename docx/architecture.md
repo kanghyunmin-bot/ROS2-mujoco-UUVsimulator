@@ -1,5 +1,7 @@
 # Architecture and design decisions
 
+See the [UT27 experimental record](validation/ut27-stage2.md) for the integrated load path, CFD screening, DFKI errors, timing and reproduction steps.
+
 ## BlueROV2 model boundaries
 
 | Component | Behavior | Record for comparisons |
@@ -188,13 +190,13 @@ On the 14 mm grid (212,142 cells), we fitted the 0.25 and 0.75 m/s points with n
 
 ```bash
 # Activate OpenFOAM v1912 and use fresh output directories.
-.venv/bin/python tools/foam_hull.py logs/fine --pitch 0.014
-.venv/bin/python tools/foam_hull.py logs/coarse --pitch 0.020 --speeds 0.5
+.venv/bin/python tools/foam_hull.py logs/fine --historical --pitch 0.014
+.venv/bin/python tools/foam_hull.py logs/coarse --historical --pitch 0.020 --speeds 0.5
 for case in logs/{fine,coarse}/[012]_*; do
   checkMesh -case "$case" > "$case/check.log" && simpleFoam -case "$case" > "$case/run.log" || exit 1
 done
 .venv/bin/python tools/fit_foam.py logs/fine logs/coarse logs/fit.json --profiles-out logs/profiles.json
-make headless ARGS="--engine newton --profile-file logs/profiles.json --profile bluerov2_cfd --steps 2000"
+make headless ARGS="--engine newton-mujoco --profile-file logs/profiles.json --profile bluerov2_cfd --steps 2000"
 ```
 
 ### Residuals against onboard measurements

@@ -1,0 +1,500 @@
+{
+  "by_vehicle_relative_velocity": {
+    "positive": {
+      "surge": {
+        "flow_sign": -1,
+        "linear_Ns_m": 0.02528401333333253,
+        "quadratic_Ns2_m2": 45.08185882666668,
+        "fit_residual_N": 0.0,
+        "reserved_error_N": -0.0012014866666625323,
+        "cases": [
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": -0.25,
+            "mean_N": 2.82393718,
+            "rel_std": 8.711440588485707e-06,
+            "rel_drift": 3.318062478975515e-05,
+            "continuity": 1.8044e-11,
+            "residuals": {
+              "Ux": 5.32483e-07,
+              "Uy": 1.74173e-06,
+              "Uz": 3.57319e-06,
+              "p": 1.32138e-05,
+              "epsilon": 3.41688e-07,
+              "k": 5.38353e-07
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "6df36273361918ea24f75a1fc4d71fc2e266061aafa1549d8d9144ca6ed5da1e"
+          },
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": -0.5,
+            "mean_N": 11.2843082,
+            "rel_std": 8.638730810374658e-06,
+            "rel_drift": 3.2877513926611713e-05,
+            "continuity": 3.59075e-11,
+            "residuals": {
+              "Ux": 5.29289e-07,
+              "Uy": 1.7377e-06,
+              "Uz": 3.55755e-06,
+              "p": 1.31749e-05,
+              "epsilon": 3.41807e-07,
+              "k": 5.35133e-07
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "1ae301e4e22d47c2c3e2471ea40f68ef1424cfb1485383cfda71de6c68a46a98"
+          },
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": -0.75,
+            "mean_N": 25.377508600000002,
+            "rel_std": 8.645781183905904e-06,
+            "rel_drift": 3.302136601390692e-05,
+            "continuity": 5.42731e-11,
+            "residuals": {
+              "Ux": 5.31979e-07,
+              "Uy": 1.74791e-06,
+              "Uz": 3.57076e-06,
+              "p": 1.32626e-05,
+              "epsilon": 3.4521e-07,
+              "k": 5.39128e-07
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "f6f320473d4d1450153cbf6c6a06f56983684292e2ace08d2cd2a752b2e14eb8"
+          }
+        ]
+      },
+      "sway": {
+        "flow_sign": -1,
+        "linear_Ns_m": 0.004885733333333617,
+        "quadratic_Ns2_m2": 70.13667786666667,
+        "fit_residual_N": 0.0,
+        "reserved_error_N": -0.00015766666666650053,
+        "cases": [
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": -0.25,
+            "mean_N": 4.3847638,
+            "rel_std": 2.064215951777383e-05,
+            "rel_drift": 0.00010081272792852706,
+            "continuity": 2.97916e-11,
+            "residuals": {
+              "Ux": 2.11685e-06,
+              "Uy": 4.21169e-07,
+              "Uz": 2.19634e-06,
+              "p": 1.72391e-05,
+              "epsilon": 5.09241e-07,
+              "k": 1.01573e-06
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "77242658d8631e89f28c6a8bb72a2b15b69179c0f67bc9c6777480e820b6b3dc"
+          },
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": -0.5,
+            "mean_N": 17.53677,
+            "rel_std": 2.0509279200375167e-05,
+            "rel_drift": 9.987015852955217e-05,
+            "continuity": 6.02734e-11,
+            "residuals": {
+              "Ux": 2.11859e-06,
+              "Uy": 4.19992e-07,
+              "Uz": 2.19023e-06,
+              "p": 1.72479e-05,
+              "epsilon": 5.08362e-07,
+              "k": 1.01387e-06
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "3cd384198c5334d6d0822016aefc10ead8bfbe7aac79b49bc2d85b3e8b4f3a67"
+          },
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": -0.75,
+            "mean_N": 39.4555456,
+            "rel_std": 2.0415922133546036e-05,
+            "rel_drift": 9.887583457980064e-05,
+            "continuity": 9.14913e-11,
+            "residuals": {
+              "Ux": 2.12625e-06,
+              "Uy": 4.20608e-07,
+              "Uz": 2.19146e-06,
+              "p": 1.72449e-05,
+              "epsilon": 5.0988e-07,
+              "k": 1.01467e-06
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "e31c783034b0470a79ee5b84c131d413a494832ddd4a71bbc1a73fe2ab560131"
+          }
+        ]
+      },
+      "heave": {
+        "flow_sign": -1,
+        "linear_Ns_m": 0.013059386666664221,
+        "quadratic_Ns2_m2": 81.85742197333335,
+        "fit_residual_N": 0.0,
+        "reserved_error_N": -0.0006620133333328226,
+        "cases": [
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": -0.25,
+            "mean_N": 5.119353719999999,
+            "rel_std": 0.00015846584765496656,
+            "rel_drift": 0.0006186210551592518,
+            "continuity": 5.26992e-10,
+            "residuals": {
+              "Ux": 6.90288e-05,
+              "Uy": 4.43281e-05,
+              "Uz": 9.56077e-06,
+              "p": 0.000286342,
+              "epsilon": 1.26489e-05,
+              "k": 2.14617e-05
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "c1026d9231868eb764601ea4b3af402c87b1d3073d75dc21894b532e0fcaa25d"
+          },
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": -0.5,
+            "mean_N": 20.4715472,
+            "rel_std": 0.0001579019943314231,
+            "rel_drift": 0.0006154102509652091,
+            "continuity": 1.06495e-09,
+            "residuals": {
+              "Ux": 6.95707e-05,
+              "Uy": 4.46537e-05,
+              "Uz": 9.62678e-06,
+              "p": 0.000288995,
+              "epsilon": 1.27392e-05,
+              "k": 2.15381e-05
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "5451dfa1db34c8b0cd4e6f1a2622349d0d341b6b143db6554d6674c42702bcdc"
+          },
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": -0.75,
+            "mean_N": 46.0545944,
+            "rel_std": 0.00015755436941182412,
+            "rel_drift": 0.0006138106386189196,
+            "continuity": 1.60082e-09,
+            "residuals": {
+              "Ux": 6.98655e-05,
+              "Uy": 4.48254e-05,
+              "Uz": 9.66162e-06,
+              "p": 0.000290718,
+              "epsilon": 1.27893e-05,
+              "k": 2.15834e-05
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "493367095b0cecb8b9fe0f3191b3925d2e64586cd3db177577f03582447acb54"
+          }
+        ]
+      }
+    },
+    "negative": {
+      "surge": {
+        "flow_sign": 1,
+        "linear_Ns_m": 0.023138440000008045,
+        "quadratic_Ns2_m2": 46.26237328,
+        "fit_residual_N": 0.0,
+        "reserved_error_N": -0.0011132599999950088,
+        "cases": [
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": 0.25,
+            "mean_N": 2.8971829399999995,
+            "rel_std": 6.133966787357871e-06,
+            "rel_drift": 4.093631726378914e-06,
+            "continuity": 1.51237e-10,
+            "residuals": {
+              "Ux": 3.65015e-06,
+              "Uy": 1.49009e-05,
+              "Uz": 1.73354e-05,
+              "p": 0.000113477,
+              "epsilon": 3.71733e-06,
+              "k": 5.89408e-06
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "b023b33b76672ac27c3c7f5170828aa4fdfcaf44174db9c848a692bb54cea4d1"
+          },
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": 0.5,
+            "mean_N": 11.578275799999998,
+            "rel_std": 5.801736226795006e-06,
+            "rel_drift": 2.711975474017811e-06,
+            "continuity": 3.1427e-10,
+            "residuals": {
+              "Ux": 3.71325e-06,
+              "Uy": 1.51404e-05,
+              "Uz": 1.7586e-05,
+              "p": 0.000115415,
+              "epsilon": 3.79812e-06,
+              "k": 6.00306e-06
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "781fbdf185d8620ad2ed85b58224b9757c1d365cc1bda98f92d0861eec5dfa19"
+          },
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": 0.75,
+            "mean_N": 26.0399388,
+            "rel_std": 5.516424099856222e-06,
+            "rel_drift": 1.8817248524823398e-06,
+            "continuity": 4.77545e-10,
+            "residuals": {
+              "Ux": 3.74568e-06,
+              "Uy": 1.52642e-05,
+              "Uz": 1.77144e-05,
+              "p": 0.000116442,
+              "epsilon": 3.83931e-06,
+              "k": 6.05865e-06
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "e4edb8077867760ac46350a5aad76da9d5c3f037efcff3ff6a25aaaaf6f50862"
+          }
+        ]
+      },
+      "sway": {
+        "flow_sign": 1,
+        "linear_Ns_m": 0.005946666666657065,
+        "quadratic_Ns2_m2": 69.15536213333334,
+        "fit_residual_N": 0.0,
+        "reserved_error_N": -0.00022273333333799883,
+        "cases": [
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": 0.25,
+            "mean_N": 4.3236968000000005,
+            "rel_std": 2.3610189160294924e-05,
+            "rel_drift": 0.00011301440008454918,
+            "continuity": 2.98954e-11,
+            "residuals": {
+              "Ux": 2.1865e-06,
+              "Uy": 4.68087e-07,
+              "Uz": 2.34568e-06,
+              "p": 1.77335e-05,
+              "epsilon": 5.5467e-07,
+              "k": 1.10703e-06
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "6603105be1fe550af5fdd461898254ed74c8d49b36ea734dfee74eb9cd2326cd"
+          },
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": 0.5,
+            "mean_N": 17.292036600000003,
+            "rel_std": 2.33781262243837e-05,
+            "rel_drift": 0.00011177399427888877,
+            "continuity": 5.978e-11,
+            "residuals": {
+              "Ux": 2.17098e-06,
+              "Uy": 4.63481e-07,
+              "Uz": 2.31975e-06,
+              "p": 1.76819e-05,
+              "epsilon": 5.52351e-07,
+              "k": 1.10129e-06
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "586bb7707b0785a06c3179ec0b161e6923537dd165cd7b92e20afa8fc1dd57a0"
+          },
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": 0.75,
+            "mean_N": 38.904351199999994,
+            "rel_std": 2.321563212028434e-05,
+            "rel_drift": 0.00011082564975408697,
+            "continuity": 8.86542e-11,
+            "residuals": {
+              "Ux": 2.15933e-06,
+              "Uy": 4.59813e-07,
+              "Uz": 2.29857e-06,
+              "p": 1.7593e-05,
+              "epsilon": 5.4907e-07,
+              "k": 1.09651e-06
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "13b765d8d08f13e3b2a978ded6addd812bc44b54d75fe5da4d48797c86801424"
+          }
+        ]
+      },
+      "heave": {
+        "flow_sign": 1,
+        "linear_Ns_m": 0.025186373333326108,
+        "quadratic_Ns2_m2": 77.5320231466667,
+        "fit_residual_N": 0.0,
+        "reserved_error_N": -0.0012262266666596133,
+        "cases": [
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": 0.25,
+            "mean_N": 4.852048040000001,
+            "rel_std": 0.00010451268742206837,
+            "rel_drift": 0.0005025877691022684,
+            "continuity": 1.02521e-10,
+            "residuals": {
+              "Ux": 1.24165e-05,
+              "Uy": 1.14274e-05,
+              "Uz": 3.37641e-06,
+              "p": 6.00331e-05,
+              "epsilon": 3.56889e-06,
+              "k": 5.4485e-06
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "ef537631a7e0985566e581dd728f69d94a63f30db735041374f66c678c6546e5"
+          },
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": 0.5,
+            "mean_N": 19.3968252,
+            "rel_std": 0.00010467104331082184,
+            "rel_drift": 0.0005035153897246525,
+            "continuity": 2.46214e-10,
+            "residuals": {
+              "Ux": 1.24496e-05,
+              "Uy": 1.14808e-05,
+              "Uz": 3.39483e-06,
+              "p": 6.0122e-05,
+              "epsilon": 3.59908e-06,
+              "k": 5.47422e-06
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "44c83d6c99d84b093b7191e729c079f1dfbf9916e55fd983d79a622692b39a09"
+          },
+          {
+            "geometry_sha256": "340f35deeacd08da80e016905e4ac0aa9a8095d21bccc3da42f9d9a5fbba918a",
+            "pressure": "PCG",
+            "refinement_region": "inner coordinate bands",
+            "refinement": 1,
+            "reference_pitch_m": 0.025,
+            "speed_m_s": 0.75,
+            "mean_N": 43.63065280000001,
+            "rel_std": 0.00010489725093665143,
+            "rel_drift": 0.0005044481021381563,
+            "continuity": 3.67742e-10,
+            "residuals": {
+              "Ux": 1.24652e-05,
+              "Uy": 1.15059e-05,
+              "Uz": 3.4038e-06,
+              "p": 6.01872e-05,
+              "epsilon": 3.61353e-06,
+              "k": 5.48478e-06
+            },
+            "cells": 117458,
+            "h_m": 0.025,
+            "force_sha256": "1e46d7a7d9a84288ccb1067a03251fc1321e89dc772a4c6f764d74ac615dfda8"
+          }
+        ]
+      }
+    }
+  },
+  "replacement": {
+    "linear_damping_linear": [
+      0.02528401333333253,
+      0.004885733333333617,
+      0.013059386666664221
+    ],
+    "quadratic_damping_linear": [
+      45.08185882666668,
+      70.13667786666667,
+      81.85742197333335
+    ],
+    "negative_velocity_linear_damping": [
+      0.023138440000008045,
+      0.005946666666657065,
+      0.025186373333326108
+    ],
+    "negative_velocity_quadratic_damping": [
+      46.26237328,
+      69.15536213333334,
+      77.5320231466667
+    ]
+  },
+  "accepted": false,
+  "scope": "Stationary voxel proxy in signed flow. Translation only. Unqualified for deployment."
+}
