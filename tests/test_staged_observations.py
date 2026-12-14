@@ -62,3 +62,47 @@ def test_overwrite_is_rejected():
     wire._pending_snapshot = object()
     with pytest.raises(RuntimeError, match="pending"):
         wire._stage_snapshot(None, None, None, None, None, None)
+
+
+def test_spin_reserve_is_opt_in_and_cannot_extend_step(monkeypatch):
+    from sim.runtime.headless_loop_runtime import _spin_reserve
+
+    monkeypatch.delenv("UUV_STEP_SPIN_US", raising=False)
+    assert _spin_reserve(.0005) == 0.
+    monkeypatch.setenv("UUV_STEP_SPIN_US", "125")
+    assert _spin_reserve(.0005) == pytest.approx(.000125)
+    with pytest.raises(ValueError):
+        _spin_reserve(.0001)
+    for bad in ("501", "nan", "inf", "-1"):
+        monkeypatch.setenv("UUV_STEP_SPIN_US", bad)
+        with pytest.raises(ValueError):
+            _spin_reserve(.001)
+
+
+@pytest.mark.parametrize("reserve", [0, 120, 500])
+def test_pacing_retains_step_and_sensor_counts(monkeypatch, reserve):
+    from sim.runtime import headless_loop_runtime as loop
+
+    class Clock:
+        now = 0.
+
+        def perf_counter(self):
+            self.now += .000001
+            return self.now
+
+        def sleep(self, duration):
+            assert duration >= 0
+            self.now += duration
+
+    monkeypatch.setenv("UUV_STEP_SPIN_US", str(reserve))
+    monkeypatch.delenv("UUV_STEP_TRACE", raising=False)
+    clock = Clock()
+    monkeypatch.setattr(loop, "time", clock)
+    calls = []
+    loop.run_headless_loop(stop_event=SimpleNamespace(is_set=lambda: False),
+                           max_steps=40, viewer_controls=SimpleNamespace(enable_pause=False),
+                           timestep=.0005, ros2_sensor_hz=100.,
+                           run_step=lambda paused, due: calls.append((clock.now, paused, due)))
+    assert len(calls) == 40 and not any(p for _, p, _ in calls)
+    assert [i for i, frame in enumerate(calls) if frame[2]] == [0, 20]
+    np.testing.assert_allclose([t for t, _, _ in calls], np.arange(40)*.0005, atol=4.e-6)

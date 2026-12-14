@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import time
 from typing import Any, Callable
@@ -29,6 +30,14 @@ def run_unpaced_loop(*, stop_event, max_steps: int, timestep: float, ros2_sensor
               f"steps/s={completed / elapsed:.1f} rtf={completed * timestep / elapsed:.4f}", flush=True)
 
 
+def _spin_reserve(timestep):
+    """Return an optional final busy-wait interval, bounded by one tick and 500 us."""
+    reserve = float(os.environ.get("UUV_STEP_SPIN_US", "0")) * 1.e-6
+    if not math.isfinite(reserve) or reserve < 0 or reserve > min(timestep, .0005):
+        raise ValueError("UUV_STEP_SPIN_US must be finite, nonnegative and within one tick and 500 us")
+    return reserve
+
+
 def run_headless_loop(
     *,
     stop_event: Any,
@@ -48,6 +57,8 @@ def run_headless_loop(
         f"max_step_lag={cadence.max_step_lag_s:.3f}s max_sensor_lag={cadence.max_sensor_lag_s:.3f}s",
         flush=True,
     )
+    reserve = _spin_reserve(timestep)
+    print(f"[runtime] step_spin_us={reserve * 1.e6:g}", flush=True)
     trace = None
     if path := os.environ.get("UUV_STEP_TRACE"):
         from .step_trace import StepTrace
@@ -60,7 +71,9 @@ def run_headless_loop(
         # clock should wake the loop.  A stale sensor clock here would busy-spin.
         next_event_wall = next_step_wall
         if now_wall + 1.0e-9 < next_event_wall:
-            time.sleep(min(next_event_wall - now_wall, cadence.max_sleep_s))
+            delay = next_event_wall - now_wall - reserve
+            if delay > 0.:
+                time.sleep(min(delay, cadence.max_sleep_s))
             continue
 
         is_paused = bool(viewer_controls.enable_pause and viewer_controls.paused)
