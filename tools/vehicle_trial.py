@@ -15,6 +15,7 @@ import resource
 import subprocess
 import sys
 import time
+from unittest.mock import patch
 
 import numpy as np
 
@@ -42,8 +43,9 @@ def waveform(scenario, updates):
         raise ValueError("Invalid scenario or duration")
     pwm = np.full((updates, 6), 1500, dtype=int)
     if scenario == "cycle":
-        directions = np.array([[-1, -1, 1, 1, 0, 0], [1, -1, 1, -1, 0, 0],
-                               [0, 0, 0, 0, -1, -1], [1, -1, -1, 1, 0, 0]])
+        # The replay input already includes the first two ESC reversals.
+        directions = np.array([[1, 1, 1, 1, 0, 0], [1, -1, -1, 1, 0, 0],
+                               [0, 0, 0, 0, -1, -1], [1, -1, 1, -1, 0, 0]])
         for i in range(updates):
             axis, slot = divmod(i, 100)
             pwm[i] += directions[axis % 4] * (55 if slot < 35 else -55 if slot < 70 else 0)
@@ -72,7 +74,7 @@ def runtime_options(scenario):
 
 
 def load_plant(options):
-    os.environ.update(UUV_RUN_MODE="plant_replay", ROS2_UUV_ALLOW_RCOUT_PLANT_OVERRIDE="1",
+    environment = dict(UUV_RUN_MODE="plant_replay", ROS2_UUV_ALLOW_RCOUT_PLANT_OVERRIDE="1",
                       ROS2_UUV_SITL_ALLOW_DIRECT_CMD="0", UUV_STARTUP_ALIGNMENT_HOLD="0",
                       UUV_MJ_THRUSTER_DEBUG_CSV="", UUV_REAL_START_SEED_THRUSTER_STATE="0",
                       UUV_MUJOCO_STEP_STATS="0")
@@ -83,7 +85,8 @@ def load_plant(options):
     args = runner.build_parser().parse_args(options)
     if args.sitl or args.ros2:
         raise ValueError("A physics trial cannot drive an external link")
-    return create_runtime(args)
+    with patch.dict(os.environ, environment):
+        return create_runtime(args)
 
 
 def run(out, engine, scenario, seconds, warmup, profile, extra=()):
@@ -168,6 +171,13 @@ def run(out, engine, scenario, seconds, warmup, profile, extra=()):
                  profile_sha256=digest(PLANT / "config/sim_profiles_bluerov2.json"),
                  scene_sha256=digest(PLANT / "scenes/bluerov2_research_pool_scene.xml"),
                  measured=timing(elapsed[skip:]), scope="One vehicle, physics step with raw servo conversion. No sensors, FCU, wall pacing or renderer. Loop time also includes command insertion and trace capture. Root kinetic energy excludes visual rotors.")
+    if getattr(driver, "resident_cuda", False):
+        stats.update(device=str(driver.plant.device), cuda_graph=driver.graph,
+                     gpu_name=driver.plant.device.name, graphs=len(driver.plant.graphs),
+                     input_bytes=driver.upload_bytes, readback_bytes=driver.plant.steps*driver.plant.view.nbytes,
+                     stream_wait_s=driver.sync_s)
+    else:
+        stats.update(device="cpu", cuda_graph=False)
     (out / "metrics.json").write_text(json.dumps(stats, indent=2, allow_nan=False) + "\n")
     return stats
 
@@ -238,6 +248,8 @@ def main():
     trial = modes.add_parser("run")
     trial.add_argument("output", type=Path)
     trial.add_argument("--engine", choices=("mujoco", "newton-mujoco"), required=True)
+    trial.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    trial.add_argument("--cuda-graph", action=argparse.BooleanOptionalAction, default=None)
     trial.add_argument("--seconds", type=int, default=10)
     trial.add_argument("--warmup", type=float, default=.5)
     trial.add_argument("--scenario", choices=SCENARIOS, default="cycle")
@@ -247,7 +259,10 @@ def main():
         score.add_argument(name, type=Path)
     args = cli.parse_args()
     if args.action == "run":
-        print(run(args.output, args.engine, args.scenario, args.seconds, args.warmup, args.profile)["measured"])
+        extra = ["--device", args.device]
+        if args.cuda_graph is not None:
+            extra.append("--cuda-graph" if args.cuda_graph else "--no-cuda-graph")
+        print(run(args.output, args.engine, args.scenario, args.seconds, args.warmup, args.profile, extra)["measured"])
     else:
         records = compare(args.reference, args.candidate, args.output, args.thresholds)
         print(records)

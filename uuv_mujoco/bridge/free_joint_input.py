@@ -3,7 +3,7 @@
 import mujoco as mj
 import numpy as np
 
-from .rigid_sensors import BodyMotion, SensorMounts
+from .rigid_sensors import BodyMotion, MountInputs, SensorMounts
 from .ros2_math_quat import quat_wxyz_to_rotmat
 
 
@@ -34,6 +34,8 @@ class FreeJointInput:
             raise ValueError("Invalid sensor mount offset")
         offsets.flags.writeable = False
         self.mounts = SensorMounts(*offsets)
+        self.device_sample = None
+        self._device_sample_started = False
         self.model = model
         self.scene = mj.MjData(model)
         # A50 axes come from the actual mount. Apply the optional trim only once.
@@ -48,9 +50,25 @@ class FreeJointInput:
         q = data.qpos[self.q:self.q+7]
         v = data.qvel[self.v:self.v+6]
         a = data.qacc[self.v:self.v+6]
-        return self.mounts.observe(BodyMotion(
+        motion = BodyMotion(
             float(data.time), q[:3], q[3:], v[:3], v[3:], a[:3], a[3:], self.model.opt.gravity,
-        ))
+        )
+        if self.device_sample is None:
+            return self.mounts.observe(motion)
+        # The hook owns clock matching. It returns None if no matching device
+        # sample exists. Only the initial unstepped observation may fall back.
+        sample = self.device_sample(motion.time_s)
+        if sample is None:
+            if self._device_sample_started:
+                raise ValueError("Missing or stale device sensor sample")
+            return self.mounts.observe(motion)
+        sample = np.asarray(sample, dtype=np.float64)
+        if sample.shape != (12,) or not np.isfinite(sample).all():
+            raise ValueError("Invalid device sensor sample")
+        sample = sample.copy()
+        self._device_sample_started = True
+        return MountInputs(motion, quat_wxyz_to_rotmat(motion.quaternion_wxyz), motion.omega_body,
+                           sample[:3], sample[3:6], sample[6:9], sample[9:12])
 
     def geometry(self, data):
         """Update acoustic ray geometry at the current pose, leaving the plant untouched."""

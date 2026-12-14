@@ -83,13 +83,23 @@ def worst_lateness(path, warmup, seconds):
                 consecutive_late_through_peak=i-first+1)
 
 
-def trial(directory, engine, repeat, revision, seconds):
+def trial(directory, engine, repeat, revision, seconds, *, device='cpu', graph=False):
     d = directory / f"{engine}-{repeat}"
     if not (d/"finish.txt").is_file() or (d/"revision.txt").read_text().strip() != revision:
         raise ValueError(f"Missing finish stamp or mixed revision in {d}")
     motion = read(d/"logs"/f"viser-{engine}.json")
     station = read(d/"station.json")
     validate_station(station, motion, engine)
+    log = (d/"station.log").read_text(errors="replace")
+    for source in (station, motion):
+        if source.get("device", "cpu") != device or source.get("cuda_graph", False) is not graph:
+            raise ValueError(f"Device or graph mismatch in {d}")
+    if device == "cuda":
+        marker = f"[physics] CUDA ready device=cuda:0 graph={int(graph)}"
+        observed_graphs = 2 if graph else 0
+        if (marker not in log.splitlines() or f"CUDA tick=4 graphs={observed_graphs} " not in log
+                or "sensor_mounts=1" not in log):
+            raise ValueError(f"Missing evidence for CUDA solver, graph or mounted sensors in {d}")
     trace = d/"steps.bin"
     report = summarize(trace, 5., seconds)
     if report != read(d/"timing.json") or report["dt_s"] != .0005:
@@ -106,7 +116,7 @@ def trial(directory, engine, repeat, revision, seconds):
     observed = [x for x in observations if x is not None]
     def timestamp(name):
         return datetime.fromisoformat((d/name).read_text().strip())
-    result = dict(engine=engine, repeat=repeat, revision=revision,
+    result = dict(engine=engine, device=device, cuda_graph=graph, repeat=repeat, revision=revision,
                   wall_s=seconds, completed=n, hz=report["hz"], rtf=report["rtf"],
                   p50_ms=compute["p50"], p95_ms=compute["p95"], p99_ms=compute["p99"],
                   p99_9_ms=compute["p99_9"], max_compute_ms=report["max_compute_ms"],
@@ -119,7 +129,7 @@ def trial(directory, engine, repeat, revision, seconds):
                   clock_gaps=watch["sequence_gaps"], observed_stick_changes=len(observed),
                   median_panel_ms=median(observed) if observed else None,
                   launch_to_health_s=(timestamp("health.txt")-timestamp("start.txt")).total_seconds(),
-                  **window, **phase_medians((d/'station.log').read_text(errors='replace')))
+                  **window, **phase_medians(log))
     for k, v in station["sensors"].items():
         for field in ("packets", "discontinuities", "modeled_median_ms", "modeled_max_ms"):
             result[k+"_"+field] = v[field]
@@ -138,21 +148,27 @@ def main():
                    help="Write observations, then fail if any paced timing or delivery target was missed")
     p.add_argument("--repeats", type=int, default=3)
     p.add_argument("--seconds", type=int, default=600)
+    p.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    p.add_argument("--cuda-graph", action=argparse.BooleanOptionalAction, default=None)
     args = p.parse_args()
+    if args.device == "cpu" and args.cuda_graph:
+        p.error("Graph replay requires CUDA")
+    engines = ENGINES if args.device == "cpu" else ("newton-mujoco",)
+    graph = args.device == "cuda" and args.cuda_graph is not False
     if args.repeats < 1 or args.seconds < 60:
         p.error("Need at least one repeat and 60 seconds")
     rev = (args.directory/"revision.txt").read_text().strip()
     if len(rev) != 40 or any(c not in "0123456789abcdef" for c in rev):
         p.error("expected the full committed trial revision")
-    records = [trial(args.directory, engine, i, rev, args.seconds)
-               for engine in ENGINES for i in range(1, args.repeats+1)]
+    records = [trial(args.directory, engine, i, rev, args.seconds, device=args.device, graph=graph)
+               for engine in engines for i in range(1, args.repeats+1)]
     args.output.mkdir(exist_ok=False, parents=True)
     with (args.output/"station-trials.csv").open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(records[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(records)
     (args.output/"station-trials.json").write_text(json.dumps(records, indent=2, allow_nan=False)+"\n")
-    for engine in ENGINES:
+    for engine in engines:
         print(engine, {key: median(r[key] for r in records if r["engine"] == engine)
                        for key in ("hz", "rtf", "p50_ms", "p95_ms", "p99_ms", "over_budget_pct",
                                    "late_finish_pct", "mean_cpu_pct", "peak_rss_mib")})

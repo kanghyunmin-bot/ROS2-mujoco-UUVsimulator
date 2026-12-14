@@ -42,6 +42,13 @@ For the [read-only viewer](docx/validation/zenoh-view.png), run `make web-setup`
 
 `make run`, `make headless`, managed SITL and Viser select `newton-mujoco` for the standard pool. For a reference run, use `make headless ARGS="--engine mujoco --steps 2000"`. The older `--engine newton` selects SolverSemiImplicit. Check the [migration table](docx/migration.md#default-cpu-engine-after-d0935b1) for custom scenes and direct ROS. See the [qualification procedure](docx/communication.md#cpu-qualification) to check the installed environment.
 
+The [CPU qualification](docx/validation/ut27-cpu.md) records missed
+per-step deadlines even at an average 2 kHz. For experimental RTX execution,
+use `make viser DEVICE=cuda` or `make research DEVICE=cuda ARGS="--check"`.
+The station reports the execution device. CUDA uses Newton/MJWarp with
+resident thrust and hull loads. `GRAPH=0` selects plain kernel launches.
+The default remains CPU.
+
 ## Newton and Zenoh experiments
 
 Set `ARDUPILOT_ROOT` and run `make setup`, `make research-setup` and `make research` in order.

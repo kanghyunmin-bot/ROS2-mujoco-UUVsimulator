@@ -55,8 +55,15 @@ def _cylinder(radius, half_length, normal, depth):
     weights = _WEIGHTS * ((hi - lo) / 2)
     z = (hi + lo) / 2 + (hi - lo) / 2 * _NODES
     cut = np.clip((depth - axial * z) / radial, -radius, radius)
-    chord = np.sqrt(np.maximum(0., radius**2 - cut**2))
+    chord = np.sqrt(np.maximum(0., (radius + cut) * (radius - cut)))
     area = radius**2 * np.arccos(-cut / radius) + cut * chord
+    # The two terms above cancel near the bottom tangent. Integrating the
+    # circular chord gives this convergent small-cap expansion instead.
+    height = radius + cut
+    ratio = height / radius
+    thin = height < radius * 1.e-4
+    area[thin] = (4 / 3 * np.sqrt(2 * radius) * height[thin] * np.sqrt(height[thin])
+                  * (1 - 3 / 20 * ratio[thin] - 3 / 224 * ratio[thin]**2))
     full = pi * radius**2 * (lo + length)
     volume = full + weights @ area
     if volume <= 0:

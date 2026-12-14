@@ -235,6 +235,8 @@
   "physics.thruster_performance.ThrusterPerformance.selected_voltage": "selected_voltage: float | None",
   "physics.thruster_performance.load_thruster_performance": "(path: Path, requested_voltage: float) -> tuple[ThrusterPerformance, str | None]",
   "pilot.Options": "@dataclass class()",
+  "pilot.Options.cuda_graph": "cuda_graph: bool | None = None",
+  "pilot.Options.device": "device: str = 'cpu'",
   "pilot.Options.engine": "engine: str = DEFAULT_ENGINE",
   "pilot.Options.instance": "instance: int = 74",
   "pilot.Options.profile": "profile: str = 'bluerov2_cfd'",

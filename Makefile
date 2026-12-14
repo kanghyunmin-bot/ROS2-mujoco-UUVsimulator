@@ -2,6 +2,8 @@
 .DEFAULT_GOAL := help
 SIM_ENV ?= .venv
 PYTHON ?= $(SIM_ENV)/bin/python
+DEVICE ?= cpu
+DEVICE_FLAGS = --device $(DEVICE) $(if $(filter 0,$(GRAPH)),--no-cuda-graph,$(if $(filter 1,$(GRAPH)),--cuda-graph))
 RUNNER := uuv_mujoco/run_uuv_mujoco.py
 DOC_ENV ?= .venv-docs
 DOC_TARGETS := docs-setup docs docs-serve docs-api docs-check docs-snapshot
@@ -23,10 +25,10 @@ setup:
 	$(PYTHON) -m pip install -r requirements.txt
 
 run:
-	$(PYTHON) $(RUNNER) $(ARGS)
+	$(PYTHON) $(RUNNER) $(DEVICE_FLAGS) $(ARGS)
 
 headless:
-	$(PYTHON) $(RUNNER) --headless $(ARGS)
+	$(PYTHON) $(RUNNER) --headless $(DEVICE_FLAGS) $(ARGS)
 
 test:
 	$(PYTHON) -m pytest -q tests
@@ -40,7 +42,12 @@ research-setup: sitl-setup
 	$(PYTHON) -m pip install -r requirements-research.txt
 
 research:
-	SIM_ENV=$(SIM_ENV) $(PYTHON) -m uuv_mujoco.sitl --zenoh --profile bluerov2_cfd $(ARGS)
+ifdef WORLDS
+	@test "$(DEVICE)" = cuda || { echo "Independent worlds require DEVICE=cuda" >&2; exit 2; }
+	$(PYTHON) -m tools.vehicle_worlds --worlds $(WORLDS) $(if $(filter 0,$(GRAPH)),--no-cuda-graph) --output "$(if $(OUTPUT),$(OUTPUT),logs/worlds-$(WORLDS)-$$(date +%Y%m%d-%H%M%S))" $(ARGS)
+else
+	SIM_ENV=$(SIM_ENV) $(PYTHON) -m uuv_mujoco.sitl --zenoh --profile bluerov2_cfd $(DEVICE_FLAGS) $(ARGS)
+endif
 
 .PHONY: transport-check ros2-adapter
 transport-check:
@@ -54,7 +61,7 @@ viser-setup: research-setup
 	$(PYTHON) -m pip install -r requirements-viser.txt
 
 viser:
-	$(PYTHON) -m uuv_mujoco.viser_app $(ARGS)
+	$(PYTHON) -m uuv_mujoco.viser_app $(DEVICE_FLAGS) $(ARGS)
 
 motion-check:
 	$(PYTHON) -m tools.motion_check $(ARGS)

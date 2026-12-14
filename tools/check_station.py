@@ -68,10 +68,29 @@ def drive_dynamic(state, read, send, seconds):
     return state, result
 
 
+def _check_physics_ready(log, engine, device, graph):
+    """Check the actual child process selection before accepting station telemetry."""
+    marker = (f"[physics] CUDA ready device=cuda:0 graph={int(graph)}" if device == "cuda"
+              else f"[physics] engine={engine} ")
+    lines = log.splitlines()
+    ready = marker in lines if device == "cuda" else any(line.startswith(marker) for line in lines)
+    require(ready, f"Missing physics readiness marker: {marker}")
+
+
+def _check_device(state, args):
+    """Require CUDA metadata while accepting historical CPU-only fixtures."""
+    from uuv_mujoco.physics.engines import _use_cuda_graph
+    device = getattr(args, "device", "cpu")
+    graph = _use_cuda_graph(args.engine, device, getattr(args, "cuda_graph", None))
+    require(state.get("device", "cpu") == device, f"Wrong device: {state.get('device')}")
+    require(state.get("cuda_graph", False) is graph, f"Wrong CUDA Graph: {state.get('cuda_graph')}")
+
+
 def test(ws, args, report, clock):
     def read():
         state = json.loads(ws.recv(timeout=3))
         require(state["engine"] == args.engine, f'Wrong engine: {state["engine"]}')
+        _check_device(state, args)
         return state
 
     def wait(predicate, seconds):
@@ -192,16 +211,26 @@ def main():
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--zenoh-port", type=int, default=7550)
     p.add_argument("--engine", choices=ENGINES, default=DEFAULT_ENGINE)
+    p.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    p.add_argument("--cuda-graph", action=argparse.BooleanOptionalAction, default=None)
     p.add_argument("--seconds", type=float, default=15)
     p.add_argument("--motion", action="store_true")
     p.add_argument("--dynamic", action="store_true", help="Run sustained changing manual input")
     p.add_argument("--sensors", action="store_true", help="Audit all native sensor sequences")
     p.add_argument("--observe", action="store_true", help="Skip manual input")
     p.add_argument("--report", type=Path, required=True)
+    p.add_argument("--physics-log", type=Path, help="Verify the selected physics child readiness marker")
     args = p.parse_args()
+    from uuv_mujoco.physics.engines import _use_cuda_graph
+    try:
+        args.cuda_graph = _use_cuda_graph(args.engine, args.device, args.cuda_graph)
+    except ValueError as exc:
+        p.error(str(exc))
     require(sum((args.observe, args.motion, args.dynamic)) <= 1, "Choose observation, motion, or dynamic input")
     require(0 < args.seconds < float("inf"), "Choose a finite positive interval")
     require(0 < args.port < 65536 and 0 < args.zenoh_port < 65536, "Invalid local ports")
+    if args.physics_log is not None:
+        _check_physics_ready(args.physics_log.read_text(), args.engine, args.device, args.cuda_graph)
     host = f"127.0.0.1:{args.port}"
     origin = "http://" + host
     http = build_opener(ProxyHandler({}))
@@ -225,7 +254,7 @@ def main():
             if not errors:
                 errors.append(str(exc))
 
-    report = dict(engine=args.engine, source="Viser control WebSocket and local Zenoh clock")
+    report = dict(engine=args.engine, device=args.device, cuda_graph=args.cuda_graph, source="Viser control WebSocket and local Zenoh clock")
     with client(args.zenoh_port) as session, session.declare_subscriber(PREFIX+("*" if args.sensors else "clock"), capture):
         with connect(f"ws://{host}/control", origin=origin, proxy=None, close_timeout=1) as ws:
             start = test(ws, args, report, clock)

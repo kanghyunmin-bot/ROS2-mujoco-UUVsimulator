@@ -69,7 +69,17 @@ def create_runner_step_setup(
         )
 
     integrator = mujoco_module
-    if getattr(args, "engine", "mujoco") == "newton":
+    from physics.engines import _use_cuda_graph
+    device = getattr(args, "device", "cpu")
+    graph = _use_cuda_graph(getattr(args, "engine", "mujoco"), device, getattr(args, "cuda_graph", None))
+    if device == "cuda":
+        if getattr(args, "ros2", False):
+            raise ValueError("Use the Zenoh ROS adapter with newton-mujoco")
+        from physics.newton_cuda_step import NewtonCudaStep
+        integrator = NewtonCudaStep(mujoco_module, initial_setup.model, initial_setup.data,
+                                    args.scene, physics, graph=graph,
+                                    source=getattr(control_setup.ros_bridge_runtime.get(), "sensor_input", None))
+    elif getattr(args, "engine", "mujoco") == "newton":
         from physics.legacy.semi_implicit import NewtonStep
         integrator = NewtonStep(mujoco_module, initial_setup.model)
     elif getattr(args, "engine", "mujoco") == "newton-mujoco":

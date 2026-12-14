@@ -65,6 +65,14 @@ def _session_options(sim_args, ros2):
         if not 1 <= options.zenoh_port <= 65535:
             raise ValueError("Invalid --zenoh-port")
         forwarded.extend(["--zenoh", "--zenoh-port", str(options.zenoh_port)])
+    from .physics.engines import DEFAULT_ENGINE, ENGINES, _use_cuda_graph
+    device_parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False, exit_on_error=False)
+    device_parser.add_argument("--engine", choices=ENGINES, default=DEFAULT_ENGINE)
+    device_parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    device_parser.add_argument("--cuda-graph", action=argparse.BooleanOptionalAction, default=None)
+    selected, _ = device_parser.parse_known_args(forwarded)
+    options.device = selected.device
+    options.cuda_graph = _use_cuda_graph(selected.engine, selected.device, selected.cuda_graph)
     return options, forwarded
 
 
@@ -123,7 +131,8 @@ def simulation(ardupilot_root, *, sdk_port=14540, sim_port=9002, ros2=False,
                     UUV_LOCAL_RENDER=str(int(render))))
         child.close()
         cleanup.callback(_stop, sim, group=True)
-        sub = cleanup.enter_context(connect_ardusub(sdk_port))
+        connection = connect_ardusub(sdk_port, timeout=60.) if options.device == "cuda" else connect_ardusub(sdk_port)
+        sub = cleanup.enter_context(connection)
         sub._plant_socket = parent
         if fcu.poll() is not None or sim.poll() is not None:
             raise RuntimeError(f"Startup failed, check {work}/ardusub.log and simulator output")

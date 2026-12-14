@@ -173,7 +173,7 @@ function update(){
   const count=s.sensor_seq?.filter(v=>v!=null).length||0;
   chip("armStatus",!ok?"Offline":armed?"Armed":s.phase==="Warmup"?"Warming up":"Disarmed",armed?"warn":"");
   chip("link",ok?"Zenoh "+count+"/4":"Connecting",ok&&count===4?"good":"warn");
-  show("engine",s.engine==="newton-mujoco"?"SolverMuJoCo":s.engine==="newton"?"Newton CPU":"MuJoCo");
+  show("engine",(s.engine==="newton-mujoco"?"SolverMuJoCo":s.engine==="newton"?"Newton":"MuJoCo")+" · "+(s.device==="cuda"?"CUDA"+(s.cuda_graph?" Graph":" Plain"):"CPU"));
   show("time",s.sim!=null?new Date(s.sim/1e6).toISOString().substring(11,19):"--:--:--");
   show("rtf","RTF "+num(s.rtf,3));
   show("speed",s.frd?num(Math.hypot(...s.frd),3):"—");

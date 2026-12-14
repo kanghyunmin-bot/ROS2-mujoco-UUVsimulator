@@ -32,6 +32,8 @@ def panel(pilot):
             pass
         return None
 
+    from .physics.engines import _use_cuda_graph
+
     stamp = time.monotonic()
     vehicle, power = packet("vehicle"), packet("battery")
     imu, bar, dvl, ping = map(packet, SENSORS)
@@ -44,6 +46,8 @@ def panel(pilot):
         stamp=stamp, sim=clock.get("sim_ns"), phase=pilot.phase, status=pilot.status,
         online=bool(clock and vehicle.get("connected") and frame is not None),
         armed=vehicle.get("armed"), manual=pilot.manual, engine=pilot.options.engine,
+        device=pilot.options.device,
+        cuda_graph=_use_cuda_graph(pilot.options.engine, pilot.options.device, pilot.options.cuda_graph),
         enabled=vehicle.get("manual_enabled"), feedback=vehicle.get("manual_active"),
         input_seq=vehicle.get("last_manual_seq"), rejected=vehicle.get("rejected"),
         result=pilot.results[-1] if pilot.results else None,
@@ -266,10 +270,17 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--engine", choices=ENGINES, default=DEFAULT_ENGINE)
     parser.add_argument("--profile", default="bluerov2_cfd")
+    parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    parser.add_argument("--cuda-graph", action=argparse.BooleanOptionalAction, default=None)
     args = parser.parse_args()
     if not 1 <= args.port < 65535:
         parser.error("Choose a valid port below 65535")
-    options = Options(engine=args.engine, profile=args.profile, instance=75,
+    from .physics.engines import _use_cuda_graph
+    try:
+        graph = _use_cuda_graph(args.engine, args.device, args.cuda_graph)
+    except ValueError as exc:
+        parser.error(str(exc))
+    options = Options(engine=args.engine, profile=args.profile, device=args.device, cuda_graph=graph, instance=75,
                       sdk_port=14642, sim_port=9106, zenoh_port=7550,
                       report=Path(f"logs/viser-{args.engine}.json"))
     def shutdown(*_):

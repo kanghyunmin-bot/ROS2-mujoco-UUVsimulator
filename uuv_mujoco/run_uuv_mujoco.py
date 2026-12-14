@@ -12,7 +12,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from physics.engines import select_engine
+from physics.engines import _use_cuda_graph, select_engine
 from sim.runtime.cli import build_runner_parser
 from sim.runtime.control_bridge_setup import create_runtime_control_bridge_setup
 from sim.runtime.env import env_flag as _env_flag
@@ -64,7 +64,11 @@ def main() -> None:
         return
 
     args.engine = select_engine(args, replay=profile_setup.plant_replay_direct_rcout)
-    print(f"[physics] engine={args.engine} mujoco={mujoco.__version__}", flush=True)
+    try:
+        args.cuda_graph = _use_cuda_graph(args.engine, args.device, args.cuda_graph)
+    except ValueError as error:
+        parser.error(str(error))
+    print(f"[physics] engine={args.engine} mujoco={mujoco.__version__} device={args.device}", flush=True)
     with ros_transport(args.ros2):
         _run(args, profile_setup)
 

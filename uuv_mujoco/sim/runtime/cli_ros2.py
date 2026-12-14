@@ -19,6 +19,10 @@ def add_ros2_args(parser: argparse.ArgumentParser) -> None:
         "Direct ROS, replay, other scenes and built-in fluid use mujoco. "
         "Use newton for the legacy semi-implicit solver."
     ))
+    parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu",
+                        help="Run physics on CPU or on the first visible CUDA device with Newton/MJWarp")
+    parser.add_argument("--cuda-graph", action=argparse.BooleanOptionalAction, default=None,
+                        help="Replay one causal step at a time. Enabled by default on CUDA")
     parser.add_argument("--zenoh", action="store_true", help="Native modeled sensor stream on loopback")
     parser.add_argument("--zenoh-port", type=int, default=7448)
     parser.add_argument(

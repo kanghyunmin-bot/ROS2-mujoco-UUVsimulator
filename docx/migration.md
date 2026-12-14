@@ -1,5 +1,14 @@
 # Migration guide
 
+## Optional CUDA execution
+
+The two trailing fields on `pilot.Options` are `device="cpu"` and
+`cuda_graph=None`. Existing CPU invocations need no changes. Select
+`--device cuda` with `--engine newton-mujoco` to use MJWarp on the first
+visible CUDA GPU. Graph replay is on by default for this device. Use
+`--no-cuda-graph` for plain execution. The device is selected at startup.
+Restart the simulation to change it. Unsupported combinations fail explicitly.
+
 ## Mounted sensor inputs
 
 After `75d2227`, the native runtime requires a free `base_link` with rigidly attached `imu_site`, `bar30_site` and `dvl_site`. Enable the IMU, Bar30 and A50 models. When using Ping360, provide its configured mount. Preserve these sites when editing a scene. The old XML measurement channels remain available for comparison and direct ROS compatibility. The native path ignores `ROS2_UUV_IMU_ACCEL_SOURCE` and uses motion at the IMU mount.

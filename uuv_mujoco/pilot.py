@@ -94,14 +94,20 @@ class Options:
     sdk_port: int = 14641
     sim_port: int = 9104
     report: Path | None = None
+    device: str = "cpu"
+    cuda_graph: bool | None = None
 
 
 @contextmanager
 def bench(options):
     """Own the lifetime of one local simulator and its pilot."""
     import zenoh
+    from .physics.engines import _use_cuda_graph
+
+    graph = _use_cuda_graph(options.engine, options.device, options.cuda_graph)
     args = ["--headless", "--scene", str(SCENE), "--vehicle", "bluerov2_standard",
             "--engine", options.engine, "--profile", options.profile,
+            "--device", options.device, "--cuda-graph" if graph else "--no-cuda-graph",
             "--zenoh", "--zenoh-manual", "--zenoh-port", str(options.zenoh_port),
             "--sitl-instance", str(options.instance), "--render-frames"]
     cfg = zenoh.Config()
@@ -253,7 +259,10 @@ class Pilot:
         count = len(MOVES) if self.full else 1
         self.status = f"{ok}/{count} passed" if len(self.results) == count else f"Stopped · {len(self.results)}/{count} run"
         if self.full and len(self.results) == len(MOVES):
+            from .physics.engines import _use_cuda_graph
             data = dict(engine=self.options.engine, profile=self.options.profile,
+                        device=self.options.device,
+                        cuda_graph=_use_cuda_graph(self.options.engine, self.options.device, self.options.cuda_graph),
                         vehicle="bluerov2_standard", armed=False, passed=ok,
                         peak_pitch_deg=round(float(self.peak_pitch), 3), motions=self.results)
             if self.options.report:

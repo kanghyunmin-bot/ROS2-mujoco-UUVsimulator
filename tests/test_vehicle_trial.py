@@ -9,7 +9,7 @@ from tools.vehicle_trial import DT, FIELDS, compare, digest, errors, timing, wav
 
 def test_pwm_direction_and_release():
     pulses = waveform("cycle", 400)
-    assert np.all(pulses[:35] == [1445, 1445, 1555, 1555, 1500, 1500])
+    assert np.all(pulses[:35] == [1555, 1555, 1555, 1555, 1500, 1500])
     assert np.all(pulses[70:100] == 1500)
     assert np.all(pulses[200:235, 4:] == 1445)
     assert np.all((pulses-1500).sum(axis=0) == 0)
@@ -66,3 +66,15 @@ def test_score_rejects_different_inputs_and_separates_events(tmp_path):
     (b/"metrics.json").write_text(json.dumps(attrs))
     with pytest.raises(ValueError, match="Different input_sha256"):
         compare(a, b, tmp_path/"wrong.json", limits)
+
+
+def test_cycle_excites_all_requested_axes():
+    # Production raw replay wiring and the Standard6 site directions. A
+    # dashboard's FCU PWM display is upstream of this sign conversion.
+    pwm = waveform("cycle", 400)[::100, :] - 1500
+    scene = pwm * [-1, -1, 1, 1, 1, 1]
+    axes = np.array([[-1,-1,1,1,0,0], [-1,1,-1,1,0,0],
+                     [0,0,0,0,-1,-1], [-1,1,1,-1,0,0]])
+    projected = scene @ axes.T
+    assert np.all(np.diag(projected) > 0)
+    np.testing.assert_array_equal(projected, np.diag(np.diag(projected)))

@@ -86,3 +86,15 @@ def test_partial_pitch_sweep_and_analytic_sphere_cap():
         fraction, point = hull.submerged(np.zeros(3), r, 0.)
         assert fraction == pytest.approx(.5)
         assert point[0] * angle > 0.
+
+
+def test_nearly_dry_horizontal_cylinder_centroid_remains_inside():
+    """Thin circular caps must not suffer subtraction cancellation."""
+    radius, half_length, height = .041, .122, 1.e-9
+    solid = Solid('cylinder', np.zeros(3), roll(np.pi/2), np.array([radius, half_length]))
+    volume, center = solid.wet(np.array([0., 0., 1.]), -radius + height)
+    assert volume > 0.
+    assert -radius <= center[2] <= -radius + height
+    # A small circular segment has centroid at approximately 3/5 of the
+    # cap height from the bottom tangent.
+    assert center[2] == pytest.approx(-radius + .6*height, abs=height*.01)

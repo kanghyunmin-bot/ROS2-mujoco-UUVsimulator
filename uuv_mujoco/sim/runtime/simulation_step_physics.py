@@ -19,6 +19,23 @@ def apply_common_step_physics(
     auto_release_initial_hold: bool,
 ) -> None:
     thr_dt = thruster_dt if not is_paused else 0.0
+    if getattr(owner.mujoco, "resident_cuda", False):
+        # PWM decoding, hold/release and observation clocks remain on the host.
+        # The captured plant applies both site and hull loads before integration.
+        if auto_release_initial_hold:
+            owner.maybe_auto_release_initial_depth_hold()
+        owner.process_pending_initial_depth_release()
+        owner.apply_initial_depth_hold()
+        if not is_paused:
+            started = time.perf_counter()
+            owner.mujoco.prepare(owner.data, thruster_due, thr_dt)
+            step_with_reset_guard(owner.mujoco, owner.model, owner.data)
+            record_step_phase(owner, "mj_step", time.perf_counter() - started)
+            owner.apply_initial_depth_hold()
+            owner.update_propeller_visuals(thr_dt)
+        owner.emit_thruster_debug()
+        owner.enforce_descent_contract()
+        return
     if thruster_due:
         started = time.perf_counter()
         owner.update_thruster_forces(thr_dt)
