@@ -129,12 +129,12 @@ def _read_trial(path: Path, surface: dict, thrusters: list[dict]) -> tuple[np.nd
 
 
 @njit
-def _simulate(initial, thrust, parameters, mass, inertia, com, yaw_asymmetry=0.0):
+def _simulate(initial, thrust, parameters, mass, inertia, com, yaw_asymmetry=0.0, *, gravity=9.81):
     x = initial.copy()
     out = np.empty((len(thrust), 10))
     damping_linear = parameters[:6]
     damping_quadratic = parameters[6:12]
-    weight = mass * 9.81
+    weight = mass * gravity
     buoyancy = weight * (1.0 + parameters[12] / 100)
     cob_x, cob_z = parameters[13] / 100, -parameters[14] / 100
     cob_y = -parameters[-2] / 100
@@ -238,6 +238,7 @@ def fit_profile(manifest: dict, scene_path: Path, initial_profile: dict,
     if initial_profile.get("yaw_torque_thruster_scales") or initial_profile.get("yaw_damping_asymmetry", 0):
         raise ValueError("use a symmetric yaw base profile; directional yaw settings can be replayed as references")
     geometry, mass, inertia, com = _geometry(Path(scene_path), thrusters)
+    gravity = float(manifest.get("gravity_m_s2", 9.81))
     horizontal_yaw_levers = geometry[:, 5] * np.asarray([item["kind"] == "horizontal" for item in thrusters])
     yaw_from_horizontal_only = np.array_equal(horizontal_yaw_levers, geometry[:, 5])
     surface = measured_voltage_surface(json.loads(Path(thruster_perf_file).read_text()), include_rpm=True)
@@ -284,7 +285,8 @@ def fit_profile(manifest: dict, scene_path: Path, initial_profile: dict,
                     continue
                 for start, stop in schedule:
                     actual = measured[start:stop:5]
-                    predicted = _simulate(measured[start], wrench[start:stop], parameters, mass, inertia, com)[::5]
+                    predicted = _simulate(measured[start], wrench[start:stop], parameters, mass, inertia, com,
+                                          gravity=gravity)[::5]
                     errors = (predicted - actual) / np.r_[RATE_SCALE, POSE_SCALE]
                     errors[:, 6:10] *= np.array([.85, .8, .8, .6])
                     errors *= weight / math.sqrt(len(schedule) * len(actual))
@@ -370,6 +372,7 @@ def refine_yaw_profile(manifest: dict, scene_path: Path, initial_profile: dict,
         raise ValueError("at least one training trial and a positive evaluation budget are required")
     thrusters = manifest["thrusters"]
     geometry, mass, inertia, com = _geometry(Path(scene_path), thrusters)
+    gravity = float(manifest.get("gravity_m_s2", 9.81))
     surface = measured_voltage_surface(json.loads(Path(thruster_perf_file).read_text()), include_rpm=True)
     trials = [_read_trial(Path(path), surface, thrusters) for path in trial_dirs]
     schedules = []
@@ -425,7 +428,7 @@ def refine_yaw_profile(manifest: dict, scene_path: Path, initial_profile: dict,
                 for start, stop in schedule:
                     actual = measured[start:stop:5]
                     predicted = _simulate(measured[start], wrench[start:stop], parameters, mass, inertia, com,
-                                          float(yaw_parameters[-1]))[::5]
+                                          float(yaw_parameters[-1]), gravity=gravity)[::5]
                     errors = (predicted[:, (5, 9)] - actual[:, (5, 9)]) / np.array([.32, .9])
                     errors *= weight / math.sqrt(len(schedule) * len(actual))
                     values.append(errors[np.isfinite(actual[:, (5, 9)])])

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import tempfile
 from pathlib import Path
 
 from tools.vehicle_inputs import inspect_source
@@ -35,7 +36,40 @@ def onboard(source, output, jobs):
     fit.confirm(source, root, "newton-mujoco")
     refit_report.report(source, root, output / "comparison")
     selected = fit.check_freeze(source, root)
-    return onboard_summary(output, selected)
+    result = onboard_summary(output, selected)
+    result["profile_sha256"] = fit.cal.sha256(root / f"{selected}.json")
+    return result
+
+
+def replay(output, trial=None):
+    """Verify the selected offline model in a new process, without changing the archived run."""
+    output = output.resolve()
+    result = json.loads((output / "result.json").read_text())
+    trial = trial or result["trials"][0]
+    if trial not in result["trials"]:
+        raise ValueError("Choose a recorded evaluation trial")
+    if result["kind"] != "dfki":
+        from tools.vehicle_package import replay as verify
+        return verify(output, result, trial)
+
+    from shutil import copyfile
+    fit.setup_environment()
+    src, root = Path(result["source"]), output / "fit"
+    name = fit.check_freeze(src, root)
+    if name != result["selected"]:
+        raise ValueError("Selection changed")
+    seeded = fit.grid()[name][1]
+    with tempfile.TemporaryDirectory() as temp:
+        folder = Path(temp)
+        copyfile(root / f"{name}.json", folder / f"{name}.json")
+        rows = fit.trial_windows(src, folder / "check", name, trial, seeded, "newton-mujoco", True)
+        for row in rows:
+            sub = Path(name) / trial / str(row["index"])
+            for key in ("pressure.csv", "rates.csv", "attitude.csv"):
+                if (fit.cal.sha256(folder / "check" / sub / key)
+                        != fit.cal.sha256(root / "newton-mujoco-regression" / sub / key)):
+                    raise ValueError(f"Replay mismatch: {sub / key}")
+    return {"trial": trial, "windows": len(rows), "identical": True}
 
 
 def build(source, output, *, jobs=2, evaluations=35, device="cpu", **options):
@@ -48,12 +82,15 @@ def build(source, output, *, jobs=2, evaluations=35, device="cpu", **options):
     info = inspect_source(source, **options)
     if info["errors"]:
         raise ValueError(" / ".join(info["errors"]))
+    if device != "cpu":
+        raise ValueError("This selection requires CPU calibration")
     output.mkdir(parents=True, exist_ok=False)
     write_json(output / "inputs.json", info)
     if info["kind"] == "dfki" and device == "cpu":
         result = onboard(source, output, jobs)
     else:
-        raise ValueError("Unsupported inputs or device")
+        from tools.vehicle_package import calibrate
+        result = calibrate(source, output, info["kind"], jobs, evaluations, **options)
     result.update(version=1, name=output.name, vehicle=info["name"], source=str(source), kind=info["kind"],
                   device=device, trials=info["holdout"], notes=info["warnings"], path=str(output))
     write_json(output / "result.tmp", result)
@@ -75,6 +112,9 @@ def main():
             cli.add_argument("--jobs", type=int, default=2)
             cli.add_argument("--evaluations", type=int, default=35)
             cli.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    replay_cli = commands.add_parser("replay")
+    replay_cli.add_argument("output", type=Path)
+    replay_cli.add_argument("--trial")
     opts = vars(parser.parse_args())
     command = opts.pop("action")
     try:
@@ -83,6 +123,8 @@ def main():
             print(json.dumps(report, indent=2, allow_nan=False))
             if report["errors"]:
                 raise SystemExit(1)
+        elif command == "replay":
+            print(json.dumps(replay(**opts), indent=2))
         else:
             build(**opts)
     except (OSError, KeyError, ValueError, TypeError, RuntimeError) as exc:

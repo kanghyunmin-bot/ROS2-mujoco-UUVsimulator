@@ -36,3 +36,24 @@ def test_selection_and_contact_are_checked_before_publication(tmp_path):
     assert lab.onboard_summary(tmp_path, "test")["requires_review"]
     with pytest.raises(ValueError, match="Unexpected candidate"):
         lab.onboard_summary(tmp_path, "wrong")
+
+
+def test_synthetic_import_reload_and_tamper_check(tmp_path):
+    from xml.etree import ElementTree
+    from tools.vehicle_example import create
+
+    source, output = tmp_path / "example", tmp_path / "portable"
+    create(source)
+    result = lab.build(source, output, evaluations=2)
+    assert result["kind"] == "import" and result["trials"] == ["turn"]
+    assert len(result["metrics"]) == 6 and not result["requires_review"]
+    assert "Synthetic" in result["notes"][0]
+    assert len(ElementTree.parse(output / "comparison.svg").findall(".//{*}polyline")) == 12
+    records = json.loads((output / "horizons.json").read_text())
+    assert {r["horizon_s"] for r in records} == {1, 3, 5, 10}
+    assert {r["trial"] for r in records} == {"turn"}
+    source.rename(tmp_path / "moved")
+    assert lab.replay(output)["max_absolute_difference"] == 0
+    (output / "vehicle/profiles.json").write_text("{}")
+    with pytest.raises(ValueError, match="changed"):
+        lab.replay(output)
