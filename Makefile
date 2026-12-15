@@ -15,6 +15,7 @@ export NO_MKDOCS_2_WARNING := 1
 .PHONY: help docs-setup docs docs-serve docs-check docs-api docs-snapshot
 
 help:
+	@echo 'make agent-install | agent-status | agent-check | agent-verify | agent-handoff | agent-watch MODE=status'
 	@echo 'make research-setup | research | transport-check | ros2-adapter | viser-setup | viser | blue | motion-check | web-setup | web'
 	@echo 'make setup | run | sitl-setup | sitl | headless [ARGS="--steps 2000"] | test | test-jazzy | ros2-build | ros2'
 	@echo 'make docs-setup | docs | docs-serve | docs-check [BASE=origin/main] | docs-api | docs-snapshot VERSION=vX.Y.Z'
@@ -113,3 +114,11 @@ docs-snapshot: docs-check
 	@test -z "$$(git status --porcelain)" || { echo 'Commit changes before taking a snapshot.'; exit 1; }
 	@! git cat-file -e "docs-versions:$(VERSION)/index.html" 2>/dev/null || { echo 'Version already exists.'; exit 1; }
 	$(DOC_ENV)/bin/mike deploy --ignore-remote-status --branch docs-versions "$(VERSION)"
+
+# Run the repository automation even before a simulator virtual environment exists.
+AGENT_TASKS := install status check setup build run test verify integration benchmark profile review docs report handoff watch uninstall selftest
+AGENT_TARGETS := $(addprefix agent-,$(AGENT_TASKS))
+.PHONY: $(AGENT_TARGETS)
+$(AGENT_TARGETS): export DEVICE := $(DEVICE)
+$(AGENT_TARGETS):
+	@python3 scripts/automation/agent.py $(@:agent-%=%)

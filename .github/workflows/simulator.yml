@@ -1,5 +1,8 @@
 name: BlueROV2 simulator
 on: [push, pull_request, workflow_dispatch]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -9,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -18,12 +21,25 @@ jobs:
           cache-dependency-path: requirements.txt
       - name: Install the simulator
         run: make setup
+      - name: Check repository automation and compile Python
+        run: |
+          make agent-selftest
+          make agent-build
       - name: Test the base installation before optional packages
         run: make headless ARGS="--steps 10"
       - name: Install native sensor dependencies
         run: make research-setup
+      - name: Check changed paths
+        env:
+          PREVIOUS: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          base="$PREVIOUS"
+          if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
+            base=$(git merge-base origin/main HEAD)
+          fi
+          make agent-check BASE="$base"
       - name: Test physics, sensors, bridges and replay
-        run: make test
+        run: make test PYTEST_ADDOPTS="--junitxml=.agent-local/results/pytest.xml"
       - name: Run Newton with native Zenoh
         run: |
           make headless ARGS="--zenoh --profile bluerov2_cfd --steps 2000 --unpaced" | tee /tmp/blue-sensors.log
@@ -31,3 +47,17 @@ jobs:
           grep -F "'imu': 50, 'bar30': 10, 'dvl': 10" /tmp/blue-sensors.log
       - name: Run the standalone pool
         run: make headless ARGS="--steps 2000"
+
+      - name: Attach checks and test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: uuv-validation-${{ github.sha }}
+          include-hidden-files: true
+          path: |
+            .agent-local/results/selftest.json
+            .agent-local/results/build.json
+            .agent-local/results/check.json
+            .agent-local/results/pytest.xml
+          if-no-files-found: warn
+          retention-days: 14
