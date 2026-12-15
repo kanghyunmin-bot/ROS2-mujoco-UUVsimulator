@@ -138,10 +138,49 @@ def inspect_source(root: Path, overrides=None, mapping=None, *, details=True):
         report.update(kind="dfki", model="bluerov2_dfki_scene.xml", name="BlueROV2",
                       train=list(cal.TRAINING), holdout=list(cal.EVALUATION))
         report["warnings"].append("Onboard preset. No measured linear velocity. Regression trials are reused.")
+        if details:
+            from tools.refit_heave import provenance
+            provenance(root)
+            _inspect_bags(root, None, report)
         return report
     else:
         raise ValueError("Choose a folder with import.json, a prepared vehicle.json or nine DFKI onboard bags")
     for key in ("name", "train", "holdout", "thrusters", "sensors"):
         if key in spec:
             report[key] = spec[key]
+    if details and report["kind"] == "import" and not report["errors"]:
+        _inspect_bags(root, spec, report)
     return report
+
+
+def _inspect_bags(root, spec, report):
+    from import_bags import inspect_bag
+
+    for trial in report["train"] + report["holdout"]:
+        path = bag_path(root, spec, trial) if spec else root / trial
+        info = inspect_bag(path)
+        report["bags"].append(dict(info, trial=trial))
+        for role, choices in info["candidates"].items():
+            if not spec and role == "velocity":
+                continue
+            explicit = report["mapping"].get(role)
+            if not (explicit in choices if explicit else len(choices) == 1):
+                report["errors"].append(f"{trial}: need one {role} topic. Available: {choices}")
+
+
+def convert_trials(root, spec, target):
+    """Convert to the unmodified v1 fitter inputs, rejecting repeated measurements."""
+    from import_bags import import_trial
+    from real2sim_auto import validate_trial
+
+    seen = set()
+    for role in ("train", "holdout"):
+        for name in spec[role]:
+            folder = target / name
+            import_trial(bag_path(root, spec, name), folder, mapping=spec["topics"],
+                         motor_count=len(spec["thrusters"]), velocity_frame=spec["velocity_frame"],
+                         **{key: spec["water"][key] for key in WATER})
+            entry = validate_trial(folder, len(spec["thrusters"]), 3.1 if role == "train" else 1.)
+            if entry["measured_sha256"] in seen:
+                raise ValueError(f"Duplicate measurements for trial {name}")
+            seen.add(entry["measured_sha256"])
