@@ -15,7 +15,7 @@ export NO_MKDOCS_2_WARNING := 1
 .PHONY: help docs-setup docs docs-serve docs-check docs-api docs-snapshot
 
 help:
-	@echo 'make research-setup | research | transport-check | ros2-adapter | viser-setup | viser | motion-check | web-setup | web'
+	@echo 'make research-setup | research | transport-check | ros2-adapter | viser-setup | viser | blue | motion-check | web-setup | web'
 	@echo 'make setup | run | sitl-setup | sitl | headless [ARGS="--steps 2000"] | test | test-jazzy | ros2-build | ros2'
 	@echo 'make docs-setup | docs | docs-serve | docs-check [BASE=origin/main] | docs-api | docs-snapshot VERSION=vX.Y.Z'
 
@@ -56,12 +56,15 @@ transport-check:
 ros2-adapter:
 	SIM_ENV=$(SIM_ENV) bash ros2/zenoh_adapter.bash $(ARGS)
 
-.PHONY: viser-setup viser motion-check
+.PHONY: viser-setup viser blue motion-check
 viser-setup: research-setup
 	$(PYTHON) -m pip install -r requirements-viser.txt
 
 viser:
 	$(PYTHON) -m uuv_mujoco.viser_app $(DEVICE_FLAGS) $(ARGS)
+
+blue:
+	$(PYTHON) -m uuv_mujoco.viser_app --profile bluerov2_cad $(DEVICE_FLAGS) $(ARGS)
 
 motion-check:
 	$(PYTHON) -m tools.motion_check $(ARGS)

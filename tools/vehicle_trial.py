@@ -37,6 +37,19 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
+def scene_digest(sim_profile):
+    """Include the generated contacts and input meshes when comparing CAD trials."""
+    scene = PLANT / "scenes/bluerov2_research_pool_scene.xml"
+    if sim_profile.get("displacement_source") != "bluerov2_cad":
+        return digest(scene)
+    from sim.physics.blue_collision import ASSETS, resolve_cad_scene
+
+    body = Path(resolve_cad_scene(scene)).parent / "bluerov2/vehicle_body.xml"
+    files = [scene, body, ASSETS / "body_material_01.obj", ASSETS / "body_material_15.obj",
+             PLANT / "sim/physics/blue_displacement.py"]
+    return sha256("".join(map(digest, files)).encode()).hexdigest()
+
+
 def waveform(scenario, updates):
     """Balanced cyclic PWM on four axes. No throttle change coincides with warmup reset."""
     if scenario not in SCENARIOS or updates < 1:
@@ -106,7 +119,7 @@ def run(out, engine, scenario, seconds, warmup, profile, extra=(), *, profile_fi
         options.extend(["--profile-file", str(config)])
     start = time.monotonic()
     with (out / "setup.log").open("w") as log, redirect_stdout(log):
-        _, initial, _, setup, steps, _ = load_plant(options)
+        _, initial, _, setup, steps, loaded = load_plant(options)
         m, d = initial.model, initial.data
         plant = setup.physics.sitl_servo_runtime
         plant.on_packet([1500] * 6)
@@ -174,7 +187,7 @@ def run(out, engine, scenario, seconds, warmup, profile, extra=(), *, profile_fi
                  input_sha256=digest(out / "commands.csv"), trace_sha256=digest(out / "trace.npz"),
                  profile_sha256=digest(config),
                  added_mass_diag=setup.physics.underwater_wrench_runtime.hydrodynamics.added_mass_diag.tolist(),
-                 scene_sha256=digest(PLANT / "scenes/bluerov2_research_pool_scene.xml"),
+                 scene_sha256=scene_digest(loaded.sim_profile),
                  measured=timing(elapsed[skip:]), scope="One vehicle, physics step with raw servo conversion. No sensors, FCU, wall pacing or renderer. Loop time also includes command insertion and trace capture. Root kinetic energy excludes visual rotors.")
     if getattr(driver, "resident_cuda", False):
         stats.update(device=str(driver.plant.device), cuda_graph=driver.graph,

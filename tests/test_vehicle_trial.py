@@ -89,3 +89,13 @@ def test_custom_trial_manifest_identifies_applied_inertia(tmp_path):
     report = run(tmp_path / "run", "mujoco", "cycle", 1, .5, "synthetic", profile_file=path)
     assert report["profile_sha256"] == digest(path)
     assert report["added_mass_diag"] == [.3, .2, .4, .001, .002, .001]
+
+
+def test_cad_digest_includes_generated_geometry_without_changing_prior_scene_digest():
+    from tools.vehicle_trial import PLANT, scene_digest
+
+    stock = digest(PLANT / "scenes/bluerov2_research_pool_scene.xml")
+    assert scene_digest({}) == stock
+    profile = {"displacement_source": "bluerov2_cad"}
+    assert scene_digest(profile) != stock
+    assert scene_digest(profile) == scene_digest(profile)
