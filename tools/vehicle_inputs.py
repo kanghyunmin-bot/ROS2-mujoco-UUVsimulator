@@ -68,6 +68,8 @@ def _validate(root, spec, report):
     fmt = Path(spec.get("model", "")).suffix.lower()
     if fmt not in (".stl", ".obj", ".urdf", ".xml", ".mjcf"):
         errors.append("Expected STL, OBJ, URDF or MJCF geometry")
+    if fmt in (".mjcf", ".xml") and "body" in spec:
+        errors.append("Edit the MJCF body directly. A separate body override would conflict with the model")
     if fmt in (".obj", ".stl"):
         if not positive(spec.get("scale_m")):
             errors.append("Supply scale_m in metres per mesh unit")
@@ -84,8 +86,9 @@ def _validate(root, spec, report):
     try:
         parse_thrusters(spec)
         for i, item in enumerate(spec["thrusters"], 1):
-            if not SLUG.fullmatch(item["name"]) or "pwm_sign" not in item:
-                errors.append(f"Channel {i} requires a valid name and an explicit pwm_sign")
+            if not SLUG.fullmatch(item["name"]) or any(
+                    field not in item for field in ("pwm_sign", "spin_sign", "forward_sign")):
+                errors.append(f"Channel {i} requires a valid name and explicit pwm_sign, forward_sign, spin_sign")
             if fmt not in (".xml", ".mjcf"):
                 direction = item.get("direction")
                 if not (vector(item.get("pos_m")) and vector(direction) and math.isclose(
@@ -148,8 +151,22 @@ def inspect_source(root: Path, overrides=None, mapping=None, *, details=True):
     for key in ("name", "train", "holdout", "thrusters", "sensors"):
         if key in spec:
             report[key] = spec[key]
-    if details and report["kind"] == "import" and not report["errors"]:
-        _inspect_bags(root, spec, report)
+    if details and report["kind"] == "import":
+        from import_geometry import preview_geometry
+        if spec.get("synthetic"):
+            report["warnings"].append("Synthetic example. These logs do not measure a real vehicle.")
+        try:
+            geometry = preview_geometry(root, spec)
+            report["geometry"] = geometry
+            if "body" in spec:
+                geometry["physical"] = spec["body"]
+            if geometry["format"] == "urdf" and not geometry["physical"]:
+                report["errors"].append("Supply aggregate body data for this rigid URDF")
+            report["warnings"].extend(geometry["diagnostics"])
+        except (ValueError, OSError) as exc:
+            report["errors"].append(str(exc))
+        if not report["errors"]:
+            _inspect_bags(root, spec, report)
     return report
 
 
