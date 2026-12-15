@@ -116,3 +116,10 @@ def test_optional_shrouds_follow_all_six_motors_and_clear_rotors(tmp_path, scene
             assert cad.query(point)[0] < .01
             assert any(n.startswith('cad_shroud_' + name + '_') for n in probe(candidate, point))
         assert not any(n.startswith('cad_shroud_' + name + '_') for n in probe(candidate, site.pos))
+
+        if name.startswith('ver_'):
+            opening = site.pos + [0., 0., .035]
+            assert any(n.startswith('foam_') for n in probe(prior, opening))
+            assert not probe(candidate, opening)
+            for x in (-.1, .1):
+                assert any(n.startswith('cad_float_') for n in probe(candidate, opening + [x, 0., 0.]))

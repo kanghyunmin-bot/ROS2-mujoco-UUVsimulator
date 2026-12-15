@@ -2,7 +2,7 @@
 
 The side frame uses a conservative 10 mm surface sampling of material 03.
 The 12 boxes approximate the frame surfaces. Optional guards leave the rotor
-bores open. Existing sealed-body proxies and the source scenes stay unchanged.
+bores open. The source scenes stay unchanged.
 """
 from __future__ import annotations
 
@@ -108,6 +108,23 @@ def shroud_geometry():
     return result
 
 
+def _split_covers(body):
+    """Fit four contact boxes to the upper covers outside the vertical motor wells."""
+    skin = trimesh.load_mesh(ASSETS / "body_material_15.obj", process=False).vertices + [0., 0., .0725]
+    for side, sign, motor in (("port", 1, "lf"), ("starboard", -1, "rf")):
+        original = body.find(f"geom[@name='foam_{side}']")
+        index = list(body).index(original)
+        body.remove(original)
+        well_x = float(body.find(f"site[@name='thr_ver_{motor}']").get('pos').split()[0])
+        for direction, end in ((-1, "aft"), (1, "fore")):
+            points = skin[(skin[:, 1] * sign > 0) & ((skin[:, 0] - well_x) * direction >= .05)]
+            lower, upper = points.min(axis=0), points.max(axis=0)
+            attrs = dict(original.attrib, name=f"cad_float_{side}_{end}",
+                         pos=" ".join(f"{x:.9g}" for x in (lower + upper) / 2),
+                         size=" ".join(f"{x:.9g}" for x in (upper - lower) / 2))
+            body.insert(index, ET.Element("geom", attrs))
+
+
 def generate(output: Path, *, shrouds=False):
     """Generate a standalone experimental scene, preserving the original assets."""
     output = output.resolve()
@@ -138,6 +155,7 @@ def generate(output: Path, *, shrouds=False):
                          size=f'{(xmax - xmin + 1) * PITCH / 2:.6f} .015 {(zmax - zmin + 1) * PITCH / 2:.6f}')
             body.insert(index + number, ET.Element('geom', attrs))
     if shrouds:
+        _split_covers(body)
         for name, position, quat in shroud_geometry():
             attrs = dict(name=name, type='box', size='.025 .006 .039', density='0',
                          friction='.35 .01 .001', priority='2', solref='.004 1',
@@ -149,7 +167,7 @@ def generate(output: Path, *, shrouds=False):
     source_hash = hashlib.sha256((ASSETS / 'body_material_03.obj').read_bytes()).hexdigest()
     report = dict(source_mesh='body_material_03.obj', source_sha256=source_hash,
                   sample_pitch_m=PITCH, lateral_half_width_m=.015, frame_geoms=12,
-                  shroud_geoms=24 if shrouds else 0,
+                  shroud_geoms=24 if shrouds else 0, float_geoms=4 if shrouds else 2,
                   shroud_clearance_radius_m=.039 if shrouds else None,
                   shroud_size_m=[.025, .006, .039] if shrouds else None,
                   geometry=geometry,
