@@ -31,14 +31,16 @@ def test_reject_invalid_or_unpaired_evidence(invalid):
 
 
 def test_grid_is_isolated_and_preserves_the_vertical_motors():
-    parent = dict(offline_candidate=dict(yaw_torque_scale=.4, linear_damping_angular=[1., 2., 3.],
+    parent = dict(offline_candidate=dict(buoyancy_scale=1., yaw_torque_scale=.4, linear_damping_angular=[1., 2., 3.],
                   linear_damping_linear=[7., 8., 9.], quadratic_damping_linear=[20., 30., 40.],
                   thruster_direct_gain_scales=dict(yaw_rf=1., yaw_lf=.6, yaw_rr=.8,
                                                    yaw_lr=1.2, ver_rf=.5, ver_lf=.7)))
     expected = deepcopy(parent)
     grid = horizon.profiles(parent)
-    assert len(grid) == 15
+    assert len(grid) == 27
     assert parent == expected == grid["baseline"]
+    assert grid["joint-b+0.0050"]["offline_candidate"]["buoyancy_scale"] == 1.005
+    assert grid["joint-b-0.0025"]["offline_candidate"]["buoyancy_scale"] == .9975
     for profile in grid.values():
         point = profile["offline_candidate"]
         assert point["thruster_direct_gain_scales"]["ver_rf"] == .5

@@ -37,6 +37,12 @@ def profiles(base):
                 mean = sum(gains[n] for n in names) / len(names)
                 for motor in names:
                     gains[motor] += shrink * (mean - gains[motor])
+    # Vertical damping alone left a signed pressure offset. Screen small
+    # trim changes symmetrically while keeping both vertical motor gains fixed.
+    for yaw, source in (("prior", "baseline"), ("joint", "joint-z1.0"), ("drag", "drag-z1.0")):
+        for delta in (-.005, -.0025, .0025, .005):
+            profile = result[f"{yaw}-b{delta:+.4f}"] = deepcopy(result[source])
+            profile["offline_candidate"]["buoyancy_scale"] += delta
     return result
 
 
