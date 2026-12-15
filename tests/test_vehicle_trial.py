@@ -119,3 +119,25 @@ def test_replay_accepts_only_complete_six_channel_pwm(tmp_path):
     path.write_text(f"{header[::-1]}\n{row}\n")
     with pytest.raises(ValueError):
         recorded_pwm(path, 1)
+
+
+def test_recorded_schedule_has_full_duration_score_without_open_water_gate(tmp_path):
+    # A contact after the first standard horizon must not disappear from the report.
+    trace = np.zeros((4000, len(FIELDS)))
+    trace[:, 0] = np.arange(1, 4001) * DT
+    trace[:, 4] = 1.
+    folders = (tmp_path / "cpu", tmp_path / "cuda")
+    for index, folder in enumerate(folders):
+        folder.mkdir()
+        trace[-1, 14] = index
+        path = folder / "trace.npz"
+        np.savez(path, state=trace, pwm=waveform("rest", 200))
+        attrs = dict(scenario="recorded", profile="bluerov2_cad", n=len(trace), dt_s=DT,
+                     input_sha256="same", profile_sha256="same", scene_sha256="same",
+                     initial_pose=[], initial_twist=[], actuator_order=[], wiring="standard", trace_sha256=digest(path))
+        (folder / "metrics.json").write_text(json.dumps(attrs))
+    limits = tmp_path / "limits.json"
+    limits.write_text(json.dumps({"smooth_open_water": {"absolute_rmse_1_to_10_s": {"position_m": .01}}}))
+    scores = compare(*folders, tmp_path / "result.json", limits)
+    assert [r["seconds"] for r in scores] == [1, 2]
+    assert scores[-1]["passes"] is None and scores[-1]["contact_mismatches"] == 1

@@ -269,7 +269,10 @@ def compare(reference, other, output, thresholds):
         raise ValueError("Incomplete trajectory")
     limits = json.loads(thresholds.read_text())["smooth_open_water"]
     records = []
-    for horizon in (1, 3, 5, 10, 60):
+    horizons = {1, 3, 5, 10, 60}
+    if left["scenario"] == "recorded":
+        horizons.add(len(x) * DT)
+    for horizon in sorted(horizons):
         n = round(horizon / DT)
         if n > len(x):
             continue
