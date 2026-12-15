@@ -87,3 +87,17 @@ def test_compiled_partial_waterline_matches_independent_scalar_clip():
         f0, c0 = reference.submerged(origin, rotation, 0.)
         assert f == pytest.approx(f0, abs=2.e-8)
         np.testing.assert_allclose(f * c, f0 * c0, atol=1.e-8, rtol=1.e-8)
+
+
+def test_cad_cuda_graph_keeps_floor_collision_and_recovers(tmp_path):
+    import warp as wp
+    from tools.vehicle_trial import run
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    directory = tmp_path / "floor"
+    metrics = run(directory, "newton-mujoco", "floor", 1, .1, "bluerov2_cad",
+                  ("--device", "cuda", "--cuda-graph"))
+    assert metrics["contact_steps"] > 0
+    state = np.load(directory / "trace.npz")["state"]
+    assert state[:, 3].min() > -4.94
+    assert abs(state[-1, 10]) < .15

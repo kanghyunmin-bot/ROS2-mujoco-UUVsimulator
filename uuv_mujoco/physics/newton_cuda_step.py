@@ -85,7 +85,12 @@ class NewtonCudaPlant:
             raise ValueError("Missing or reordered Newton hull bodies")
         self.ids = ids
         self.rigid = builder.finalize(device=device)
+        # MJWarp can reserve several candidate points per box before filtering.
+        # The detailed BlueROV2 frame reaches 50 on a level floor impact, above
+        # the auto-sized 48 slots. Keep the overflow guard active on every tick.
+        cad = mj.mj_name2id(model, mj.mjtObj.mjOBJ_GEOM, "cad_float_port_fore") >= 0
         self.solver = SolverMuJoCo(self.rigid, use_mujoco_cpu=False, use_mujoco_contacts=True,
+                                   nconmax=128 if cad else None,
                                    integrator="implicit", density=0., viscosity=0.)
         self.data = self.solver.mjw_data
         if self.solver.use_mujoco_cpu or self.data.qpos.device != device or self.data.nworld != worlds:
