@@ -85,6 +85,8 @@ def trial(directory):
                            over_budget_pct=100. * group_over / count,
                            share_of_all_overruns_pct=100. * group_over / total_over if total_over else 0.))
     quality = dict(clock_and_sensor_gaps=gaps, no_decode_errors=not station["decode_errors"],
+                   clock_messages=clock["clock_messages"],
+                   sensor_packets={s: station["sensors"][s]["packets"] for s in SENSORS},
                    pwm_changes=changes, neutral_pwm=neutral,
                    disarmed=station["manual_disarmed"] and not station["end_armed"])
     quality["passed"] = (not any(gaps.values()) and quality["no_decode_errors"] and changes > 0

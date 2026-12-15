@@ -39,6 +39,8 @@ def test_metrics_and_absolute_indices(recording):
     assert result['over_budget_pct'] == pytest.approx(10.)
     assert not result['deadline_pass']
     assert result['quality']['passed']
+    assert result['quality']['clock_messages'] == 3
+    assert result['quality']['sensor_packets'] == dict(imu=3, bar30=3, dvl=3, ping360=3)
     assert sum(g['samples'] for g in result['modulo_five']) == 20
     assert result['modulo_five'][3]['over_budget'] == 2
     assert result['modulo_five'][3]['share_of_all_overruns_pct'] == 100
