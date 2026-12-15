@@ -63,3 +63,20 @@ def test_adapter_has_no_command_or_truth_output(aligned):
     assert not list(_messages("bar30", {"pressure_pa": math.nan}, aligned))
     for key in ("manual", "cmd", "pose", "ground_truth"):
         assert not list(_messages(key, p, aligned))
+
+
+def test_package_pressure_is_opt_in_and_uses_capture_time(aligned):
+    pytest.importorskip("rosgraph_msgs.msg")
+    packet = dict(pressure_pa=109832.125, capture_s=1.25, arrival_s=1.36)
+    assert list(dict(_messages("bar30", packet, aligned))) == ["/bar30/pressure_pa"]
+    out = dict(_messages("bar30", packet, aligned, package_pressure=True))
+    msg = out["/bar30/fluid_pressure"]
+    assert msg.fluid_pressure == packet["pressure_pa"] == out["/bar30/pressure_pa"].data
+    assert (msg.header.stamp.sec, msg.header.stamp.nanosec) == (1, 250000000)
+    assert msg.header.frame_id == "bar30_link"
+    for wrong in [0., -1., math.nan, math.inf]:
+        data = dict(packet, pressure_pa=wrong)
+        assert "/bar30/fluid_pressure" not in dict(_messages("bar30", data, aligned, package_pressure=True))
+    for stamp in [0., -0.5]:
+        data = dict(packet, capture_s=stamp)
+        assert "/bar30/fluid_pressure" not in dict(_messages("bar30", data, aligned, package_pressure=True))

@@ -222,6 +222,7 @@ If another node already publishes a clock in that domain, the adapter exits. Che
 | `/clock` | Clock | Latest value only, best effort |
 | `/imu/data` | Imu | Measurement timestamp, orientation unavailable |
 | `/bar30/pressure_pa` | Float32 | Absolute pressure, header omitted for compatibility |
+| `/bar30/fluid_pressure` | FluidPressure | Optional absolute Pa at capture time in `bar30_link` |
 | `/dvl/velocity` | TwistStamped | Measured velocity converted to FLU, angular velocity unavailable |
 | `/dvl/altitude` | Range | Valid altitude above the bottom only |
 | `/battery` | BatteryState | Model estimate, unsupported fields set to NaN |
@@ -229,6 +230,14 @@ If another node already publishes a clock in that domain, the adapter exits. Che
 | `/uuv/ping360/echo` | String | Echo intensity as JSON, separate from the previous SonarEcho format |
 
 By default the A50 aligns with the body. For a rotated installation, set `ROS2_UUV_DVL_FRAME_ROLL_DEG`, `ROS2_UUV_DVL_FRAME_PITCH_DEG` and `ROS2_UUV_DVL_FRAME_YAW_DEG` identically in both processes. DVL topics stop updating when bottom lock is lost. Consumers must check freshness. The adapter is read only. See [compatibility options](migration.md) for existing MAVROS services and topics.
+
+### Local package checks
+
+Use `make ros2-adapter ARGS="--package-pressure"` with the simulator already listening. This preserves the Float32 output and adds absolute pressure with the Bar30 capture stamp. Invalid or zero capture times cannot start the stamped stream. Remap the input of the pressure converter with `-r /mavros/imu/static_pressure:=/bar30/fluid_pressure`. Keep the FCU's pressure and fused IMU publishers separate. The adapter never synthesizes an attitude.
+
+For the Standard CAD mount, enable the A50 TCP emulator on the simulator with `ROS2_UUV_DVL_DEVICE_EMULATOR_ENABLE=1` and `ROS2_UUV_DVL_DEVICE_EMULATOR_HOST=127.0.0.1`. Use one physical driver connected to this loopback device and one static transform from `base_link` to `dvl_link` at (0, 0, −0.150) m with a roll of π. The driver and velocity bridge retain FRD. The transform converts to FLU. The independent generic velocity topic is already FLU. The Bar30 site is at (−0.15, 0.04, 0.0925) m. Confirm a valid simulation clock before accepting any driver sample. The A50 driver stamps its output at processing time, so compare its payload with the delivered sensor sample and its stamp with the downstream twist.
+
+Set `ROS2_UUV_SITL_LOOPBACK_ONLY=1` on the simulator and use `--sitl-ip 127.0.0.1` to bind the JSON servo receiver to loopback. This flag covers that socket only. Bind the separate MAVLink endpoints and DDS to localhost as well. Before any trial, check a full parameter export using `.venv/bin/python tools/blue_package.py params.json`. The check accepts a JSON name/value map or a two-column comma-separated export. It rejects missing channels, reordered motor functions and Heavy configurations. Verify the executable hashes, motor directions and single command owner separately.
 
 ## Reproduction and limitations
 

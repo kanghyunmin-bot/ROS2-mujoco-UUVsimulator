@@ -39,11 +39,11 @@ def _vector(values):
     return tuple(map(float, values))
 
 
-def _messages(key, p, rotation):
+def _messages(key, p, rotation, *, package_pressure=False):
     """Build messages from one packet only. Never hold a previous DVL lock."""
     from geometry_msgs.msg import TwistStamped
     from rosgraph_msgs.msg import Clock
-    from sensor_msgs.msg import BatteryState, Imu, Range
+    from sensor_msgs.msg import BatteryState, FluidPressure, Imu, Range
     from std_msgs.msg import Float32, String
 
     if not isinstance(p, dict):
@@ -64,6 +64,13 @@ def _messages(key, p, rotation):
     elif key == "bar30":
         if math.isfinite(p["pressure_pa"]):
             yield "/bar30/pressure_pa", Float32(data=float(p["pressure_pa"]))
+            if package_pressure and p["pressure_pa"] > 0 and p["capture_s"] > 0:
+                ns = to_nanoseconds(p["capture_s"])
+                if ns > 0:
+                    msg = FluidPressure(fluid_pressure=float(p["pressure_pa"]))
+                    msg.header.stamp = _stamp(ns)
+                    msg.header.frame_id = "bar30_link"
+                    yield "/bar30/fluid_pressure", msg
     elif key == "dvl" and p.get("valid") is True:
         stamp = _stamp(to_nanoseconds(p["capture_s"]))
         velocity = rotation @ _vector(p["velocity_frd_m_s"])
@@ -84,19 +91,27 @@ def _messages(key, p, rotation):
         yield topic, String(data=json.dumps({f: p[f] for f in fields}, allow_nan=False))
 
 
-def _serve(node, session, clock):
+def _serve(node, session, clock, *, package_pressure=False):
     import rclpy
     from rclpy.qos import QoSProfile, ReliabilityPolicy
     from geometry_msgs.msg import TwistStamped
     from rosgraph_msgs.msg import Clock
-    from sensor_msgs.msg import BatteryState, Imu, Range
+    from sensor_msgs.msg import BatteryState, FluidPressure, Imu, Range
     from std_msgs.msg import Float32, String
 
     rotation = _body_rotation()
     topics = {"/imu/data": Imu, "/bar30/pressure_pa": Float32, "/battery": BatteryState,
               "/dvl/velocity": TwistStamped, "/dvl/altitude": Range,
               "/uuv/ping360/echo": String, "/uuv/vehicle": String}
+    if package_pressure:
+        topics["/bar30/fluid_pressure"] = FluidPressure
     pubs = {topic: node.create_publisher(cls, topic, 10) for topic, cls in topics.items()}
+    if package_pressure:
+        def check_pressure():
+            if node.count_publishers("/bar30/fluid_pressure") > 1:
+                raise RuntimeError("Duplicate /bar30/fluid_pressure publisher")
+
+        node.create_timer(.5, check_pressure)
     if clock:
         def check_clock(limit=1):
             if node.count_publishers("/clock") > limit:
@@ -115,7 +130,7 @@ def _serve(node, session, clock):
         for _ in range(len(pending)):
             key, raw = pending.popleft()
             try:
-                for topic, msg in _messages(key, json.loads(raw), rotation):
+                for topic, msg in _messages(key, json.loads(raw), rotation, package_pressure=package_pressure):
                     pubs[topic].publish(msg)
             except (ValueError, TypeError, KeyError, OverflowError, AssertionError, RecursionError):
                 node.get_logger().warning(f"Invalid {key} packet", throttle_duration_sec=5.)
@@ -137,6 +152,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--zenoh-port", type=int, default=7448)
     parser.add_argument("--no-clock", action="store_true", help="Leave /clock to another source")
+    parser.add_argument("--package-pressure", action="store_true",
+                        help="Also publish stamped absolute Bar30 pressure on /bar30/fluid_pressure")
     args = parser.parse_args()
     if not 1 <= args.zenoh_port <= 65535:
         parser.error("invalid Zenoh port")
@@ -162,7 +179,7 @@ def main():
         node = rclpy.create_node("uuv_zenoh_adapter")
         try:
             with zenoh.open(cfg) as session:
-                _serve(node, session, not args.no_clock)
+                _serve(node, session, not args.no_clock, package_pressure=args.package_pressure)
         except (KeyboardInterrupt, ExternalShutdownException):
             pass
         finally:
