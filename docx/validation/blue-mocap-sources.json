@@ -1,0 +1,222 @@
+{
+  "archive": "https://zenodo.org/records/17360027",
+  "archive_checked": "Central directory only, not full archive MD5",
+  "files": [
+    {
+      "path": "random/pose.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/unlimited cable/random/pose.csv",
+      "size": 1641898,
+      "crc32": "9f8c1997",
+      "sha256": "cc5303760b938697a79e8647f3e1473bfb06c175ea97b8d0ddeb8195ec86244f",
+      "used_for_bag": false
+    },
+    {
+      "path": "random/velocity.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/unlimited cable/random/velocity.csv",
+      "size": 3339424,
+      "crc32": "2c6d0caa",
+      "sha256": "97c7cff3db1aa3c6adbf145b0409172a04b328f659568e6e288dd80671b8510e",
+      "used_for_bag": false
+    },
+    {
+      "path": "random/qtm_rov.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/unlimited cable/random/qtm_rov.csv",
+      "size": 6185548,
+      "crc32": "66b4b6af",
+      "sha256": "d4513355dcdc3e8161dcb9ee4037f3379c24ee8806b79e7dd925ab93ca9b6ee4",
+      "used_for_bag": false
+    },
+    {
+      "path": "circle/pose.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/unlimited cable/circle/pose.csv",
+      "size": 3866026,
+      "crc32": "533964eb",
+      "sha256": "f49315498d8f9c7ae05a0ca5a33b09940faf3dd6dd73e7ce683d568a72eb8798",
+      "used_for_bag": false
+    },
+    {
+      "path": "circle/velocity.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/unlimited cable/circle/velocity.csv",
+      "size": 7761665,
+      "crc32": "385fbb3e",
+      "sha256": "5973b3016a0d6ae0f5797e5be6a163251fd33dd030afb4ec5be648898d1390cc",
+      "used_for_bag": false
+    },
+    {
+      "path": "circle/qtm_rov.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/unlimited cable/circle/qtm_rov.csv",
+      "size": 13742047,
+      "crc32": "0b4b3053",
+      "sha256": "ac215632afd30d7c300ada1cb56fb2a054f5ce9bcbce828247db9cb181b1b12c",
+      "used_for_bag": false
+    },
+    {
+      "path": "5m/pose.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/5m/pose.csv",
+      "size": 952139,
+      "crc32": "994435a1",
+      "sha256": "e54adaca80bb9684add0e17eec3dfb8584bee881dc6cbf64c7233d1532266642",
+      "used_for_bag": false
+    },
+    {
+      "path": "5m/velocity.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/5m/velocity.csv",
+      "size": 1824361,
+      "crc32": "3ebb448d",
+      "sha256": "7974cfe09eeaa5a7be4df00010d3d4e13575b49ff748edd11f5f2cd0f298e560",
+      "used_for_bag": false
+    },
+    {
+      "path": "5m/qtm_rov.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/5m/qtm_rov.csv",
+      "size": 5443982,
+      "crc32": "53203074",
+      "sha256": "8b50d5aad031c641a70c0119cf541aa56f5f76c739bdc3551b7a91beef93cd6d",
+      "used_for_bag": false
+    },
+    {
+      "path": "10m/pose.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/10m/pose.csv",
+      "size": 2012923,
+      "crc32": "0b5925ea",
+      "sha256": "33fe3bb1a91aea69a8e1fdc844ded6d1de58222fecaa4df52ce241d14356d665",
+      "used_for_bag": false
+    },
+    {
+      "path": "10m/velocity.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/10m/velocity.csv",
+      "size": 4029341,
+      "crc32": "e53e2cb3",
+      "sha256": "13a5ecaca9bfe134f42b026d68223dc1b1fb3db689e9bacdaac8c04ef68ba75f",
+      "used_for_bag": false
+    },
+    {
+      "path": "10m/qtm_rov.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/10m/qtm_rov.csv",
+      "size": 7303957,
+      "crc32": "493a06e5",
+      "sha256": "d897a200a40e0d0ff94fdad5d9c0bc5c78733200834ba8cb349e2a0aca8d137c",
+      "used_for_bag": false
+    },
+    {
+      "path": "15m/pose.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/15m/pose.csv",
+      "size": 1049451,
+      "crc32": "7988cfe8",
+      "sha256": "01f21d7b2b5edcbda539c76996b7ed1c4c8be5cccce82ebd3874044adc69ae65",
+      "used_for_bag": false
+    },
+    {
+      "path": "15m/velocity.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/15m/velocity.csv",
+      "size": 2066640,
+      "crc32": "d82972bd",
+      "sha256": "cbc75758a734f5203dbba5b47be48b82d94d2f473d74cb21d95143ae2036f686",
+      "used_for_bag": false
+    },
+    {
+      "path": "15m/qtm_rov.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/15m/qtm_rov.csv",
+      "size": 6121340,
+      "crc32": "40b640e3",
+      "sha256": "20ffda79189df3b2c2943a9108cec859b88d26cb9169beb2d1ad9addc724e927",
+      "used_for_bag": false
+    },
+    {
+      "path": "7m/pose.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/7m/pose.csv",
+      "size": 1187259,
+      "crc32": "9a5cf141",
+      "sha256": "6d2cde5a40447b2a0bb386a27bc1fd27e0199fa9146b3cb093b72712d012ddd4",
+      "used_for_bag": false
+    },
+    {
+      "path": "7m/velocity.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/7m/velocity.csv",
+      "size": 2435848,
+      "crc32": "e17e7e63",
+      "sha256": "7c2f79439a9681af3b14df091d1b7ec15d2a16b8c2f715873a8ae8e522dd999e",
+      "used_for_bag": false
+    },
+    {
+      "path": "7m/qtm_rov.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/7m/qtm_rov.csv",
+      "size": 5063145,
+      "crc32": "eda17341",
+      "sha256": "bc7347120374fe35978a18e28d332252c4d0a9d5efc74009dd0a164cede0b329",
+      "used_for_bag": false
+    },
+    {
+      "path": "12m/pose.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/12m/pose.csv",
+      "size": 1974880,
+      "crc32": "ad26020c",
+      "sha256": "4ad1838a84b669d5902e091a5c879e6542b1bb6ff315e17528f0b683622aa97a",
+      "used_for_bag": false
+    },
+    {
+      "path": "12m/velocity.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/12m/velocity.csv",
+      "size": 3985062,
+      "crc32": "47f77a24",
+      "sha256": "60e0a6b880e5461f4dc540d11d84345dbe2e6b2d432bab4ea0ff607d0a5c3cff",
+      "used_for_bag": false
+    },
+    {
+      "path": "12m/qtm_rov.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/12m/qtm_rov.csv",
+      "size": 7762370,
+      "crc32": "9db588ec",
+      "sha256": "98c58c4cda6e7dc29d386cecfe86073a49e9e1657bff5bbac21bb60e8eb9d1e7",
+      "used_for_bag": false
+    },
+    {
+      "path": "14m/pose.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/14m/pose.csv",
+      "size": 1208307,
+      "crc32": "643f43da",
+      "sha256": "3d8ddd63c84f862ac9e0a4d17d3b7b69a621b142572ec983056bff6e952cccdc",
+      "used_for_bag": false
+    },
+    {
+      "path": "14m/velocity.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/14m/velocity.csv",
+      "size": 2337173,
+      "crc32": "700bb475",
+      "sha256": "2fe8c41a364b24ce6e648c37a66e01e48ca79c2179b3a2a9280c4d2a48f9f3c7",
+      "used_for_bag": false
+    },
+    {
+      "path": "14m/qtm_rov.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/limited cable/14m/qtm_rov.csv",
+      "size": 5442582,
+      "crc32": "d56c26ad",
+      "sha256": "e4a86035a0218b9ad397c85a004a924a5bffbacd4d4dcaf31fa4e07340a748f0",
+      "used_for_bag": false
+    },
+    {
+      "path": "serpentine/pose.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/unlimited cable/serpentine/pose.csv",
+      "size": 3191114,
+      "crc32": "de02a024",
+      "sha256": "bdaec7a778ea1b8f252a47ba1691bde570112370a758d92195ec49d312498491",
+      "used_for_bag": false
+    },
+    {
+      "path": "serpentine/velocity.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/unlimited cable/serpentine/velocity.csv",
+      "size": 6480322,
+      "crc32": "e41a73e2",
+      "sha256": "b0479a7a2e050458bc32e2d63ece8e1f03767982780ffc8229a3a7db4f2f63d3",
+      "used_for_bag": false
+    },
+    {
+      "path": "serpentine/qtm_rov.csv",
+      "zenodo_path": "rov_tether_dataset_v1.2/unlimited cable/serpentine/qtm_rov.csv",
+      "size": 11733248,
+      "crc32": "04fdb834",
+      "sha256": "499a2803f6a1fc31282877e7714ca97721b16d09ec691d5e8e33384656875add",
+      "used_for_bag": false
+    }
+  ]
+}

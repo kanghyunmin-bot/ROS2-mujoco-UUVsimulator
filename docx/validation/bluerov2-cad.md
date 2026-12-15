@@ -2,7 +2,7 @@
 
 Use `make blue` for CPU or `make blue DEVICE=cuda GRAPH=1` for the RTX station. Both select `bluerov2_cad` on the six-motor BlueROV2 Standard. The existing `make viser` profile and previous replay profiles remain available. Follow the [station setup](../communication.md#viser) before launching the local ArduSub simulator.
 
-For the latest results, see [sensor timing](#live-sensor-scheduling), [30 s replay](#thirty-second-replay-with-a-frozen-fit), [finer immersion](#finer-immersion-and-rigid-body-inputs) and [repeated station runs](#repeated-station-runs).
+For the latest results, see [application checks](#unchanged-ros-2-applications-on-local-sitl), [sensor timing](#live-sensor-scheduling), [30 s replay](#thirty-second-replay-with-a-frozen-fit), [finer immersion](#finer-immersion-and-rigid-body-inputs) and [repeated station runs](#repeated-station-runs).
 
 ## What the geometry represents
 
@@ -31,7 +31,7 @@ The training set contains 15 windows from five runs. The training objective sele
 
 ![Recorded yaw and pressure residuals with paired RMSE results](blue-residuals.png)
 
-The 10 s improvements were small and the 30 s depth RMSE and yaw bias increased. The candidate remains offline. Recorded pressure gives changes in depth, and the attitude and angular rate channels support rotational residuals. No measured horizontal positions or linear velocities were available for scoring.
+The 10 s improvements were small and the 30 s depth RMSE and yaw bias increased. The candidate remains offline. Recorded pressure gives changes in depth, and the attitude and angular rate channels support rotational residuals. These four-topic bags lacked measured horizontal positions and linear velocities. The [motion audit](#matched-replay-and-motion-reference) uses the separate optical records.
 
 ## CPU and GPU checks
 
@@ -177,3 +177,105 @@ for name in 1-cpu 1-cuda 2-cuda 2-cpu; do
 done
 "$p" -m tools.blue_tick_report "$out"/long-{1-cpu,1-cuda,2-cuda,2-cpu}
 ```
+
+## Unchanged ROS 2 applications on local SITL
+
+The 15–16 December 2026 checks used BlueROV2 Standard CAD, its six T200 channels, Newton MuJoCo, ROS 2 Humble with Fast DDS restricted to localhost, and MAVROS 2.17.0. The physical AUV workspace supplied the KMU26 A50 driver, velocity and pressure bridges, EKF, joystick executable and original EKF YAML. The [evidence record](blue-package.json) contains SHA-256 digests, trial measurements and limitations. Neither a physical BlueROV2 installation of these builds nor Pixhawk timing has been verified.
+
+![Joystick outage, paired physics, DFKI residual changes and application processing times](blue-package.png)
+
+### Sensor and filter checks
+
+The original CPU tests started from `c34101f`. Generic Zenoh topics alone produced zero application outputs. Adding the A50 TCP device gave 159 driver and 157 twist samples. Adding the launch transform gave 156 filtered samples from velocity alone. Direct MuJoCo with ROS gave 236 filtered samples but started with 15 zero-stamped driver and 13 zero-stamped twist messages. All four lacked the fused IMU stream.
+
+The new checks used the [loopback setup and pressure adapter](../communication.md#local-package-checks). The physical pressure bridge zeroes the first sample and publishes positive-up displacement in `odom`. Every reported depth paired with a stamped Bar30 measurement. All delivered twists preserved their A50 velocity and stamp before the single FRD-to-FLU transform. Missing twists include initial acquisition, rejected measurements and reacquisition. The baseline CPU test recovered from a three-beam event. The driver stamps at processing time, typically 30 ms after simulated capture. Each matching driver vector was checked against the independently published generic FLU sample. Sensor time and delivery time have different meanings here.
+
+Start the adapter once the local Zenoh endpoint is listening. Use the same ROS distribution for the adapter, monitor, drivers and filter. Run the MAVROS executable in the stock Humble environment with the original plugin and time YAMLs. The full workspace overlay crashed during plugin startup. The isolated run excluded the unavailable custom `vision_position_delta` plugin. The original filter does not subscribe to it. Raw IMU and pressure from the FCU are separate from the modeled Bar30 stream. MAVROS supplies fused attitude and angular rate on `/mavros/imu/data`. Time synchronization was set to `NONE` with simulation time enabled. The cross-distribution serialization warnings disappeared in the all-Humble graph.
+
+The EKF subscribed to `/dvl/twist`, `/depth/pose`, `/mavros/imu/data`, clock, parameter events and set-pose. It was the only filtered odometry publisher. In six isolated synthetic runs, dropping one stream at a time from 3 to 6 s removed its response. With the stream present, the responses were −1.0000 m, +0.4013 m/s and +0.5000 rad. Differences after recovery were below 0.000001 m, 0.00045 m/s and 0.000001 rad respectively. Output averaged 29.98–30.02 Hz. This measures filter behavior on controlled inputs.
+
+For passive recording, source the application overlay with the A50 and MAVROS message definitions. Start before the command sequence, in a dedicated local domain. The probe has no publishers for vehicle commands. RC override lacks a header, so the probe uses the last observed clock stamp. Other stamps are preserved, including repeated and zero values. The report inspects the longest active command gap of at least one second. A null delay means the corresponding transition was not established during that gap. Verify single ownership and coverage before interpreting any result.
+
+```bash
+python3 ros2/blue_package_probe.py --duration 55 --output "$out/live.json"
+.venv/bin/python tools/blue_package_report.py "$out/live.json" --warmup 14
+```
+
+### Two firmware builds and two devices
+
+Use a fresh SITL state directory and the build's own `Tools/autotest/default_params/sub.parm`. Both parameter exports had `FRAME_CONFIG=1` and motor functions 33 through 38 in order. The separate [Nereo flight configuration](https://github.com/Seattle-Aquarium/CCR_ROV_survey_methods/blob/a4b3d25432a10ce277912d37bd562d2eb962e54f/rov_flight_ops/vehicle_parameters/nereo.params) was rejected as an eight-motor mapping. No Nereo settings were loaded.
+
+The simulator received JSON servos on loopback 15802 and sent sensors on 15803. The FCU sent MAVLink to distinct loopback UDP ports for MAVROS (15620), passive plant telemetry (15621) and the parameter snapshot (15622). Direct command fallback was disabled. MAVROS sent as system 1. The simulation-specific GCS identifier was 1, attitude stream 50 Hz and RC stream 20 Hz. These were `MAV_GCS_SYSID`, `MAV1_EXTRA1`, `MAV1_RC_CHAN` in 4.8 and `SYSID_MYGCS`, `SR0_EXTRA1`, `SR0_RC_CHAN` in 4.5.7. We disabled the competing simulated radio pulses with `SIM_RC_FAIL=1`. Both exported a three-second pilot timeout. With the simulated radio active, the 4.8 CPU trial returned to neutral without automatic disarm.
+
+Each trial fed Joy to one unmodified `joy2mavros`. The node owned RC override. MANUAL mode, arming, surge, sway, descent, yaw, interruption, resumed reverse motion and final disarm ran through MAVROS and SITL. Observed mean forward, leftward and vertical velocities were approximately +0.695, +0.388 and −0.261 m/s. Positive yaw rates ranged from 1.036 to 1.052 rad/s. The controller did not send a release during the outage. The observed disarm delay is quantized by the heartbeat. All four trials ended disarmed with six outputs at 1,500 µs.
+
+| SITL | Device | EKF Hz after 14 s | Duplicate IMU stamps | PWM neutral during outage | Disarm feedback during outage |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 4.8.0-dev `6271e15b` | CPU | 29.28 | 46 | 3.02 s | 3.04 s |
+| 4.8.0-dev `6271e15b` | CUDA Graph | 29.13 | 48 | 3.02 s | 3.25 s |
+| 4.5.7 `30257f01` | CPU | 29.07 | 33 | Absent | Absent |
+| 4.5.7 `30257f01` | CUDA Graph | 29.18 | 54 | Absent | Absent |
+
+4.5.7 held the last active PWM throughout the 4.8 s input outage. Its [pilot timeout code](https://github.com/ArduPilot/ardupilot/blob/30257f01185471ab4c1ac544e47d1b4437e44c98/ArduSub/failsafe.cpp#L171-L201) excludes SITL at compile time. This failure applies to the tested simulator. The four ROS clocks had no observed sequence gaps at 100 Hz. The fused IMU still produced duplicate stamps under the simulation clock. Strict time alignment remains open. No retimestamping or sample deletion was used to hide duplicates.
+
+### Matched replay and motion reference
+
+For the separate numerical comparison, hold the most recent 4.8 CPU RCOU record at each 10 ms instant from 17 s inclusive to 47 s exclusive. The largest sample age was 149.9 ms. Apply `3000 - PWM` to channels 1 and 2 once when converting this SITL mixer record to the standard offline ESC layout. The replay wiring reverses those channels. An existing final ESC `commands.csv` already has the required convention. Never feed an unconverted Heavy or DFKI log into this run.
+
+```bash
+for device in cpu cuda; do
+    graph=--no-cuda-graph
+    if [ "$device" = cuda ]; then graph=--cuda-graph; fi
+    .venv/bin/python -m tools.vehicle_trial run "$out/$device" --profile bluerov2_cad \
+        --engine newton-mujoco --device "$device" "$graph" --seconds 30 --pwm-csv "$out/pwm.csv"
+done
+.venv/bin/python -m tools.vehicle_trial compare "$out/cpu" "$out/cuda" "$out/comparison.json" \
+    docx/validation/ut27-data/numeric-gates.json
+```
+
+The position vector RMSE was 0.0335 mm before first contact and 2.9944 mm over 30 s. Maximum separation reached 7.0066 mm. First contact occurred at 21.7350 s on CPU and 21.7345 s on CUDA. Contact presence differed on 155 of 60,000 ticks. Treat this as a contact trial. The CLI comparison checks the recorded input hash and reports the full duration alongside shorter standard horizons.
+
+The public [DFKI archive](https://zenodo.org/records/17360027) supplies pose, linear velocity and marker CSVs outside the four-topic bags. The local archive audit used central-directory sizes and CRCs for 63 inputs. It did not verify the entire ZIP. The audit checks 36 bag source digests and [27 motion digests](blue-mocap-sources.json), locks the training choice and replays the original and frozen candidate for each of nine 30 s windows. Use the same heave, yaw and horizon output directories as above. Under `raw`, each trial directory holds the seven source CSVs. Select a new output directory.
+
+```bash
+.venv/bin/python -m tools.blue_motion_audit "$raw" "$bags" "$out/heave" "$out/yaw" "$out/horizon" \
+    docx/validation/blue-mocap-sources.json "$out/motion-audit" --workers 2
+```
+
+The common 100 Hz grid includes release and the final sample. The maximum interpolation gap is 40 ms for pose and velocity, and 40.01 ms for marker coordinates. Alignment uses only the release pose and marker axes. The circle trial lacked initial alignment. Its body velocity still uses valid instantaneous orientations. The Qualisys origin offset from the model origin is unknown. Position and velocity comparisons are proxies. The four regression windows have already been studied.
+
+| Four-record pooled error | Prior | Candidate |
+| --- | ---: | ---: |
+| Relative position vector, 10,805 samples (m) | 2.4144 | 2.3842 |
+| World velocity vector, 10,734 samples (m/s) | 0.27867 | 0.27449 |
+| Body velocity vector, 10,486 samples (m/s) | 0.23498 | 0.23541 |
+| Pressure (Pa) | 4,026.84 | 3,651.96 |
+| Relative depth at assumed 1,000 kg/m³ (m) | 0.41100 | 0.37322 |
+| Relative depth at assumed 1,025 kg/m³ (m) | 0.40097 | 0.36412 |
+
+Relative depth cancels the initial pressure offset. The two densities change the conversion only. Neither is a measured density. The 7 m tether trial worsened from 0.5398 to 0.6282 m at 1,000 kg/m³, serpentine yaw from 0.3567 to 0.3600 rad, and pooled yaw rate from 0.16897 to 0.17115 rad/s. Keep the prior deployed. Each trial produces residual CSVs, trajectory and residual SVGs, coverage, dropped intervals, axis RMSE, bias, absolute P95 and contact counts.
+
+### Application timing and qualification limits
+
+This test runs the external package graph with a separate observer, the simulated TCP driver and ArduSub 4.8.0-dev. It uses the Standard CAD scene, the Ryzen 9 9950X3D and RTX 5080. The earlier station measurements use a different workload. Keep their results separate. All step costs come from the headless trace, starting 14 wall seconds after the first step. The active commands finish during the first minute. Sensors, filtering, firmware and neutral joystick messages continue after disarm.
+
+The original native A50 path built the complete ROS publication state and updated private acoustic geometry at every FCU capture. The final path computes only due geometry and A50 measurements, forwards velocity and dead-reckoning packets in arrival order, and keeps device commands immediate. An intermediate experiment deferred sonar one tick. It lowered P99 but increased the over-budget fraction on both devices, so the final code preserves immediate sonar for the device path.
+
+| Variant | Device | Window (s) | RTF | P50 (ms) | P95 (ms) | P99 (ms) | P99.9 (ms) | Maximum (ms) | Over 0.5 ms | Late finishes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | CPU | 60 | 1.00000 | 0.199 | 0.813 | 1.428 | 2.063 | 4.165 | 13.00% | 30.63% |
+| Original | CUDA Graph | 60 | 1.00000 | 0.355 | 0.930 | 1.341 | 1.815 | 2.651 | 21.25% | 63.40% |
+| Deferred sonar | CUDA Graph | 60 | 0.99999 | 0.359 | 0.764 | 1.054 | 1.485 | 3.404 | 25.82% | 57.54% |
+| Deferred sonar | CPU | 60 | 0.99999 | 0.215 | 0.651 | 0.965 | 1.441 | 2.803 | 14.03% | 25.39% |
+| Final | CPU | 60 | 1.00000 | 0.200 | 0.779 | 1.211 | 1.726 | 2.843 | 10.44% | 24.33% |
+| Final | CUDA Graph | 60 | 1.00000 | 0.353 | 0.904 | 1.329 | 1.850 | 3.509 | 21.66% | 58.35% |
+| Final repeat 1 | CPU | 120 | 1.00000 | 0.204 | 0.778 | 1.242 | 1.826 | 3.199 | 10.43% | 24.82% |
+| Final repeat 1 | CUDA Graph | 120 | 1.00000 | 0.349 | 0.893 | 1.307 | 1.800 | 3.308 | 21.27% | 54.79% |
+| Final repeat 2 | CUDA Graph | 120 | 1.00000 | 0.348 | 0.885 | 1.507 | 2.108 | 4.309 | 21.19% | 57.42% |
+| Final repeat 2 | CPU | 120 | 1.00000 | 0.214 | 0.750 | 1.188 | 1.762 | 3.888 | 9.99% | 22.75% |
+
+The final 60 s comparison reduced CPU budget misses. The CUDA change from 21.25% to 21.66% establishes no improvement in that fraction. The two 120 s repeats per device ran CPU, CUDA, CUDA, CPU. Neither device passed the P99 ceiling of 0.5 ms or the strict limit of fewer than 1% computations above budget. The 600 s qualification was held back after repeated deadline failures and duplicate IMU timestamps. A late finish includes accumulated lag even when that individual computation fits in its budget.
+
+The original four firmware trials retained only covariance diagonals. The updated passive observer also checks every element of both 6 by 6 matrices. A separate 4.8.0-dev CPU check examined 771 complete pairs with 0 invalid odometry messages. In this passive run the observed filter output averaged 27.37 Hz after warmup, with a maximum 120 ms gap. Physical sensor calibration, hardware timing and transfer remain unverified.
+
+The first repeat on each device had a continuous 100 Hz ROS clock at the observer. Each second repeat had one 20 ms interval, at 110.4405–110.4605 s on CPU and 110.6105–110.6305 s on CUDA. All four traces contained 240,000 completed physics steps per 120 s window. The observations alone cannot locate the source of these clock gaps. The [individual checks](blue-package.json) include clock continuity, IMU stamp ordering, depth and velocity pairing, command response, shutdown and live timing for each applicable trial.

@@ -1,0 +1,6091 @@
+{
+  "description": "Local BlueROV2 Standard SITL. Original application binaries from KMU26. Physical installation unknown.",
+  "image": "sha256:8a5ef3020f0ea7557f62017144d1907bb8754bbc28a996279625f6e82a150b01",
+  "sha256": {
+    "pressure_to_depth_pose": "b21f2b7c4bbb715c4babbb19f8c6354254e2734997c875c8c4f91c3767fd6db2",
+    "dvl_to_twist_bridge": "b8d3642ab29d9a609b6c22f8f096c656044a055cbc7ec52bec8211eefc3f8f6b",
+    "joy2mavros": "1b5ed22ec64f3cf0549c5d5c0d4e35782afde4e56e5bfbe0ee2b40dd1422aa08",
+    "auv_dvl_a50_sensor": "91a8a83d49a3a5644888d18ee240d3a29a2d107dccc2f3d27a02942f38dbf990",
+    "ekf_node": "59d26e5741e50a50d0b879959e15e4b422ba2b56dd23a1cd29f4f3fa3ee47f43",
+    "auv_ekf.yaml": "e8f801c0cd659ff105e0c5de0d6fa8add1d431177c5e680684d424f9aaf05c73",
+    "4.8.0-dev/ardusub": "a9f6d4bab192a4d7cd3c00874d0c98b3a460a015da7ecfaf4c213fd4194eee3a",
+    "mavros_sim_pluginlists.yaml": "ffc4605940b21c0cdf72fcf614de634d4818025ea6cde26e5c7cb91958ad3dcf",
+    "mavros_sim_time.yaml": "be89721b22f193a456fea6b051ea849abba1fdc79b881f936a2ea76ff34c359a",
+    "4.5.7/ardusub": "2b644d29daa91193d52e8829e6cdf01e59650614785336b2ae3d294ec83e5af9",
+    "4.5.7/sub.parm": "52f9cc7768e434f8ed4b36a8a39d77e2e21c5a6ef1377d196e12fc1af3ac2ff9",
+    "4.8.0-dev/sub.parm": "e903d6aa9a195887490ecec5e7ffe6418b5dc9b2ce88d9e0b05a89879eb4a003",
+    "single45.parm": "587adae8f228db747b26419661b1b7aef43964dbe4224cf9617cc0ba3b52d4d2",
+    "single48.parm": "153b882f10525a36c7b7354f1377abb966244c3f39d327c39247bb852dd53b0f"
+  },
+  "hardware": {
+    "cpu": "AMD Ryzen 9 9950X3D",
+    "gpu": "NVIDIA GeForce RTX 5080"
+  },
+  "tests": {
+    "solo": {
+      "depth": {
+        "paired": 532,
+        "pressure_count": 532,
+        "depth_count": 532,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "paired_dvl": 532,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 527,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": 3.02,
+        "disarmed_s": 3.04
+      },
+      "last_state": [
+        53000500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 0,
+      "firmware": "4.8.0-dev",
+      "device": "cpu",
+      "evidence_sha256": "aaa709115f00052f890dda65da4fb15a7652d196caca819f08e770102f188224",
+      "params_sha256": "8818386d4fd5c4ba1ed6de64a84f2d67a3f46377fd6968f45b646240aa00bf04",
+      "parameters": 1404,
+      "imu": {
+        "count": 2271,
+        "zero": 0,
+        "duplicate": 46,
+        "backward": 0,
+        "steady_count": 1905,
+        "hz": 48.658318425760285,
+        "max_gap_ms": 360.0
+      },
+      "filtered": {
+        "count": 1435,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 1146,
+        "hz": 29.28388746803069,
+        "max_gap_ms": 110.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.6951689679461546
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754581425350293
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128708532150885
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.052060500023857
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4909319236748519
+        }
+      ],
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "pass",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "pass",
+        "final_neutral_disarmed": "pass"
+      },
+      "clock": {
+        "count": 5318,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 3918,
+        "hz": 100.0,
+        "max_gap_ms": 10.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    },
+    "c45": {
+      "depth": {
+        "paired": 533,
+        "pressure_count": 533,
+        "depth_count": 533,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "paired_dvl": 523,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 519,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 4,
+        "active_output_seen": true,
+        "neutral_s": null,
+        "disarmed_s": null
+      },
+      "last_state": [
+        52950500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 0,
+      "firmware": "4.5.7",
+      "device": "cpu",
+      "evidence_sha256": "99559af358cd7fc2068d5583b7f1131b3ff1cfc741a7dd284655fcfaecc34ba7",
+      "params_sha256": "a4453f5f9580884a98692efc717ba8a341a09070a281c275532e3e9a1170c8df",
+      "parameters": 1373,
+      "imu": {
+        "count": 2281,
+        "zero": 0,
+        "duplicate": 33,
+        "backward": 0,
+        "steady_count": 1913,
+        "hz": 48.72579001019368,
+        "max_gap_ms": 360.0
+      },
+      "filtered": {
+        "count": 1435,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 1141,
+        "hz": 29.074215761285387,
+        "max_gap_ms": 110.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.6951689679461546
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754581425350293
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128708532150885
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.044542412604055
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4766215938629042
+        }
+      ],
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "pass",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "fail",
+        "final_neutral_disarmed": "pass"
+      },
+      "clock": {
+        "count": 5325,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 3925,
+        "hz": 100.0,
+        "max_gap_ms": 10.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    },
+    "g48": {
+      "depth": {
+        "paired": 532,
+        "pressure_count": 532,
+        "depth_count": 532,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "paired_dvl": 531,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 526,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": 3.02,
+        "disarmed_s": 3.25
+      },
+      "last_state": [
+        52210500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 0,
+      "firmware": "4.8.0-dev",
+      "device": "cuda",
+      "evidence_sha256": "11b106113cd5abf1e7afff2ec3647020fa5afa63d162f9f7ef7f34b4eeaf57c6",
+      "params_sha256": "45654755d04c5cf6599ead025f5d4aac6409ed93a46410037ce82ef9ecdef942",
+      "parameters": 1404,
+      "imu": {
+        "count": 2258,
+        "zero": 0,
+        "duplicate": 48,
+        "backward": 0,
+        "steady_count": 1903,
+        "hz": 48.64450127877238,
+        "max_gap_ms": 330.0
+      },
+      "filtered": {
+        "count": 1429,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 1139,
+        "hz": 29.134664618535588,
+        "max_gap_ms": 110.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.695168670200384
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754566381450134
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128716689073445
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.052076506999231
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4901967344086472
+        }
+      ],
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "pass",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "pass",
+        "final_neutral_disarmed": "pass"
+      },
+      "clock": {
+        "count": 5314,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 3914,
+        "hz": 100.0,
+        "max_gap_ms": 10.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    },
+    "g45": {
+      "depth": {
+        "paired": 530,
+        "pressure_count": 530,
+        "depth_count": 530,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        57.20000000000027,
+        60.0
+      ],
+      "paired_dvl": 529,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 525,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 99,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": null,
+        "disarmed_s": null
+      },
+      "last_state": [
+        52470500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 0,
+      "firmware": "4.5.7",
+      "device": "cuda",
+      "evidence_sha256": "795744b3934ac442b0d09fe82a99948bb1e631b7324a12e4724ceea399f4605e",
+      "params_sha256": "033338388bd60d4fc29dcbb646412394cae0462737afdc0e342a720e9cbe72ff",
+      "parameters": 1373,
+      "imu": {
+        "count": 2237,
+        "zero": 0,
+        "duplicate": 54,
+        "backward": 0,
+        "steady_count": 1894,
+        "hz": 48.613251155624035,
+        "max_gap_ms": 330.0
+      },
+      "filtered": {
+        "count": 1415,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 1136,
+        "hz": 29.177377892030847,
+        "max_gap_ms": 110.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.695168670200384
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754566381450134
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.2612884095533905
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.0359018685356263
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4766220630104312
+        }
+      ],
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "pass",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "fail",
+        "final_neutral_disarmed": "pass"
+      },
+      "clock": {
+        "count": 5297,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 3897,
+        "hz": 100.0,
+        "max_gap_ms": 10.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    },
+    "initialcpu": {
+      "depth": {
+        "paired": 762,
+        "pressure_count": 762,
+        "depth_count": 762,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "paired_dvl": 761,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 756,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": 3.0500000000000003,
+        "disarmed_s": 3.18
+      },
+      "last_state": [
+        75140500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 0,
+      "firmware": "4.8.0-dev",
+      "device": "cpu",
+      "evidence_sha256": "16293bb90bc4f6232002b7e45d916108a8adbb175d6da801413f87cd61d79591",
+      "params_sha256": "e4503037d9169343274a731b8fb02b37b909ee3b3e05dd9fcbd3fd3593ed6bd6",
+      "parameters": 1404,
+      "imu": {
+        "count": 3413,
+        "zero": 0,
+        "duplicate": 50,
+        "backward": 0,
+        "steady_count": 3054,
+        "hz": 49.14681262073406,
+        "max_gap_ms": 330.0
+      },
+      "filtered": {
+        "count": 2116,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 1819,
+        "hz": 29.294231388978407,
+        "max_gap_ms": 110.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.6951689679461546
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754581425350293
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128708532150885
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.0520795962167164
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4909319236748519
+        }
+      ],
+      "timing": {
+        "warmup_s": 14,
+        "wall_s": 60,
+        "dt_s": 0.0005,
+        "completed": 120000,
+        "sim_s": 60.0,
+        "hz": 2000.0,
+        "rtf": 1.0,
+        "compute_ms": {
+          "p50": 0.1993120022234507,
+          "p95": 0.8134404968586745,
+          "p99": 1.4277976121957157,
+          "p99_9": 2.062949405451953
+        },
+        "max_compute_ms": 4.165471000305843,
+        "compute_over_budget": 15600,
+        "late_finishes": 36757,
+        "max_lateness_ms": 3.7366405541542917,
+        "full_5s_hz": [
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0
+        ],
+        "over_pct": 13.0
+      },
+      "trace_sha256": "6afdbceee9bc4453d288bc65683b7cc9e630a2c50d6e4043f66524cf14d7143f",
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "pass",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "pass",
+        "final_neutral_disarmed": "pass",
+        "p99_at_most_half_ms": "fail",
+        "over_budget_below_one_percent": "fail"
+      },
+      "clock": {
+        "count": 7615,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 6215,
+        "hz": 100.0,
+        "max_gap_ms": 10.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    },
+    "initialgpu": {
+      "depth": {
+        "paired": 762,
+        "pressure_count": 762,
+        "depth_count": 762,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "paired_dvl": 762,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 757,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": 3.0300000000000002,
+        "disarmed_s": 3.3800000000000003
+      },
+      "last_state": [
+        75340500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 0,
+      "firmware": "4.8.0-dev",
+      "device": "cuda",
+      "evidence_sha256": "13f11feb682eaeb59a146acaab9ab959e8df14043f6afc803008f0a772eb1b0a",
+      "params_sha256": "467a8b67566befa7922049bd6808b457b003de944c4f45a7e8b41fdaa6f20ef8",
+      "parameters": 1404,
+      "imu": {
+        "count": 3398,
+        "zero": 0,
+        "duplicate": 62,
+        "backward": 0,
+        "steady_count": 3050,
+        "hz": 49.08242112041211,
+        "max_gap_ms": 330.0
+      },
+      "filtered": {
+        "count": 2105,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 1818,
+        "hz": 29.28283642224013,
+        "max_gap_ms": 110.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.695168670200384
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754566381450134
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128716689073445
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.0519571900367737
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4901967344086472
+        }
+      ],
+      "timing": {
+        "warmup_s": 14,
+        "wall_s": 60,
+        "dt_s": 0.0005,
+        "completed": 120000,
+        "sim_s": 60.0,
+        "hz": 2000.0,
+        "rtf": 1.0,
+        "compute_ms": {
+          "p50": 0.3554880022420548,
+          "p95": 0.9304769951995693,
+          "p99": 1.340754694610949,
+          "p99_9": 1.8145423008174
+        },
+        "max_compute_ms": 2.6510159950703382,
+        "compute_over_budget": 25497,
+        "late_finishes": 76076,
+        "max_lateness_ms": 5.553062257706188,
+        "full_5s_hz": [
+          1999.6,
+          2000.4,
+          1999.8,
+          2000.0,
+          2000.0,
+          2000.2,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0
+        ],
+        "over_pct": 21.2475
+      },
+      "trace_sha256": "94369c5f0100085fb28bf7dc66af9c294c4fcbe09b676a7af283e7a39b5f0111",
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "pass",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "pass",
+        "final_neutral_disarmed": "pass",
+        "p99_at_most_half_ms": "fail",
+        "over_budget_below_one_percent": "fail"
+      },
+      "clock": {
+        "count": 7615,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 6215,
+        "hz": 100.0,
+        "max_gap_ms": 10.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    },
+    "optcpu": {
+      "depth": {
+        "paired": 763,
+        "pressure_count": 763,
+        "depth_count": 763,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "paired_dvl": 762,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 757,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 4,
+        "active_output_seen": true,
+        "neutral_s": 3.0100000000000002,
+        "disarmed_s": 3.8800000000000003
+      },
+      "last_state": [
+        75840500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 0,
+      "firmware": "4.8.0-dev",
+      "device": "cpu",
+      "evidence_sha256": "37be5c33b7154fe359883ceecc1485971bbe736cc4bb17ba6a3469d4d37bef37",
+      "params_sha256": "da7137919b461ec4fdcfc8ad5059ea44f7820262512c2322edc05c09c415075b",
+      "parameters": 1404,
+      "imu": {
+        "count": 3433,
+        "zero": 0,
+        "duplicate": 38,
+        "backward": 0,
+        "steady_count": 3059,
+        "hz": 49.171892587232676,
+        "max_gap_ms": 360.0
+      },
+      "filtered": {
+        "count": 2143,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 1830,
+        "hz": 29.424066924066924,
+        "max_gap_ms": 130.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.6951689679461546
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754581425350293
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128708532150885
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.0519073374809758
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4909319236748519
+        }
+      ],
+      "timing": {
+        "warmup_s": 14,
+        "wall_s": 60,
+        "dt_s": 0.0005,
+        "completed": 119999,
+        "sim_s": 59.999500000000005,
+        "hz": 1999.9833333333333,
+        "rtf": 0.9999916666666667,
+        "compute_ms": {
+          "p50": 0.21472999651450664,
+          "p95": 0.650656000652816,
+          "p99": 0.9646951999457098,
+          "p99_9": 1.441387660961515
+        },
+        "max_compute_ms": 2.803349998430349,
+        "compute_over_budget": 16834,
+        "late_finishes": 30465,
+        "max_lateness_ms": 3.035357325745281,
+        "full_5s_hz": [
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          1999.8
+        ],
+        "over_pct": 14.028450237085309
+      },
+      "trace_sha256": "4eab4e0982a121a36d314175652727a1776d12ecf9bcf37124fdd4d586166cf7",
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "pass",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "pass",
+        "final_neutral_disarmed": "pass",
+        "p99_at_most_half_ms": "fail",
+        "over_budget_below_one_percent": "fail"
+      },
+      "clock": {
+        "count": 7623,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 6223,
+        "hz": 100.0,
+        "max_gap_ms": 10.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    },
+    "optgpu": {
+      "depth": {
+        "paired": 761,
+        "pressure_count": 761,
+        "depth_count": 761,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "paired_dvl": 761,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 756,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": 3.02,
+        "disarmed_s": 3.3000000000000003
+      },
+      "last_state": [
+        75260500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 0,
+      "firmware": "4.8.0-dev",
+      "device": "cuda",
+      "evidence_sha256": "d134bd07e901ab3cb2978ff191573629c421913495b62bbba018fd01a79fa9d6",
+      "params_sha256": "742575f2b10bf5e642b6feb4c533ec346aa3bc7f18dc88032a98ab21bf206b4f",
+      "parameters": 1404,
+      "imu": {
+        "count": 3405,
+        "zero": 0,
+        "duplicate": 39,
+        "backward": 0,
+        "steady_count": 3052,
+        "hz": 49.14626288659794,
+        "max_gap_ms": 320.0
+      },
+      "filtered": {
+        "count": 2106,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 1825,
+        "hz": 29.409867784585618,
+        "max_gap_ms": 110.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.695168670200384
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754566381450134
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128716689073445
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.0520783549263364
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4901967344086472
+        }
+      ],
+      "timing": {
+        "warmup_s": 14,
+        "wall_s": 60,
+        "dt_s": 0.0005,
+        "completed": 119999,
+        "sim_s": 59.999500000000005,
+        "hz": 1999.9833333333333,
+        "rtf": 0.9999916666666667,
+        "compute_ms": {
+          "p50": 0.3594009976950474,
+          "p95": 0.7642670010682194,
+          "p99": 1.0543386008066593,
+          "p99_9": 1.4846717016334943
+        },
+        "max_compute_ms": 3.4040609971270896,
+        "compute_over_budget": 30988,
+        "late_finishes": 69048,
+        "max_lateness_ms": 7.2060804251232184,
+        "full_5s_hz": [
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          1998.4,
+          2000.8,
+          2000.8,
+          1999.8,
+          2000.2,
+          1999.8,
+          2000.2,
+          1999.8
+        ],
+        "over_pct": 25.82354852957108
+      },
+      "trace_sha256": "76ea4b460bacc3696f4bf122ad10b574561f0ed4efce83f8598decc444316710",
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "pass",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "pass",
+        "final_neutral_disarmed": "pass",
+        "p99_at_most_half_ms": "fail",
+        "over_budget_below_one_percent": "fail"
+      },
+      "clock": {
+        "count": 7611,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 6211,
+        "hz": 100.0,
+        "max_gap_ms": 10.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    },
+    "finalcpu": {
+      "depth": {
+        "paired": 761,
+        "pressure_count": 761,
+        "depth_count": 761,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        50.0
+      ],
+      "paired_dvl": 761,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 756,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": 3.02,
+        "disarmed_s": 3.1500000000000004
+      },
+      "last_state": [
+        75110500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 0,
+      "firmware": "4.8.0-dev",
+      "device": "cpu",
+      "evidence_sha256": "7f16ca5ce38e7474e259c537bd44e598da825403524ef791c7d2a4da9c89a7d1",
+      "params_sha256": "4a7fd6ffb94008bba6291c723d716f6815d23c7a4512bd35dc2f421487b69734",
+      "parameters": 1404,
+      "imu": {
+        "count": 3411,
+        "zero": 0,
+        "duplicate": 51,
+        "backward": 0,
+        "steady_count": 3051,
+        "hz": 49.145987753786656,
+        "max_gap_ms": 320.0
+      },
+      "filtered": {
+        "count": 2137,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 1829,
+        "hz": 29.4791162715691,
+        "max_gap_ms": 120.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.6951689679461546
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754581425350293
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128708532150885
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.0518896522060517
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4909319236748519
+        }
+      ],
+      "timing": {
+        "warmup_s": 14,
+        "wall_s": 60,
+        "dt_s": 0.0005,
+        "completed": 120000,
+        "sim_s": 60.0,
+        "hz": 2000.0,
+        "rtf": 1.0,
+        "compute_ms": {
+          "p50": 0.19987799896625802,
+          "p95": 0.7791090501996208,
+          "p99": 1.2111307079612734,
+          "p99_9": 1.7262845367222976
+        },
+        "max_compute_ms": 2.8430339953047223,
+        "compute_over_budget": 12525,
+        "late_finishes": 29195,
+        "max_lateness_ms": 4.75715654657688,
+        "full_5s_hz": [
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          1999.8,
+          2000.2,
+          2000.0,
+          2000.0,
+          2000.0
+        ],
+        "over_pct": 10.4375
+      },
+      "trace_sha256": "3f68b8f3ed42eed195b53b5acf02f5ad552fdf98d2edca5daefcc2ffbbc6c5b0",
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "pass",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "pass",
+        "final_neutral_disarmed": "pass",
+        "p99_at_most_half_ms": "fail",
+        "over_budget_below_one_percent": "fail"
+      },
+      "clock": {
+        "count": 7607,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 6207,
+        "hz": 100.0,
+        "max_gap_ms": 10.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    },
+    "finalgpu": {
+      "depth": {
+        "paired": 761,
+        "pressure_count": 761,
+        "depth_count": 761,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "paired_dvl": 761,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 756,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": 3.02,
+        "disarmed_s": 3.37
+      },
+      "last_state": [
+        75330500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 0,
+      "firmware": "4.8.0-dev",
+      "device": "cuda",
+      "evidence_sha256": "8dfc3d317af03352fde696017f238a21c7163f2efda5f54b6d30d4852609e519",
+      "params_sha256": "bbb8c1c8a1e3e035817984da88313e61d4fe2940ef049e9240b4cd508cdace44",
+      "parameters": 1404,
+      "imu": {
+        "count": 3393,
+        "zero": 0,
+        "duplicate": 160,
+        "backward": 0,
+        "steady_count": 3045,
+        "hz": 49.08885663602645,
+        "max_gap_ms": 330.0
+      },
+      "filtered": {
+        "count": 2108,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 1824,
+        "hz": 29.422207876049065,
+        "max_gap_ms": 120.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.695168670200384
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754566381450134
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128716689073445
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.0519877161298479
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4901967344086472
+        }
+      ],
+      "timing": {
+        "warmup_s": 14,
+        "wall_s": 60,
+        "dt_s": 0.0005,
+        "completed": 120000,
+        "sim_s": 60.0,
+        "hz": 2000.0,
+        "rtf": 1.0,
+        "compute_ms": {
+          "p50": 0.35297900103614666,
+          "p95": 0.903652003034948,
+          "p99": 1.3285192997864215,
+          "p99_9": 1.8496430415325824
+        },
+        "max_compute_ms": 3.508905996568501,
+        "compute_over_budget": 25996,
+        "late_finishes": 70023,
+        "max_lateness_ms": 6.5373167473007925,
+        "full_5s_hz": [
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0
+        ],
+        "over_pct": 21.663333333333334
+      },
+      "trace_sha256": "645f14c83f5e06f6428b821c3cefb9ab4d35be745c46580aa83f2c1b1acd55ab",
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "pass",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "pass",
+        "final_neutral_disarmed": "pass",
+        "p99_at_most_half_ms": "fail",
+        "over_budget_below_one_percent": "fail"
+      },
+      "clock": {
+        "count": 7602,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 6202,
+        "hz": 100.0,
+        "max_gap_ms": 10.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    },
+    "repeat1cpu": {
+      "depth": {
+        "paired": 1361,
+        "pressure_count": 1361,
+        "depth_count": 1361,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "paired_dvl": 1361,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 1356,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": 3.06,
+        "disarmed_s": 3.1300000000000003
+      },
+      "last_state": [
+        135090500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 0,
+      "firmware": "4.8.0-dev",
+      "device": "cpu",
+      "evidence_sha256": "11ca67cdece7c0a3ca8080a3abaf241825bdd3f6d61fbda495384575c0bc8eb9",
+      "params_sha256": "a3e32faef306f4be30ac030607c27d2763af7ae673902b7708d12a4b723d3956",
+      "parameters": 1404,
+      "imu": {
+        "count": 6412,
+        "zero": 0,
+        "duplicate": 223,
+        "backward": 0,
+        "steady_count": 6051,
+        "hz": 49.5657873177126,
+        "max_gap_ms": 330.0
+      },
+      "filtered": {
+        "count": 3941,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 3635,
+        "hz": 29.78200295033601,
+        "max_gap_ms": 110.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.6951689679461546
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754581425350293
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128708532150885
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.0520512634708035
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4909319236748519
+        }
+      ],
+      "timing": {
+        "warmup_s": 14,
+        "wall_s": 120,
+        "dt_s": 0.0005,
+        "completed": 240000,
+        "sim_s": 120.0,
+        "hz": 2000.0,
+        "rtf": 1.0,
+        "compute_ms": {
+          "p50": 0.2039399987552315,
+          "p95": 0.7781625467032424,
+          "p99": 1.2416976984968648,
+          "p99_9": 1.8262490727211314
+        },
+        "max_compute_ms": 3.1993099983083084,
+        "compute_over_budget": 25043,
+        "late_finishes": 59568,
+        "max_lateness_ms": 3.8694160267477855,
+        "full_5s_hz": [
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0
+        ],
+        "over_pct": 10.434583333333334
+      },
+      "trace_sha256": "20f1ac67f147ca8249cf4bc47294c850d3627291057ccce6679c5761590be36b",
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "pass",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "pass",
+        "final_neutral_disarmed": "pass",
+        "p99_at_most_half_ms": "fail",
+        "over_budget_below_one_percent": "fail"
+      },
+      "clock": {
+        "count": 13608,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 12208,
+        "hz": 100.0,
+        "max_gap_ms": 10.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    },
+    "repeat1gpu": {
+      "depth": {
+        "paired": 1360,
+        "pressure_count": 1360,
+        "depth_count": 1360,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "paired_dvl": 1360,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 1355,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": 3.0500000000000003,
+        "disarmed_s": 3.4000000000000004
+      },
+      "last_state": [
+        135360500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 0,
+      "firmware": "4.8.0-dev",
+      "device": "cuda",
+      "evidence_sha256": "5351b3a0fdabc310118d8652955f6cc57964b1768f74cea1d5f207a385e0c1e3",
+      "params_sha256": "e9b7bb2a55938940489b6befca0cfbc247bc61ff2bcd4540000428460fc46474",
+      "parameters": 1404,
+      "imu": {
+        "count": 6389,
+        "zero": 0,
+        "duplicate": 273,
+        "backward": 0,
+        "steady_count": 6042,
+        "hz": 49.528572599819626,
+        "max_gap_ms": 330.0
+      },
+      "filtered": {
+        "count": 3911,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 3629,
+        "hz": 29.757217847769027,
+        "max_gap_ms": 110.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.695168670200384
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754566381450134
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128716689073445
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.052057598867724
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4901967344086472
+        }
+      ],
+      "timing": {
+        "warmup_s": 14,
+        "wall_s": 120,
+        "dt_s": 0.0005,
+        "completed": 240000,
+        "sim_s": 120.0,
+        "hz": 2000.0,
+        "rtf": 1.0,
+        "compute_ms": {
+          "p50": 0.34897099976660684,
+          "p95": 0.893246553823701,
+          "p99": 1.3068193050276036,
+          "p99_9": 1.7995589893107717
+        },
+        "max_compute_ms": 3.3080819994211197,
+        "compute_over_budget": 51044,
+        "late_finishes": 131487,
+        "max_lateness_ms": 13.697373289789539,
+        "full_5s_hz": [
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          1994.8,
+          2005.2,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          1999.8,
+          2000.2,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          1999.8,
+          2000.2
+        ],
+        "over_pct": 21.268333333333334
+      },
+      "trace_sha256": "c060e9b23923dc24f8e38af1dda82c746bd26071e8b5311674135b95d325cfbc",
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "pass",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "pass",
+        "final_neutral_disarmed": "pass",
+        "p99_at_most_half_ms": "fail",
+        "over_budget_below_one_percent": "fail"
+      },
+      "clock": {
+        "count": 13600,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 12200,
+        "hz": 100.0,
+        "max_gap_ms": 10.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    },
+    "repeat2gpu": {
+      "depth": {
+        "paired": 1362,
+        "pressure_count": 1362,
+        "depth_count": 1362,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "paired_dvl": 1362,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 1357,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": 3.02,
+        "disarmed_s": 3.1500000000000004
+      },
+      "last_state": [
+        136120500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 1,
+      "firmware": "4.8.0-dev",
+      "device": "cuda",
+      "evidence_sha256": "e6c95ef4405ab19d2216bde8d97f7e1002c47f75b8b75ec85736af819a2ac5bc",
+      "params_sha256": "cd87b766869774e4fa82a45a2554295110739e7922527b12bace7530b3c15756",
+      "parameters": 1404,
+      "imu": {
+        "count": 6414,
+        "zero": 0,
+        "duplicate": 50,
+        "backward": 0,
+        "steady_count": 6054,
+        "hz": 49.56600065509335,
+        "max_gap_ms": 330.0
+      },
+      "filtered": {
+        "count": 3923,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 3630,
+        "hz": 29.73127969850893,
+        "max_gap_ms": 120.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.695168670200384
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754566381450134
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128716689073445
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.052066122331927
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4901967344086472
+        }
+      ],
+      "timing": {
+        "warmup_s": 14,
+        "wall_s": 120,
+        "dt_s": 0.0005,
+        "completed": 240000,
+        "sim_s": 120.0,
+        "hz": 2000.0,
+        "rtf": 1.0,
+        "compute_ms": {
+          "p50": 0.3481800013105385,
+          "p95": 0.8846720502333478,
+          "p99": 1.5069037010107438,
+          "p99_9": 2.1078449539782373
+        },
+        "max_compute_ms": 4.309219999413472,
+        "compute_over_budget": 50852,
+        "late_finishes": 137819,
+        "max_lateness_ms": 7.403119672846515,
+        "full_5s_hz": [
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          1998.8,
+          2001.2,
+          2000.0,
+          1999.8,
+          2000.2,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          1999.2,
+          2000.8,
+          1999.8,
+          2000.2,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0
+        ],
+        "over_pct": 21.188333333333333
+      },
+      "trace_sha256": "c6ee19c6bbd5ce677c8cea82e5b77c9f9b1588fbd02f2d9a8388e72e4c7d95e7",
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "fail",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "pass",
+        "final_neutral_disarmed": "pass",
+        "p99_at_most_half_ms": "fail",
+        "over_budget_below_one_percent": "fail"
+      },
+      "clock": {
+        "count": 13613,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 12213,
+        "hz": 99.99181200360272,
+        "max_gap_ms": 20.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    },
+    "repeat2cpu": {
+      "depth": {
+        "paired": 1361,
+        "pressure_count": 1361,
+        "depth_count": 1361,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "paired_dvl": 1361,
+      "valid_frd_unpaired": 0,
+      "matched_twists": 1356,
+      "unmatched_twists": 0,
+      "invalid_odometry": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": 3.06,
+        "disarmed_s": 3.1300000000000003
+      },
+      "last_state": [
+        135090500000,
+        "",
+        true,
+        false,
+        "MANUAL",
+        3
+      ],
+      "last_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "clock_gaps": 1,
+      "firmware": "4.8.0-dev",
+      "device": "cpu",
+      "evidence_sha256": "785fc6a6730899f2529d189d2f81d892b5b9b73c03b603bdc3fa76f52d3f728e",
+      "params_sha256": "16718af536a6c2ad86428efa654183f7c7f0f2a4c4162ec72b6e48b91111d6f4",
+      "parameters": 1404,
+      "imu": {
+        "count": 6411,
+        "zero": 0,
+        "duplicate": 253,
+        "backward": 0,
+        "steady_count": 6050,
+        "hz": 49.56571615863651,
+        "max_gap_ms": 330.0
+      },
+      "filtered": {
+        "count": 3942,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 3630,
+        "hz": 29.74590163934426,
+        "max_gap_ms": 110.0
+      },
+      "response": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.6951689679461546
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754581425350293
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128708532150885
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.0520706042166679
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4909319236748519
+        }
+      ],
+      "timing": {
+        "warmup_s": 14,
+        "wall_s": 120,
+        "dt_s": 0.0005,
+        "completed": 240000,
+        "sim_s": 120.0,
+        "hz": 2000.0,
+        "rtf": 1.0,
+        "compute_ms": {
+          "p50": 0.2137930023309309,
+          "p95": 0.750181299372343,
+          "p99": 1.1876516765914873,
+          "p99_9": 1.7622098716747476
+        },
+        "max_compute_ms": 3.888414998073131,
+        "compute_over_budget": 23967,
+        "late_finishes": 54594,
+        "max_lateness_ms": 3.9963715918129306,
+        "full_5s_hz": [
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0,
+          2000.0
+        ],
+        "over_pct": 9.98625
+      },
+      "trace_sha256": "b868a4e75ad7e4404a782d61e476c858142025a335590d6a5e12b26257aea4d0",
+      "checks": {
+        "depth_pairing": "pass",
+        "velocity_pairing": "pass",
+        "filtered_frames_finite_values_and_diagonals": "pass",
+        "clock_intervals_10ms": "fail",
+        "strict_imu_stamps": "fail",
+        "four_axes_and_reverse": "pass",
+        "neutral_and_disarm_in_gap": "pass",
+        "final_neutral_disarmed": "pass",
+        "p99_at_most_half_ms": "fail",
+        "over_budget_below_one_percent": "fail"
+      },
+      "clock": {
+        "count": 13606,
+        "zero": 0,
+        "duplicate": 0,
+        "backward": 0,
+        "steady_count": 12206,
+        "hz": 99.99180730788137,
+        "max_gap_ms": 20.0
+      },
+      "publishers": {
+        "/clock": [
+          "uuv_zenoh_adapter"
+        ],
+        "/dvl/data": [
+          "dvl_a50_node"
+        ],
+        "/dvl/twist": [
+          "dvl_to_twist_bridge"
+        ],
+        "/bar30/fluid_pressure": [
+          "uuv_zenoh_adapter"
+        ],
+        "/depth/pose": [
+          "pressure_to_depth_pose"
+        ],
+        "/mavros/imu/data": [
+          "imu"
+        ],
+        "/odometry/filtered": [
+          "ekf_filter_node"
+        ],
+        "/mavros/state": [
+          "sys"
+        ],
+        "/mavros/rc/out": [
+          "rc"
+        ],
+        "/mavros/rc/override": [
+          "joy_to_mavros_node"
+        ]
+      },
+      "ekf_subscriptions": [
+        [
+          "/clock",
+          [
+            "rosgraph_msgs/msg/Clock"
+          ]
+        ],
+        [
+          "/depth/pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/dvl/twist",
+          [
+            "geometry_msgs/msg/TwistWithCovarianceStamped"
+          ]
+        ],
+        [
+          "/mavros/imu/data",
+          [
+            "sensor_msgs/msg/Imu"
+          ]
+        ],
+        [
+          "/parameter_events",
+          [
+            "rcl_interfaces/msg/ParameterEvent"
+          ]
+        ],
+        [
+          "/set_pose",
+          [
+            "geometry_msgs/msg/PoseWithCovarianceStamped"
+          ]
+        ]
+      ]
+    }
+  },
+  "passive_filtered": {
+    "invalid_odometry": 0,
+    "full_covariance_checked": 771,
+    "depth": {
+      "paired": 312,
+      "pressure_count": 312,
+      "depth_count": 312,
+      "max_error_m": 1.7763568394002505e-15
+    },
+    "matched_twists": 310,
+    "unmatched_twists": 0,
+    "odometry": {
+      "count": 771,
+      "zero": 0,
+      "duplicate": 0,
+      "backward": 0,
+      "steady_count": 468,
+      "hz": 27.373974208675264,
+      "max_gap_ms": 120.0
+    },
+    "imu": {
+      "count": 1172,
+      "zero": 0,
+      "duplicate": 48,
+      "backward": 0,
+      "steady_count": 803,
+      "hz": 46.900584795321635,
+      "max_gap_ms": 360.0
+    },
+    "evidence_sha256": "79ffade937bc558270b30e86ea619afdf82888090b88426f8f43771be86d7ebb"
+  },
+  "isolated_synthetic_ekf": {
+    "depth": {
+      "all": {
+        "output_count": 270,
+        "t_first": 0.02,
+        "t_last": 8.98,
+        "mean_hz": 30.022321428571427,
+        "baseline": 0.0,
+        "stimulus": -1.0000019198853272,
+        "recovery": -1.0000002392060396,
+        "pose_cov_min": 9.999999500000025e-10,
+        "twist_cov_min": 9.999999500000025e-10
+      },
+      "drop": {
+        "output_count": 269,
+        "t_first": 0.02,
+        "t_last": 8.96,
+        "mean_hz": 29.97762863534675,
+        "baseline": 0.0,
+        "stimulus": 0.0,
+        "recovery": -1.000000784301938,
+        "pose_cov_min": 9.999999500000025e-10,
+        "twist_cov_min": 9.999999500000025e-10
+      },
+      "effect": {
+        "amplitude": 1.0000019198853272,
+        "separation": 1.0000019198853272,
+        "recovery_difference": 5.450958984187793e-07
+      }
+    },
+    "velocity": {
+      "all": {
+        "output_count": 269,
+        "t_first": 0.02,
+        "t_last": 8.96,
+        "mean_hz": 29.97762863534675,
+        "baseline": 0.0,
+        "stimulus": 0.40129041317886704,
+        "recovery": 0.40064276004973937,
+        "pose_cov_min": 9.999999500000025e-10,
+        "twist_cov_min": 9.999999500000025e-10
+      },
+      "drop": {
+        "output_count": 270,
+        "t_first": 0.02,
+        "t_last": 8.98,
+        "mean_hz": 30.022321428571427,
+        "baseline": 0.0,
+        "stimulus": 0.0,
+        "recovery": 0.40108128048438035,
+        "pose_cov_min": 9.999999500000025e-10,
+        "twist_cov_min": 9.999999500000025e-10
+      },
+      "effect": {
+        "amplitude": 0.40129041317886704,
+        "separation": 0.40129041317886704,
+        "recovery_difference": 0.00043852043464098767
+      }
+    },
+    "yaw": {
+      "all": {
+        "output_count": 270,
+        "t_first": 0.02,
+        "t_last": 8.98,
+        "mean_hz": 30.022321428571427,
+        "baseline": 0.0,
+        "stimulus": 0.49999999999529005,
+        "recovery": 0.49999999999999906,
+        "pose_cov_min": 9.999999500000025e-10,
+        "twist_cov_min": 9.999999500000025e-10
+      },
+      "drop": {
+        "output_count": 270,
+        "t_first": 0.02,
+        "t_last": 8.98,
+        "mean_hz": 30.022321428571427,
+        "baseline": 0.0,
+        "stimulus": 0.0,
+        "recovery": 0.5000000000000008,
+        "pose_cov_min": 9.999999500000025e-10,
+        "twist_cov_min": 9.999999500000025e-10
+      },
+      "effect": {
+        "amplitude": 0.49999999999529005,
+        "separation": 0.49999999999529005,
+        "recovery_difference": 1.7208456881689926e-15
+      }
+    }
+  },
+  "paired": {
+    "source_sha256": "2c5e574d390f41fb51dead67e620bfcfd2ac4d505f2c3fa8fd9930c8b6282b2e",
+    "stream": "RCOU",
+    "count": 376,
+    "window_s": [
+      17,
+      47
+    ],
+    "max_sample_age_s": 0.149888,
+    "mapping": "hold last recorded mixer RCOU, 100Hz ESC schedule, compensate channels 1+2 for offline wiring exactly once",
+    "rmse": {
+      "position_m": 0.0029944337450274697,
+      "depth_m": 0.0013654858688733956,
+      "attitude_rad": 0.0009731055908323427,
+      "velocity_mps": 0.0015914710883744325,
+      "angular_rate_rad_s": 0.008324504891205037,
+      "kinetic_j": 0.0019352293773040104,
+      "contact_mismatches": 155,
+      "max_position_m": 0.0070065550799875915
+    },
+    "commands_sha256": "bb5eac25873ee7722ed32543c720fd52ec441ee91919b3fb821d1eb1e3e5b1e7",
+    "horizons": [
+      {
+        "position_m": 9.471824919760625e-08,
+        "depth_m": 9.377238430564819e-08,
+        "attitude_rad": 2.1956950769754985e-06,
+        "velocity_mps": 2.6785174061315865e-07,
+        "angular_rate_rad_s": 1.6377219262058646e-05,
+        "kinetic_j": 2.8699643717608432e-11,
+        "contact_mismatches": 0,
+        "seconds": 1,
+        "smooth": false,
+        "passes": null
+      },
+      {
+        "position_m": 3.862542219750354e-06,
+        "depth_m": 1.7150497816941578e-06,
+        "attitude_rad": 1.906422440467283e-06,
+        "velocity_mps": 1.196040885728659e-06,
+        "angular_rate_rad_s": 1.119404544767552e-05,
+        "kinetic_j": 2.0438391645729953e-06,
+        "contact_mismatches": 0,
+        "seconds": 3,
+        "smooth": false,
+        "passes": null
+      },
+      {
+        "position_m": 5.499246917152081e-06,
+        "depth_m": 3.0375681229434983e-06,
+        "attitude_rad": 1.511080668309258e-06,
+        "velocity_mps": 1.0701479916799564e-06,
+        "angular_rate_rad_s": 8.696221012259486e-06,
+        "kinetic_j": 1.614957509690017e-06,
+        "contact_mismatches": 0,
+        "seconds": 5,
+        "smooth": false,
+        "passes": null
+      },
+      {
+        "position_m": 1.1879209489735295e-05,
+        "depth_m": 7.288972315414114e-06,
+        "attitude_rad": 1.246552273341205e-06,
+        "velocity_mps": 9.660111009721225e-07,
+        "angular_rate_rad_s": 6.2373025761291255e-06,
+        "kinetic_j": 1.1710337611823258e-06,
+        "contact_mismatches": 0,
+        "seconds": 10,
+        "smooth": false,
+        "passes": null
+      },
+      {
+        "position_m": 0.0029944337450274697,
+        "depth_m": 0.0013654858688733956,
+        "attitude_rad": 0.0009731055908323427,
+        "velocity_mps": 0.0015914710883744325,
+        "angular_rate_rad_s": 0.008324504891205037,
+        "kinetic_j": 0.0019352293773040104,
+        "contact_mismatches": 155,
+        "seconds": 30.0,
+        "smooth": false,
+        "passes": null
+      }
+    ],
+    "first_contact_s": [
+      21.734999999994695,
+      21.734499999994696
+    ],
+    "position_before_contact_rmse_m": 3.34740898435124e-05,
+    "cpu": {
+      "device": "cpu",
+      "cuda_graph": false,
+      "contact_steps": 282,
+      "input_sha256": "bb5eac25873ee7722ed32543c720fd52ec441ee91919b3fb821d1eb1e3e5b1e7",
+      "trace_sha256": "581a0de05afe043f0e94964477cd28134829e485117c4ea010ca90d6aedea354",
+      "scene_sha256": "c251d5d2bd112d52802d047d9ad3a95d54094729656ea1ba0658b57f6e9a68f5",
+      "profile_sha256": "736be5ecfaeaeaadeb2c222ee57797445b9c27351229f06df2ce3a663cb3e155",
+      "wiring": "ch1->yaw_rf*-1, ch2->yaw_lf*-1, ch3->yaw_rr*+1, ch4->yaw_lr*+1, ch5->ver_rf*+1, ch6->ver_lf*+1"
+    },
+    "cuda": {
+      "device": "cuda:0",
+      "cuda_graph": true,
+      "contact_steps": 289,
+      "input_sha256": "bb5eac25873ee7722ed32543c720fd52ec441ee91919b3fb821d1eb1e3e5b1e7",
+      "trace_sha256": "2e43135df7f1df6e4eb8cc7dc44e3ee8a373842113fbbbf85e12961613f763a2",
+      "scene_sha256": "c251d5d2bd112d52802d047d9ad3a95d54094729656ea1ba0658b57f6e9a68f5",
+      "profile_sha256": "736be5ecfaeaeaadeb2c222ee57797445b9c27351229f06df2ce3a663cb3e155",
+      "wiring": "ch1->yaw_rf*-1, ch2->yaw_lf*-1, ch3->yaw_rr*+1, ch4->yaw_lr*+1, ch5->ver_rf*+1, ch6->ver_lf*+1"
+    }
+  },
+  "motion": {
+    "selected": "joint-b+0.0050",
+    "deployed": false,
+    "limits": [
+      "Position and velocity residuals are proxies with unknown tracked-origin lever-arm effects",
+      "Previously studied regression records are not independent",
+      "Depth sensitivity changes only the pressure-to-depth conversion, not the simulated density",
+      "Pressure reference density was assumed, not measured",
+      "Recorded PWM replay does not establish closed-loop package compatibility"
+    ],
+    "freeze_sha256": "ed1a971a9ab208744227682fe9a3aeea76c6e6a0487acf80ce9ed8297dad6dc3",
+    "audit_sha256": "b120e4f2a6f06c5439875c32c56905f5783f69e023b6091ea8860c0a0aaefc09",
+    "training": {
+      "pooled": {
+        "position_m": {
+          "baseline": {
+            "n": 10086,
+            "rmse": [
+              1.3977945358679746,
+              1.1140376232792284,
+              0.32192935837896675
+            ],
+            "bias": [
+              0.19656017818011712,
+              0.6308137284389401,
+              -0.10200489259046014
+            ],
+            "abs_p95": [
+              2.843862143932617,
+              2.648827685347493,
+              0.7233802441499929
+            ],
+            "vector_rmse": 1.81619049176299
+          },
+          "joint-b+0.0050": {
+            "n": 10086,
+            "rmse": [
+              1.3607451944161792,
+              1.1313073808812908,
+              0.27491600055105536
+            ],
+            "bias": [
+              0.22306077121198778,
+              0.650253825870986,
+              0.01982626967707696
+            ],
+            "abs_p95": [
+              2.8229040761470485,
+              2.6164988321187095,
+              0.5245586150957653
+            ],
+            "vector_rmse": 1.790827373456804
+          }
+        },
+        "velocity_m_s": {
+          "baseline": {
+            "n": 9903,
+            "rmse": [
+              0.21751646631454502,
+              0.13495040234908667,
+              0.06764167242176668
+            ],
+            "bias": [
+              0.04529778993797009,
+              0.04588149727326615,
+              -0.010452284746780425
+            ],
+            "abs_p95": [
+              0.5054073706880545,
+              0.27316142153901984,
+              0.15199784631393842
+            ],
+            "vector_rmse": 0.26476483916895105
+          },
+          "joint-b+0.0050": {
+            "n": 9903,
+            "rmse": [
+              0.21643900401519767,
+              0.13337104624316218,
+              0.06682387342833297
+            ],
+            "bias": [
+              0.050771608898362595,
+              0.0503561742589179,
+              -0.002232079080640692
+            ],
+            "abs_p95": [
+              0.4982118129283497,
+              0.2715631802504649,
+              0.148649284721644
+            ],
+            "vector_rmse": 0.2628670928341017
+          }
+        },
+        "body_velocity_m_s": {
+          "baseline": {
+            "n": 11559,
+            "rmse": [
+              0.23166771867315264,
+              0.074501627164577,
+              0.06331760785357204
+            ],
+            "bias": [
+              0.02635681357583007,
+              -0.01456604967705987,
+              0.0038529581191423996
+            ],
+            "abs_p95": [
+              0.4644790386081287,
+              0.18596864221513187,
+              0.1290789238850829
+            ],
+            "vector_rmse": 0.25145485437686715
+          },
+          "joint-b+0.0050": {
+            "n": 11559,
+            "rmse": [
+              0.23167995636579217,
+              0.0741964685868122,
+              0.064445318828813
+            ],
+            "bias": [
+              0.02687722421338376,
+              -0.014105591334565406,
+              0.012199177560517705
+            ],
+            "abs_p95": [
+              0.46503273165885883,
+              0.18408647309778461,
+              0.12786097585488135
+            ],
+            "vector_rmse": 0.2516623079671578
+          }
+        }
+      },
+      "trials": {
+        "training/random": {
+          "source_start_s": 1.011023521,
+          "samples": 3001,
+          "position_valid": 3001,
+          "velocity_valid": 2997,
+          "marker_valid": 3001,
+          "body_velocity_valid": 2997,
+          "initial_alignment_available": true,
+          "contact_steps": {
+            "baseline": 0,
+            "joint-b+0.0050": 0
+          },
+          "pressure": {
+            "baseline": {
+              "rmse_pa": 851.1143354386222,
+              "bias_pa": 341.5760883592125,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.0871608538218079,
+                "1025": 0.08503497933834915
+              }
+            },
+            "joint-b+0.0050": {
+              "rmse_pa": 1135.594031287643,
+              "bias_pa": -901.9572449741208,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.11507276509257183,
+                "1025": 0.11226611228543594
+              }
+            }
+          },
+          "position": {
+            "baseline": {
+              "n": 3001,
+              "rmse": [
+                1.502360989350955,
+                0.1989239590455035,
+                0.0760095192387959
+              ],
+              "bias": [
+                -1.2276695888468776,
+                0.07626643207892995,
+                0.050469914431894
+              ],
+              "abs_p95": [
+                2.4508398782573004,
+                0.3940282255036436,
+                0.14882767762791424
+              ]
+            },
+            "candidate": {
+              "n": 3001,
+              "rmse": [
+                1.4124485650644814,
+                0.15616507250920003,
+                0.19754467525104624
+              ],
+              "bias": [
+                -1.1468034371528872,
+                0.027761259555817902,
+                0.17763556170766448
+              ],
+              "abs_p95": [
+                2.3839929511852196,
+                0.29966987290591707,
+                0.3272016625949088
+              ]
+            }
+          },
+          "velocity": {
+            "baseline": {
+              "n": 2997,
+              "rmse": [
+                0.1587130075592861,
+                0.07360083999636094,
+                0.04009727332311343
+              ],
+              "bias": [
+                -0.042093051913953045,
+                -0.012264742424366256,
+                -0.002999801849171845
+              ],
+              "abs_p95": [
+                0.29559239401047954,
+                0.13105967754439887,
+                0.08066839318859055
+              ]
+            },
+            "candidate": {
+              "n": 2997,
+              "rmse": [
+                0.1620744002114354,
+                0.06760488108245434,
+                0.040192416342398576
+              ],
+              "bias": [
+                -0.03189320123778139,
+                -0.01323096323312924,
+                0.005595376632980937
+              ],
+              "abs_p95": [
+                0.28592494008728847,
+                0.12403835068357084,
+                0.08230651275678971
+              ]
+            }
+          },
+          "body_velocity": {
+            "baseline": {
+              "n": 2997,
+              "rmse": [
+                0.15005917325684237,
+                0.029045579410044462,
+                0.05515525616237669
+              ],
+              "bias": [
+                -0.11246620775493607,
+                0.013845233851287069,
+                0.038790798727777236
+              ],
+              "abs_p95": [
+                0.25903979454552256,
+                0.06607701311421567,
+                0.09806366275123028
+              ]
+            },
+            "candidate": {
+              "n": 2997,
+              "rmse": [
+                0.1495616728452293,
+                0.029262281071429194,
+                0.061579268069801366
+              ],
+              "bias": [
+                -0.11184021127041296,
+                0.014111674691788686,
+                0.04745978605590695
+              ],
+              "abs_p95": [
+                0.25823707004018975,
+                0.06700622502483615,
+                0.10523235395887248
+              ]
+            }
+          },
+          "angular": {
+            "baseline": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.06613276116171547,
+                  0.13552489198329457,
+                  0.36355270226660974
+                ],
+                "bias": [
+                  0.023239320061819665,
+                  0.0904727935011806,
+                  0.054079863608816975
+                ],
+                "abs_p95": [
+                  0.10115698958314073,
+                  0.2648201791812611,
+                  0.7047948109325226
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.06806636234204871,
+                  0.11252952469892959,
+                  0.18890287244872273
+                ],
+                "bias": [
+                  -0.007127468680921374,
+                  0.008454277910190072,
+                  -0.007867611497737074
+                ],
+                "abs_p95": [
+                  0.13247109575344282,
+                  0.2600170511635014,
+                  0.4920435504719266
+                ]
+              }
+            },
+            "joint-b+0.0050": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.06661259864805441,
+                  0.13578463110169475,
+                  0.3892272587054067
+                ],
+                "bias": [
+                  0.024556982510854985,
+                  0.09076557113650947,
+                  -0.01765430514261346
+                ],
+                "abs_p95": [
+                  0.10090188014483054,
+                  0.2652023801538428,
+                  0.6342855062780569
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.0682982957920604,
+                  0.11265586732476891,
+                  0.19566114271370458
+                ],
+                "bias": [
+                  -0.007476135347588041,
+                  0.008258277910190077,
+                  -0.01186294483107041
+                ],
+                "abs_p95": [
+                  0.13368229422657119,
+                  0.2590170511635014,
+                  0.5125158176852694
+                ]
+              }
+            }
+          }
+        },
+        "training/circle": {
+          "source_start_s": -0.49657110000000015,
+          "samples": 3001,
+          "position_valid": 2748,
+          "velocity_valid": 2630,
+          "marker_valid": 1843,
+          "body_velocity_valid": 1769,
+          "initial_alignment_available": false,
+          "contact_steps": {
+            "baseline": 0,
+            "joint-b+0.0050": 0
+          },
+          "pressure": {
+            "baseline": {
+              "rmse_pa": 1566.3868389755623,
+              "bias_pa": 426.11242442686955,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.16019760398693203,
+                "1025": 0.1562903453531044
+              }
+            },
+            "joint-b+0.0050": {
+              "rmse_pa": 1237.7866206320969,
+              "bias_pa": -810.5542422397972,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.12511296674014272,
+                "1025": 0.12206143096599287
+              }
+            }
+          },
+          "position": null,
+          "velocity": null,
+          "body_velocity": {
+            "baseline": {
+              "n": 1769,
+              "rmse": [
+                0.17011339452479454,
+                0.021307288205328612,
+                0.031924748624340415
+              ],
+              "bias": [
+                -0.16815862690977484,
+                0.008373419718249545,
+                0.02577189604445571
+              ],
+              "abs_p95": [
+                0.20055145659935786,
+                0.046752656807206944,
+                0.05473098929481488
+              ]
+            },
+            "candidate": {
+              "n": 1769,
+              "rmse": [
+                0.16948142465496785,
+                0.02155992897004105,
+                0.039073065074490286
+              ],
+              "bias": [
+                -0.16751442872908645,
+                0.008270255380686542,
+                0.034080579966236924
+              ],
+              "abs_p95": [
+                0.1999393141016741,
+                0.047141943686662205,
+                0.06347139515152622
+              ]
+            }
+          },
+          "angular": {
+            "baseline": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.06288434813681137,
+                  0.09294388292007139,
+                  0.1414498760813925
+                ],
+                "bias": [
+                  -0.008904832068146996,
+                  0.05496235586563207,
+                  -0.040714216042824415
+                ],
+                "abs_p95": [
+                  0.11112976420089392,
+                  0.21856999449938283,
+                  0.319490322554393
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.05897579330190753,
+                  0.10675986552572897,
+                  0.12289988971337994
+                ],
+                "bias": [
+                  -0.007304961416684774,
+                  0.0006779535264249376,
+                  -0.015438129741946778
+                ],
+                "abs_p95": [
+                  0.11951585432634128,
+                  0.24504550218771243,
+                  0.3294156615166354
+                ]
+              }
+            },
+            "joint-b+0.0050": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.06227812852703182,
+                  0.09312369351656932,
+                  0.18285139794073413
+                ],
+                "bias": [
+                  -0.007435404930390456,
+                  0.055241995007691884,
+                  -0.08444292586921523
+                ],
+                "abs_p95": [
+                  0.10947895384490003,
+                  0.21857293298120378,
+                  0.4249732264514856
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.05913137673924736,
+                  0.1063987442041277,
+                  0.1285001022724243
+                ],
+                "bias": [
+                  -0.007631628083351451,
+                  0.0008579535264249409,
+                  -0.019212129741946807
+                ],
+                "abs_p95": [
+                  0.12022856583685615,
+                  0.24226384407336146,
+                  0.33637508997309695
+                ]
+              }
+            }
+          }
+        },
+        "training/5m": {
+          "source_start_s": 1.71104045,
+          "samples": 3001,
+          "position_valid": 1980,
+          "velocity_valid": 1838,
+          "marker_valid": 3001,
+          "body_velocity_valid": 1838,
+          "initial_alignment_available": true,
+          "contact_steps": {
+            "baseline": 0,
+            "joint-b+0.0050": 0
+          },
+          "pressure": {
+            "baseline": {
+              "rmse_pa": 3839.6379940034917,
+              "bias_pa": 1378.210128228145,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.3916765420822905,
+                "1025": 0.3821234556900395
+              }
+            },
+            "joint-b+0.0050": {
+              "rmse_pa": 3045.9792352402183,
+              "bias_pa": 238.81012822814517,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.31063476445946436,
+                "1025": 0.30305830678972134
+              }
+            }
+          },
+          "position": {
+            "baseline": {
+              "n": 1980,
+              "rmse": [
+                1.7799142483391581,
+                0.7282770855479634,
+                0.3244576008489063
+              ],
+              "bias": [
+                1.3947489679030918,
+                0.6098022399006097,
+                -0.09182432879692695
+              ],
+              "abs_p95": [
+                3.090753720620297,
+                1.1922668357518187,
+                0.5825818848851556
+              ]
+            },
+            "candidate": {
+              "n": 1980,
+              "rmse": [
+                1.7762220712108965,
+                0.8475743508959953,
+                0.2582100067140083
+              ],
+              "bias": [
+                1.391380771235446,
+                0.7068842547799278,
+                0.017921548556488937
+              ],
+              "abs_p95": [
+                3.0853224916813646,
+                1.3855097241785461,
+                0.39632466675891803
+              ]
+            }
+          },
+          "velocity": {
+            "baseline": {
+              "n": 1838,
+              "rmse": [
+                0.2119824420169579,
+                0.08448998254341632,
+                0.10243453086122951
+              ],
+              "bias": [
+                0.1154270191322373,
+                0.028615257587882702,
+                -0.016351362669835338
+              ],
+              "abs_p95": [
+                0.5088108628065062,
+                0.14775577279274713,
+                0.20039754069845073
+              ]
+            },
+            "candidate": {
+              "n": 1838,
+              "rmse": [
+                0.20992807038201788,
+                0.08056818098281232,
+                0.1013907721201125
+              ],
+              "bias": [
+                0.11496381769160617,
+                0.03440069451427374,
+                -0.008477684088036976
+              ],
+              "abs_p95": [
+                0.5029398816883345,
+                0.14757784200170393,
+                0.20482743720634655
+              ]
+            }
+          },
+          "body_velocity": {
+            "baseline": {
+              "n": 1838,
+              "rmse": [
+                0.19863212810480602,
+                0.09654977360861235,
+                0.09075607297439961
+              ],
+              "bias": [
+                0.10978130134632667,
+                -0.03974633450695735,
+                -0.0027844124736574275
+              ],
+              "abs_p95": [
+                0.46558036995432744,
+                0.21825735910848706,
+                0.1654932668347656
+              ]
+            },
+            "candidate": {
+              "n": 1838,
+              "rmse": [
+                0.1989392885387859,
+                0.09586487337163212,
+                0.09067061328873822
+              ],
+              "bias": [
+                0.11026690952870413,
+                -0.03885739713727697,
+                0.005112133897716702
+              ],
+              "abs_p95": [
+                0.4661316343874303,
+                0.2173008251724514,
+                0.16429457634700212
+              ]
+            }
+          },
+          "angular": {
+            "baseline": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.11155925828785265,
+                  0.26689157915880807,
+                  0.3869748685115641
+                ],
+                "bias": [
+                  -0.003943711397498954,
+                  -0.14216344555137267,
+                  -0.3230563822611553
+                ],
+                "abs_p95": [
+                  0.24946154577254115,
+                  0.5627432613173708,
+                  0.675175743837793
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.20327559307650464,
+                  0.35176550026005055,
+                  0.27279460145597656
+                ],
+                "bias": [
+                  -0.0009161150736640838,
+                  -0.01386918547722985,
+                  0.004054010509915356
+                ],
+                "abs_p95": [
+                  0.44717193078190104,
+                  0.8413027340138685,
+                  0.5884548257083702
+                ]
+              }
+            },
+            "joint-b+0.0050": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.11152685565818152,
+                  0.26662857619001396,
+                  0.3500854950301916
+                ],
+                "bias": [
+                  -0.0035825044519662017,
+                  -0.14233413841867218,
+                  -0.28364534396310914
+                ],
+                "abs_p95": [
+                  0.24821586432245357,
+                  0.5614805914424058,
+                  0.6280826862600176
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.20331919595316547,
+                  0.35197426445806296,
+                  0.28260845749696467
+                ],
+                "bias": [
+                  -0.0009607817403307551,
+                  -0.013788518810563154,
+                  0.005921343843248681
+                ],
+                "abs_p95": [
+                  0.4480719307819011,
+                  0.8435780726469041,
+                  0.5795182228211525
+                ]
+              }
+            }
+          }
+        },
+        "training/10m": {
+          "source_start_s": 2.060098886,
+          "samples": 3001,
+          "position_valid": 2756,
+          "velocity_valid": 2743,
+          "marker_valid": 2769,
+          "body_velocity_valid": 2630,
+          "initial_alignment_available": true,
+          "contact_steps": {
+            "baseline": 0,
+            "joint-b+0.0050": 0
+          },
+          "pressure": {
+            "baseline": {
+              "rmse_pa": 5886.501134181502,
+              "bias_pa": 4647.045978890596,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.6001255784298218,
+                "1025": 0.5854883691998263
+              }
+            },
+            "joint-b+0.0050": {
+              "rmse_pa": 4528.619564616469,
+              "bias_pa": 3440.1126455572626,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.4616651236002947,
+                "1025": 0.4504049986344339
+              }
+            }
+          },
+          "position": {
+            "baseline": {
+              "n": 2756,
+              "rmse": [
+                0.8557422149929103,
+                1.9919440819587586,
+                0.5303548585260707
+              ],
+              "bias": [
+                0.6344462373978706,
+                1.7096894128059539,
+                -0.3940934576768878
+              ],
+              "abs_p95": [
+                1.4711266808695296,
+                3.494986721975982,
+                0.7814657555112241
+              ]
+            },
+            "candidate": {
+              "n": 2756,
+              "rmse": [
+                0.8616860700756844,
+                1.972365314156989,
+                0.39480775345427216
+              ],
+              "bias": [
+                0.666089981402964,
+                1.6925709231783235,
+                -0.2700481903129865
+              ],
+              "abs_p95": [
+                1.4608910160028485,
+                3.4526614545024663,
+                0.6213952582804265
+              ]
+            }
+          },
+          "velocity": {
+            "baseline": {
+              "n": 2743,
+              "rmse": [
+                0.18948379073466692,
+                0.18090833979189674,
+                0.0678930667095576
+              ],
+              "bias": [
+                0.0009701534494259784,
+                0.13076194246720196,
+                -0.019627359624921296
+              ],
+              "abs_p95": [
+                0.40456383725665784,
+                0.3145942707714935,
+                0.15433967906528154
+              ]
+            },
+            "candidate": {
+              "n": 2743,
+              "rmse": [
+                0.187862376731364,
+                0.1792550509469718,
+                0.06600749250207187
+              ],
+              "bias": [
+                0.011599050169181224,
+                0.1297419122217532,
+                -0.011408487361062744
+              ],
+              "abs_p95": [
+                0.39030780545260213,
+                0.31128514919242084,
+                0.1480640855613853
+              ]
+            }
+          },
+          "body_velocity": {
+            "baseline": {
+              "n": 2630,
+              "rmse": [
+                0.2509952675564868,
+                0.11880988117838213,
+                0.05826096860939354
+              ],
+              "bias": [
+                0.12400935163975925,
+                -0.05244936127007161,
+                -0.024163370279142223
+              ],
+              "abs_p95": [
+                0.42211223728721237,
+                0.20211881401078152,
+                0.11719035589718645
+              ]
+            },
+            "candidate": {
+              "n": 2630,
+              "rmse": [
+                0.2511984176215264,
+                0.11792189556651508,
+                0.05536212325527545
+              ],
+              "bias": [
+                0.12439463358894486,
+                -0.05089822410496399,
+                -0.01572167529153808
+              ],
+              "abs_p95": [
+                0.42271632248577495,
+                0.2002932687155856,
+                0.10881175350154307
+              ]
+            }
+          },
+          "angular": {
+            "baseline": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.08675916803424366,
+                  0.2442221971231098,
+                  0.41475413000020467
+                ],
+                "bias": [
+                  0.01676968123691596,
+                  -0.13090989219424112,
+                  0.2818550393253447
+                ],
+                "abs_p95": [
+                  0.13816682996075494,
+                  0.6204709446001184,
+                  0.81157545330682
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.12667990066917106,
+                  0.2312474087249478,
+                  0.23465749343524794
+                ],
+                "bias": [
+                  0.01690457752024693,
+                  -0.013285318645495278,
+                  0.041571106899859975
+                ],
+                "abs_p95": [
+                  0.24351667994585247,
+                  0.5543250365396966,
+                  0.5184032700864283
+                ]
+              }
+            },
+            "joint-b+0.0050": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.08661363611933694,
+                  0.24362731194007495,
+                  0.37641571361492354
+                ],
+                "bias": [
+                  0.017051382679087006,
+                  -0.13070165078979695,
+                  0.2536016940118306
+                ],
+                "abs_p95": [
+                  0.13775630817895088,
+                  0.6190351499145523,
+                  0.7286569828662166
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.12652747772603418,
+                  0.23145360494266295,
+                  0.23695804609904406
+                ],
+                "bias": [
+                  0.016511244186913597,
+                  -0.014021318645495311,
+                  0.03747444023319334
+                ],
+                "abs_p95": [
+                  0.24372629534300355,
+                  0.5553280013426682,
+                  0.5324609541375473
+                ]
+              }
+            }
+          }
+        },
+        "training/15m": {
+          "source_start_s": 1.070625782,
+          "samples": 3001,
+          "position_valid": 2349,
+          "velocity_valid": 2325,
+          "marker_valid": 3001,
+          "body_velocity_valid": 2325,
+          "initial_alignment_available": true,
+          "contact_steps": {
+            "baseline": 0,
+            "joint-b+0.0050": 0
+          },
+          "pressure": {
+            "baseline": {
+              "rmse_pa": 1494.307278806067,
+              "bias_pa": -712.9872372434841,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.15307959328189738,
+                "1025": 0.14934594466526574
+              }
+            },
+            "joint-b+0.0050": {
+              "rmse_pa": 2162.7289913315444,
+              "bias_pa": -1912.0539039101507,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.2218300166516545,
+                "1025": 0.21641952844063853
+              }
+            }
+          },
+          "position": {
+            "baseline": {
+              "n": 2349,
+              "rmse": [
+                1.405724840174658,
+                0.4194310019800588,
+                0.13736323750148005
+              ],
+              "bias": [
+                0.49238212283418337,
+                0.09118741833540393,
+                0.037314678798605505
+              ],
+              "abs_p95": [
+                3.323912960895395,
+                0.6704013103522921,
+                0.22503956628346578
+              ]
+            },
+            "candidate": {
+              "n": 2349,
+              "rmse": [
+                1.3678978669000876,
+                0.5426029314156054,
+                0.1886287694990286
+              ],
+              "bias": [
+                0.4685696626424759,
+                0.17487963348830496,
+                0.159919787841226
+              ],
+              "abs_p95": [
+                3.2690681928495713,
+                0.9543312343213279,
+                0.3212888566488218
+              ]
+            }
+          },
+          "velocity": {
+            "baseline": {
+              "n": 2325,
+              "rmse": [
+                0.3019452976671338,
+                0.16227082944274832,
+                0.06068425278522863
+              ],
+              "bias": [
+                0.1548046874258098,
+                0.03434281673501805,
+                -0.004570717276164407
+              ],
+              "abs_p95": [
+                0.571718369700732,
+                0.32285611024588784,
+                0.1413894135911485
+              ]
+            },
+            "candidate": {
+              "n": 2325,
+              "rmse": [
+                0.2986578307221268,
+                0.1638060840610578,
+                0.06058384466102568
+              ],
+              "bias": [
+                0.1527980539780126,
+                0.051277354302901985,
+                0.0034416521636896577
+              ],
+              "abs_p95": [
+                0.5569035249032084,
+                0.32955592533961686,
+                0.13676201932790133
+              ]
+            }
+          },
+          "body_velocity": {
+            "baseline": {
+              "n": 2325,
+              "rmse": [
+                0.3366428455793808,
+                0.05315228941821294,
+                0.06988525065566384
+              ],
+              "bias": [
+                0.17689015788423218,
+                -0.005883927134171903,
+                -0.020921613346192247
+              ],
+              "abs_p95": [
+                0.5960359103692127,
+                0.11850175532504655,
+                0.15387843243172708
+              ]
+            },
+            "candidate": {
+              "n": 2325,
+              "rmse": [
+                0.33689774274444734,
+                0.054009403878282666,
+                0.06806099835179999
+              ],
+              "bias": [
+                0.17736064784043,
+                -0.006317021815739979,
+                -0.012715409649487995
+              ],
+              "abs_p95": [
+                0.5964116266175283,
+                0.11956318195787434,
+                0.1461988321981902
+              ]
+            }
+          },
+          "angular": {
+            "baseline": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.1510389706253557,
+                  0.1842390290369595,
+                  0.5311274735952533
+                ],
+                "bias": [
+                  -0.07442520127653265,
+                  -0.08298423537226682,
+                  -0.21409685500653047
+                ],
+                "abs_p95": [
+                  0.27580817990745393,
+                  0.37671561579969187,
+                  1.2579514797410831
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.14165189246072873,
+                  0.19997263963676007,
+                  0.15537296438847936
+                ],
+                "bias": [
+                  -0.002259862568064079,
+                  0.00519155117809658,
+                  -0.03742877494492366
+                ],
+                "abs_p95": [
+                  0.32745681775718116,
+                  0.4616476477044352,
+                  0.31282577902254316
+                ]
+              }
+            },
+            "joint-b+0.0050": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.15086905884914706,
+                  0.18335516633617696,
+                  0.443244320363528
+                ],
+                "bias": [
+                  -0.07425677904368215,
+                  -0.0823088231704822,
+                  -0.1618685592998397
+                ],
+                "abs_p95": [
+                  0.2752780616095946,
+                  0.375024304031635,
+                  1.0462791489155716
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.14169721268939287,
+                  0.19872121408105048,
+                  0.1510615220785268
+                ],
+                "bias": [
+                  -0.0016245292347307138,
+                  0.0036688845114299226,
+                  -0.03025610827825705
+                ],
+                "abs_p95": [
+                  0.3274068177571812,
+                  0.4611170467008142,
+                  0.30666153380287164
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "regression": {
+      "pooled": {
+        "position_m": {
+          "baseline": {
+            "n": 10805,
+            "rmse": [
+              2.266155697880742,
+              0.7407181301149596,
+              0.3810971229423663
+            ],
+            "bias": [
+              -0.9708662524625896,
+              0.16454136030032313,
+              -0.013964629874878426
+            ],
+            "abs_p95": [
+              4.176347370188359,
+              1.842348024852364,
+              0.7842331368241622
+            ],
+            "vector_rmse": 2.414406762008693
+          },
+          "joint-b+0.0050": {
+            "n": 10805,
+            "rmse": [
+              2.2242739985438282,
+              0.7741672286916782,
+              0.37107379219956044
+            ],
+            "bias": [
+              -0.9365412422949304,
+              0.2009488212059778,
+              0.10058175490631324
+            ],
+            "abs_p95": [
+              4.084498695813378,
+              1.9220718584024745,
+              0.8674428216371041
+            ],
+            "vector_rmse": 2.384203321412765
+          }
+        },
+        "velocity_m_s": {
+          "baseline": {
+            "n": 10734,
+            "rmse": [
+              0.22622058071734052,
+              0.1449172008806726,
+              0.07403733840635066
+            ],
+            "bias": [
+              -0.07057775974443561,
+              0.005417226268530236,
+              -0.007486043714091202
+            ],
+            "abs_p95": [
+              0.42325012040407434,
+              0.324445061906155,
+              0.15279096892798316
+            ],
+            "vector_rmse": 0.27867234116337514
+          },
+          "joint-b+0.0050": {
+            "n": 10734,
+            "rmse": [
+              0.22417246831594886,
+              0.14022469116380953,
+              0.07368765760294797
+            ],
+            "bias": [
+              -0.06453769244258606,
+              0.012122860300478754,
+              0.0006667252622539426
+            ],
+            "abs_p95": [
+              0.4232898525670699,
+              0.3257637600453565,
+              0.15432966320254704
+            ],
+            "vector_rmse": 0.2744924961558334
+          }
+        },
+        "body_velocity_m_s": {
+          "baseline": {
+            "n": 10486,
+            "rmse": [
+              0.21067566070892824,
+              0.07755621570089039,
+              0.06939956514694462
+            ],
+            "bias": [
+              0.015096337852084788,
+              -0.014987996210978259,
+              0.007093472950830273
+            ],
+            "abs_p95": [
+              0.414025592257872,
+              0.18734105599599943,
+              0.15188456826583635
+            ],
+            "vector_rmse": 0.23497978690000487
+          },
+          "joint-b+0.0050": {
+            "n": 10486,
+            "rmse": [
+              0.21070841866349818,
+              0.07763471916266207,
+              0.07066329720051694
+            ],
+            "bias": [
+              0.015590494605347734,
+              -0.014531796587316674,
+              0.015280898534637226
+            ],
+            "abs_p95": [
+              0.4143554901015345,
+              0.18602828865383386,
+              0.15325973684791105
+            ],
+            "vector_rmse": 0.23541131851800606
+          }
+        }
+      },
+      "trials": {
+        "regression/7m": {
+          "source_start_s": 3.0104568,
+          "samples": 3001,
+          "position_valid": 2609,
+          "velocity_valid": 2592,
+          "marker_valid": 2502,
+          "body_velocity_valid": 2344,
+          "initial_alignment_available": true,
+          "contact_steps": {
+            "baseline": 0,
+            "joint-b+0.0050": 0
+          },
+          "pressure": {
+            "baseline": {
+              "rmse_pa": 5269.741678181313,
+              "bias_pa": -4352.445326991628,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.5397843611299383,
+                "1025": 0.5266188889072569
+              }
+            },
+            "joint-b+0.0050": {
+              "rmse_pa": 6135.257804609213,
+              "bias_pa": -5424.045326991628,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.6282116214933045,
+                "1025": 0.6128893868227361
+              }
+            }
+          },
+          "position": {
+            "baseline": {
+              "n": 2609,
+              "rmse": [
+                2.0914631363176155,
+                0.4133070345887624,
+                0.6084107848752526
+              ],
+              "bias": [
+                1.4959433664510413,
+                0.05229516165962518,
+                0.5120068587097736
+              ],
+              "abs_p95": [
+                4.134122978220134,
+                1.0669415014372752,
+                0.8557432226464133
+              ]
+            },
+            "candidate": {
+              "n": 2609,
+              "rmse": [
+                2.12483311967713,
+                0.346590671013476,
+                0.6922217191339813
+              ],
+              "bias": [
+                1.5115044237599722,
+                0.13790122195918914,
+                0.6116634866025564
+              ],
+              "abs_p95": [
+                4.240862202946995,
+                0.6817599756468525,
+                0.9374997449944541
+              ]
+            }
+          },
+          "velocity": {
+            "baseline": {
+              "n": 2592,
+              "rmse": [
+                0.26674338295257355,
+                0.1980506496721908,
+                0.11889596933051844
+              ],
+              "bias": [
+                0.14682131470383558,
+                -0.04210790334052346,
+                0.004835358324272665
+              ],
+              "abs_p95": [
+                0.5311881202562786,
+                0.6050892637652742,
+                0.24836841209390173
+              ]
+            },
+            "candidate": {
+              "n": 2592,
+              "rmse": [
+                0.274906185477546,
+                0.171083547044835,
+                0.11955723701653347
+              ],
+              "bias": [
+                0.15169658334110037,
+                -0.028448829982672945,
+                0.012091569320854804
+              ],
+              "abs_p95": [
+                0.5366937718678761,
+                0.5010033498540755,
+                0.25272347761554614
+              ]
+            }
+          },
+          "body_velocity": {
+            "baseline": {
+              "n": 2344,
+              "rmse": [
+                0.23255898759335017,
+                0.07553045107925331,
+                0.11452189168399868
+              ],
+              "bias": [
+                0.10866299113482637,
+                -0.011311998076599546,
+                0.014571751299760452
+              ],
+              "abs_p95": [
+                0.5467454923742417,
+                0.19200443795885455,
+                0.22464488379328384
+              ]
+            },
+            "candidate": {
+              "n": 2344,
+              "rmse": [
+                0.23286078014058606,
+                0.07595865013511276,
+                0.11545207620423438
+              ],
+              "bias": [
+                0.10912990164898433,
+                -0.011772019404125488,
+                0.021804302143300314
+              ],
+              "abs_p95": [
+                0.5474924185690864,
+                0.19189360660635138,
+                0.23130246129459026
+              ]
+            }
+          },
+          "angular": {
+            "baseline": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.10992073737977008,
+                  0.3470098805100583,
+                  0.8102235786626871
+                ],
+                "bias": [
+                  -0.051524803238379546,
+                  -0.18255289804221755,
+                  -0.6758480578581768
+                ],
+                "abs_p95": [
+                  0.24853087635791296,
+                  0.8016701416752798,
+                  1.2734822495553828
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.17861889765811403,
+                  0.33470200649956894,
+                  0.12567571887737464
+                ],
+                "bias": [
+                  -0.004783761044968356,
+                  0.004899403112173147,
+                  -0.04262812323689649
+                ],
+                "abs_p95": [
+                  0.37341426624050417,
+                  0.7816371016043745,
+                  0.2702125076377932
+                ]
+              }
+            },
+            "joint-b+0.0050": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.1100500915894573,
+                  0.346325237719707,
+                  0.692366404570453
+                ],
+                "bias": [
+                  -0.05113385135869911,
+                  -0.18204385346396493,
+                  -0.5816284244644274
+                ],
+                "abs_p95": [
+                  0.24842916795947156,
+                  0.7996870152273051,
+                  1.0870091995862763
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.1786377770484415,
+                  0.33422333492854955,
+                  0.11995413216660089
+                ],
+                "bias": [
+                  -0.004216427711635046,
+                  0.004098069778839787,
+                  -0.036451456570229766
+                ],
+                "abs_p95": [
+                  0.3733642662405042,
+                  0.7825871016043745,
+                  0.26095979856734053
+                ]
+              }
+            }
+          }
+        },
+        "regression/12m": {
+          "source_start_s": 1.081428528,
+          "samples": 3001,
+          "position_valid": 2913,
+          "velocity_valid": 2909,
+          "marker_valid": 3001,
+          "body_velocity_valid": 2909,
+          "initial_alignment_available": true,
+          "contact_steps": {
+            "baseline": 0,
+            "joint-b+0.0050": 0
+          },
+          "pressure": {
+            "baseline": {
+              "rmse_pa": 3575.6025537272008,
+              "bias_pa": 2717.63145355618,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.36306234102656465,
+                "1025": 0.35420716197713625
+              }
+            },
+            "joint-b+0.0050": {
+              "rmse_pa": 2245.483623999906,
+              "bias_pa": 1514.63145355618,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.22760494057956232,
+                "1025": 0.22205360056542667
+              }
+            }
+          },
+          "position": {
+            "baseline": {
+              "n": 2913,
+              "rmse": [
+                2.397023180735192,
+                1.1350862388716934,
+                0.1841581690295865
+              ],
+              "bias": [
+                -1.7674075027477911,
+                0.797280728929055,
+                -0.1433251507483016
+              ],
+              "abs_p95": [
+                4.546937394119898,
+                2.019458534485442,
+                0.291494951192625
+              ]
+            },
+            "candidate": {
+              "n": 2913,
+              "rmse": [
+                2.3313046869443115,
+                1.2134988138135359,
+                0.08460826985227267
+              ],
+              "bias": [
+                -1.7302556571499996,
+                0.8479693993226413,
+                -0.020182084113936072
+              ],
+              "abs_p95": [
+                4.308792756329545,
+                2.270858542908725,
+                0.16153498737388872
+              ]
+            }
+          },
+          "velocity": {
+            "baseline": {
+              "n": 2909,
+              "rmse": [
+                0.22080981634706734,
+                0.14972415583938073,
+                0.05433087179616431
+              ],
+              "bias": [
+                -0.1431469837893364,
+                0.06821550928644468,
+                -0.01290434573080443
+              ],
+              "abs_p95": [
+                0.409486886641536,
+                0.3355083005731638,
+                0.11301742848830122
+              ]
+            },
+            "candidate": {
+              "n": 2909,
+              "rmse": [
+                0.21348932940297044,
+                0.15710439659626307,
+                0.05294880361474258
+              ],
+              "bias": [
+                -0.1344421404941438,
+                0.07690321030469127,
+                -0.004593765881254802
+              ],
+              "abs_p95": [
+                0.41732829810034583,
+                0.34322382669552604,
+                0.1133190824641858
+              ]
+            }
+          },
+          "body_velocity": {
+            "baseline": {
+              "n": 2909,
+              "rmse": [
+                0.2625314722169033,
+                0.09874669549079519,
+                0.05808854384016522
+              ],
+              "bias": [
+                0.07111781089454826,
+                -0.03870793333033494,
+                -0.02250385761018681
+              ],
+              "abs_p95": [
+                0.4763831001064674,
+                0.18842221698490552,
+                0.10384764056480397
+              ]
+            },
+            "candidate": {
+              "n": 2909,
+              "rmse": [
+                0.2626260098486414,
+                0.09814757884531815,
+                0.05541756313690224
+              ],
+              "bias": [
+                0.07160644590391747,
+                -0.03728738623264802,
+                -0.014066123431399857
+              ],
+              "abs_p95": [
+                0.47582910633140296,
+                0.18678370318472806,
+                0.09599398077064022
+              ]
+            }
+          },
+          "angular": {
+            "baseline": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.06224655392214256,
+                  0.19522549712462461,
+                  0.9452793082266283
+                ],
+                "bias": [
+                  0.0376004737856309,
+                  -0.09984482149479545,
+                  0.7032294936065517
+                ],
+                "abs_p95": [
+                  0.11836474070210583,
+                  0.40578587565257507,
+                  1.621363930663368
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.08827574422375481,
+                  0.17767984313716517,
+                  0.19926059034353127
+                ],
+                "bias": [
+                  0.004028482734096642,
+                  0.013725039729189115,
+                  0.05545664577518672
+                ],
+                "abs_p95": [
+                  0.18333212751582448,
+                  0.45054620386818633,
+                  0.306819353455661
+                ]
+              }
+            },
+            "joint-b+0.0050": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.062457628586519855,
+                  0.19480611532723788,
+                  0.8933824846204638
+                ],
+                "bias": [
+                  0.03810600769101199,
+                  -0.09969580541888638,
+                  0.6755625366591582
+                ],
+                "abs_p95": [
+                  0.11843637277994316,
+                  0.40421244566512243,
+                  1.4952880465971359
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.08832030544609913,
+                  0.1776971370231054,
+                  0.20809822186092797
+                ],
+                "bias": [
+                  0.0034591494007633096,
+                  0.013040373062522431,
+                  0.05120797910852012
+                ],
+                "abs_p95": [
+                  0.18333212751582448,
+                  0.44864620386818627,
+                  0.291819353455661
+                ]
+              }
+            }
+          }
+        },
+        "regression/14m": {
+          "source_start_s": 1.011603594,
+          "samples": 3001,
+          "position_valid": 2341,
+          "velocity_valid": 2301,
+          "marker_valid": 3001,
+          "body_velocity_valid": 2301,
+          "initial_alignment_available": true,
+          "contact_steps": {
+            "baseline": 0,
+            "joint-b+0.0050": 0
+          },
+          "pressure": {
+            "baseline": {
+              "rmse_pa": 2532.811410136743,
+              "bias_pa": 2221.954114242976,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.2589111506759354,
+                "1025": 0.25259624456188823
+              }
+            },
+            "joint-b+0.0050": {
+              "rmse_pa": 1302.1441921401654,
+              "bias_pa": 1004.754114242976,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.1333419831250167,
+                "1025": 0.1300897396341626
+              }
+            }
+          },
+          "position": {
+            "baseline": {
+              "n": 2341,
+              "rmse": [
+                2.4013711805004174,
+                0.5510729964856882,
+                0.16632986580897402
+              ],
+              "bias": [
+                -1.9120384657375569,
+                0.310146719784403,
+                -0.1469026359284515
+              ],
+              "abs_p95": [
+                4.337531654220895,
+                1.417766549509694,
+                0.2502614070000515
+              ]
+            },
+            "candidate": {
+              "n": 2341,
+              "rmse": [
+                2.265073469011801,
+                0.5977454063433946,
+                0.08096888694987905
+              ],
+              "bias": [
+                -1.8190731666473163,
+                0.3256171830989538,
+                -0.045169578394531
+              ],
+              "abs_p95": [
+                3.8916348212661096,
+                1.5923736878835948,
+                0.12184861462163354
+              ]
+            }
+          },
+          "velocity": {
+            "baseline": {
+              "n": 2301,
+              "rmse": [
+                0.2486854907830505,
+                0.14363013512238393,
+                0.04377011651621043
+              ],
+              "bias": [
+                -0.1589577034252021,
+                0.031018985784845996,
+                -0.009877856935894264
+              ],
+              "abs_p95": [
+                0.5699307510602267,
+                0.2655108663369645,
+                0.09545584162857118
+              ]
+            },
+            "candidate": {
+              "n": 2301,
+              "rmse": [
+                0.23760184845654897,
+                0.15072834433667556,
+                0.04321891364017369
+              ],
+              "bias": [
+                -0.14733466086349972,
+                0.036268234689782866,
+                -0.0014065390450689762
+              ],
+              "abs_p95": [
+                0.5556209420224834,
+                0.28172003724054995,
+                0.09350026806300482
+              ]
+            }
+          },
+          "body_velocity": {
+            "baseline": {
+              "n": 2301,
+              "rmse": [
+                0.20887016060104174,
+                0.09237111690440672,
+                0.04273497904450592
+              ],
+              "bias": [
+                -0.01759516679660228,
+                -0.017575411490656213,
+                0.0025399849158136657
+              ],
+              "abs_p95": [
+                0.4012948857107239,
+                0.22979965030399638,
+                0.09305557827666702
+              ]
+            },
+            "candidate": {
+              "n": 2301,
+              "rmse": [
+                0.208839607540361,
+                0.09310022150008912,
+                0.04446380518504745
+              ],
+              "bias": [
+                -0.017150597448157938,
+                -0.016810702544530595,
+                0.010934063919767137
+              ],
+              "abs_p95": [
+                0.4017410403511277,
+                0.23060354633574842,
+                0.08588518767319281
+              ]
+            }
+          },
+          "angular": {
+            "baseline": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.17726463456894717,
+                  0.12297308604476738,
+                  0.8733052972930445
+                ],
+                "bias": [
+                  -0.06317009594316397,
+                  -0.017672376597754075,
+                  0.7035200608087229
+                ],
+                "abs_p95": [
+                  0.37101258237182594,
+                  0.23584924157295678,
+                  1.7788464880739665
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.13894784300291987,
+                  0.1878813447594583,
+                  0.18727110473797043
+                ],
+                "bias": [
+                  -0.004907428705569038,
+                  -0.009456874513596869,
+                  0.060582517752986974
+                ],
+                "abs_p95": [
+                  0.2956155454804414,
+                  0.3155046200156111,
+                  0.30192278739639045
+                ]
+              }
+            },
+            "joint-b+0.0050": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.17569817565458218,
+                  0.12405751603628444,
+                  0.7854526390069606
+                ],
+                "bias": [
+                  -0.061804491707592536,
+                  -0.01795644061478595,
+                  0.6333703973754938
+                ],
+                "abs_p95": [
+                  0.3683462910173894,
+                  0.23979098354291922,
+                  1.5934201902656913
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.1390258594505326,
+                  0.18804020602544672,
+                  0.18546967934298025
+                ],
+                "bias": [
+                  -0.0051894287055690375,
+                  -0.008751541180263533,
+                  0.05462451775298707
+                ],
+                "abs_p95": [
+                  0.2965125916134143,
+                  0.31730296096103183,
+                  0.3027567562233735
+                ]
+              }
+            }
+          }
+        },
+        "regression/serpentine": {
+          "source_start_s": 0.13448119200000008,
+          "samples": 3001,
+          "position_valid": 2942,
+          "velocity_valid": 2932,
+          "marker_valid": 3001,
+          "body_velocity_valid": 2932,
+          "initial_alignment_available": true,
+          "contact_steps": {
+            "baseline": 0,
+            "joint-b+0.0050": 0
+          },
+          "pressure": {
+            "baseline": {
+              "rmse_pa": 4229.838743079602,
+              "bias_pa": 2659.198821623671,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.43064655261642376,
+                "1025": 0.4201429781623647
+              }
+            },
+            "joint-b+0.0050": {
+              "rmse_pa": 2994.696805974604,
+              "bias_pa": 1396.3321549570041,
+              "relative_depth_rmse_m_by_assumed_density": {
+                "1000": 0.30487289492945124,
+                "1025": 0.2974369706628793
+              }
+            }
+          },
+          "position": {
+            "baseline": {
+              "n": 2942,
+              "rmse": [
+                2.1688946036023817,
+                0.5883941755966942,
+                0.38670544892716674
+              ],
+              "bias": [
+                -1.6208653967141842,
+                -0.47828039194785704,
+                -0.24653585497401645
+              ],
+              "abs_p95": [
+                3.7075882049930993,
+                1.0051570592933865,
+                0.6617071606269167
+              ]
+            },
+            "candidate": {
+              "n": 2942,
+              "rmse": [
+                2.168500835274051,
+                0.5935138885671991,
+                0.261672048291993
+              ],
+              "bias": [
+                -1.6193603508454077,
+                -0.48298333134685184,
+                -0.11710121711008305
+              ],
+              "abs_p95": [
+                3.7094042998046985,
+                1.0127213389579337,
+                0.48053813798794914
+              ]
+            }
+          },
+          "velocity": {
+            "baseline": {
+              "n": 2932,
+              "rmse": [
+                0.16596103964398617,
+                0.061460122834373895,
+                0.05602307168073112
+              ],
+              "bias": [
+                -0.12140732243674811,
+                -0.03496637468627502,
+                -0.011125767893303933
+              ],
+              "abs_p95": [
+                0.30928171323258324,
+                0.14738282769475516,
+                0.10439772901328986
+              ]
+            },
+            "candidate": {
+              "n": 2932,
+              "rmse": [
+                0.16625741426547258,
+                0.061583460135288585,
+                0.05472484406345767
+              ],
+              "bias": [
+                -0.1213628558507753,
+                -0.03523141098810002,
+                -0.0025869738824515764
+              ],
+              "abs_p95": [
+                0.30896827266202675,
+                0.14758702002022023,
+                0.09842392686597455
+              ]
+            }
+          },
+          "body_velocity": {
+            "baseline": {
+              "n": 2932,
+              "rmse": [
+                0.11348299270057087,
+                0.024095300703220503,
+                0.04425946660959371
+              ],
+              "bias": [
+                -0.0896320210082987,
+                0.007637651814862233,
+                0.03405361146402253
+              ],
+              "abs_p95": [
+                0.17802729825415628,
+                0.04874335941514103,
+                0.08284301526127691
+              ]
+            },
+            "candidate": {
+              "n": 2932,
+              "rmse": [
+                0.11303195829359662,
+                0.024149703281010914,
+                0.05102350694078044
+              ],
+              "bias": [
+                -0.08907168807634036,
+                0.007627430959893105,
+                0.04259389147096459
+              ],
+              "abs_p95": [
+                0.1776093103863952,
+                0.049147179461868876,
+                0.0910204870632138
+              ]
+            }
+          },
+          "angular": {
+            "baseline": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.08961630470562698,
+                  0.13544375373401174,
+                  0.3567498839826596
+                ],
+                "bias": [
+                  -0.005635608320861522,
+                  0.10024943820461482,
+                  0.217763248832054
+                ],
+                "abs_p95": [
+                  0.18055749785706482,
+                  0.27355348244750166,
+                  0.5696215086606288
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.06228547227925289,
+                  0.09369656310929082,
+                  0.15372032978720354
+                ],
+                "bias": [
+                  0.00040067647293175765,
+                  0.007027491060165571,
+                  -0.010379083253444204
+                ],
+                "abs_p95": [
+                  0.1264413692399817,
+                  0.21390505050824155,
+                  0.4252901644998114
+                ]
+              }
+            },
+            "joint-b+0.0050": {
+              "attitude_rad": {
+                "n": 3000,
+                "rmse": [
+                  0.08923358479241594,
+                  0.13569869807156432,
+                  0.3599861679906101
+                ],
+                "bias": [
+                  -0.004521683485892384,
+                  0.10047477004302195,
+                  0.2148265896469979
+                ],
+                "abs_p95": [
+                  0.17857424791757215,
+                  0.27386344863291,
+                  0.5696526456789601
+                ]
+              },
+              "rate_rad_s": {
+                "n": 1500,
+                "rmse": [
+                  0.062360960107890766,
+                  0.09387717495514958,
+                  0.15835716012431125
+                ],
+                "bias": [
+                  0.00037600980626508915,
+                  0.006983491060165572,
+                  -0.011155083253444206
+                ],
+                "abs_p95": [
+                  0.1268037618868115,
+                  0.21390505050824155,
+                  0.42895563186519686
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
