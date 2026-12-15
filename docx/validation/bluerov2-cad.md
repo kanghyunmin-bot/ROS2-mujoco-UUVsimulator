@@ -2,6 +2,8 @@
 
 Use `make blue` for CPU or `make blue DEVICE=cuda GRAPH=1` for the RTX station. Both select `bluerov2_cad` on the six-motor BlueROV2 Standard. The existing `make viser` profile and previous replay profiles remain available. Follow the [station setup](../communication.md#viser) before launching the local ArduSub simulator.
 
+For the latest results, see [sensor timing](#live-sensor-scheduling), [30 s replay](#thirty-second-replay-with-a-frozen-fit), [finer immersion](#finer-immersion-and-rigid-body-inputs) and [repeated station runs](#repeated-station-runs).
+
 ## What the geometry represents
 
 The renderer retains the registered BlueROV2 meshes. A separate contact model has 46 hull shapes. It includes twelve side-frame rails, four float covers and four open guard segments for each of the six T200s. In both bundled pools these shapes replace the corresponding contacts at startup. Custom scenes keep their own contacts and must provide the registered BlueROV2 meshes and mounts for this displacement profile.
@@ -87,4 +89,91 @@ For calibration, point `bags` at the local DFKI data. The first three commands p
 "$p" -m tools.yaw_refit "$bags" "$out/heave" "$out/yaw" --workers 6
 "$p" -m tools.blue_initial_fit "$bags" "$out/heave" "$out/yaw" "$out/fit" --workers 6
 "$p" -m tools.blue_initial_fit "$bags" "$out/heave" "$out/yaw" "$out/fit" --workers 6 --long-check
+```
+
+## Live sensor scheduling
+
+A short instrumented run on the six-motor CAD station isolated an expensive A50 capture and the subsequent Ping360 scan. Over 25,000 physics ticks the median IMU update took 74 µs and the median Ping360 call took 234 µs. A50 processing including geometry had a 520 µs P99 across the 5,000 calls at controller cadence. These inclusive measurements include instrumentation. The following table uses separate uninstrumented 60 s dynamic runs on the same host.
+
+The new path reuses a rank check for each observed A50 beam subset, shares one modeled attitude rotation, caches the sonar noise envelope, and batches IMU random draws in their original order. The FCU update remains configured at 400 Hz in both modes. The existing staged mode processes independent observations one physics tick later and sonar two ticks after capture. It preserves the capture time. Use `UUV_STAGE_OBSERVATIONS=1 make blue` to try this tradeoff. The regular station still uses immediate delivery.
+
+| Revision | Mode | Steps | P50 (ms) | P95 | P99 | P99.9 | Max | Compute >0.5 ms | Late finish |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5c06252 | CPU | 120,000 | 0.187 | 0.502 | 0.713 | 1.149 | 1.919 | 5.16% | 11.47% |
+| b6b4555 | CPU | 120,000 | 0.186 | 0.511 | 0.734 | 1.088 | 2.770 | 5.77% | 12.31% |
+| b6b4555 | CPU staged | 120,000 | 0.200 | 0.463 | 0.600 | 0.886 | 1.481 | 2.81% | 7.37% |
+| 5c06252 | CUDA Graph | 120,000 | 0.340 | 0.626 | 0.781 | 1.255 | 2.048 | 25.04% | 37.33% |
+| b6b4555 | CUDA Graph | 120,000 | 0.336 | 0.638 | 0.774 | 1.158 | 2.022 | 24.53% | 36.87% |
+| b6b4555 | CUDA Graph staged | 120,001 | 0.354 | 0.633 | 0.774 | 0.972 | 1.535 | 25.18% | 38.84% |
+
+All six runs had changing PWM, six neutral channels at the end, confirmed disarm, zero observed clock or sensor sequence gaps and zero decode errors. The staged CPU run had the lowest P99. The immediate CPU path had a slightly higher P99 after the change. CUDA staging increased the overrun fraction. None met both timing criteria. One trial per condition cannot isolate the effect of noise and scheduling. Compare the actual revision, mode, hardware, workload and duration before interpreting differences.
+
+For an existing station directory run `$p -m tools.blue_tick_report DIR [DIR ...]`. The report checks the stored timing against the raw trace, keeps each trial separate and identifies the profile and staging setting from the log. The five groups use absolute trace index modulo five. A group alone does not establish which function caused a delay.
+
+## Thirty-second replay with a frozen fit
+
+Use the same `bags`, `p`, heave and yaw directories from the reproduction steps above. Choose a fresh destination. This command checks the upstream fit, writes the trial contract, selects only from the training logs and freezes the choice before running the regression pairs.
+
+```bash
+"$p" -m tools.blue_horizon_fit "$bags" "$out/heave" "$out/yaw" "$out/horizon" --workers 6
+```
+
+Revision `8540c8a` tested 27 profiles on random, circle, 5 m, 10 m and 15 m. Each 30 s window starts one second into the common interval. Both profiles initialize motor state from earlier PWM and voltage and use the recorded inputs from that point. The model receives no subsequent pose or pressure corrections. Training excludes contact, requires yaw and depth RMSE to stay at or below the prior values and allows at most 5% more yaw-rate RMSE. Among eligible profiles the minimum sum of squared RMSE ratios wins.
+
+The first 15 profiles, which varied yaw parameters and heave damping, retained the prior. The expanded search included symmetric buoyancy offsets. The selected `joint-b+0.0050` scales the prior yaw torque by 1.15 and linear yaw damping by 1.30, and adds 0.005 to the buoyancy scale. On training logs yaw RMSE fell from 0.38886 to 0.35935 rad and relative-depth RMSE from 0.33771 to 0.27847 m.
+
+The following results pool paired samples on four previously studied recordings. Bias is the mean signed simulation error. Relative depth is the pressure residual minus its initial value, divided by 9,806.65 Pa/m.
+
+| Signal | Samples per profile | Prior RMSE | Selected RMSE | Prior bias | Selected bias |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Yaw (rad) | 12,000 | 0.78102 | 0.71134 | +0.23717 | +0.23553 |
+| Relative depth (m) | 1,200 | 0.41100 | 0.37322 | +0.08143 | −0.03978 |
+| Yaw rate (rad/s) | 6,000 | 0.16897 | 0.17115 | +0.01576 | +0.01456 |
+
+![Signed yaw and depth residuals across four 30 second replays](blue-30s.png)
+
+Both sets of regression windows had zero contact steps. Yaw and depth RMSE fell by 8.92% and 9.19% overall. The 7 m depth RMSE rose from 0.53978 to 0.62821 m and serpentine yaw RMSE rose from 0.35675 to 0.35999 rad. Pooled yaw-rate RMSE rose by 1.29%. These logs are regression evidence. The [selected parameters](blue-offline-candidate.json) remain offline pending independent trials. The live station retains its installed parameters.
+
+## Finer immersion and rigid-body inputs
+
+Launch the opt-in profile with `make viser ARGS="--profile bluerov2_cad_fine"`. The original `make blue` geometry is unchanged. Revision `bbe3c19` divides each float region into 12 by 4 strips, up from 6 by 2, for 206 total solids including the same 14 housing and dome sections. Both profiles retain open thruster wells, 46 contact shapes, an 8.841 L geometric envelope and the same configured neutral displacement.
+
+Run `"$p" -m pytest -q -s tests/test_blue_refinement.py tests/test_blue_mass_properties.py` to check volume, openings, partial immersion, body parameters and stability guards. Against the sampled 2 mm cover grid at 28 waterline and attitude combinations, the RMS immersed-fraction error fell from 0.006034 to 0.004456. The RMS error in fraction times centroid fell from 0.606 to 0.458 mm. These checks quantify discretization against the same source mesh. Physical displaced volume and mass distribution still need measurements.
+
+For a bundled CAD pool an optional `cad_body` object specifies all three fields together. Supply positive `mass_kg`, three base-frame `com_m` coordinates (forward, left, up), and three positive, axis-aligned principal moments `inertia_kg_m2` about that center, satisfying the triangle inequalities. The generated scene keeps each set separate. Use the existing `added_mass_linear` (kg) and `added_mass_angular` (kg m²) diagonals for added mass. The conservative feedback bound uses body mass and the smallest principal inertia. A change in mass does not automatically identify the sealed volume, trim, tether forces or hydrodynamic coefficients.
+
+The paired trials used the same inputs and initialized states on both devices, a 0.5 ms timestep, 0.1 s warmup and one run per device. Position RMSE uses Euclidean separation and peak is the largest instantaneous separation. The first three cases used the fine profile. Timings here exclude station I/O and pacing.
+
+| Case | Time | Position RMSE (mm) | Peak (mm) | Attitude RMSE (rad) | CPU P99 (ms) | GPU P99 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PWM cycle | 4 s | 0.05263 | 0.07704 | 6.26e-7 | 0.203 | 0.363 |
+| Tilted waterline | 2 s | 0.00811 | 0.00964 | 2.24e-7 | 0.224 | 0.378 |
+| Floor approach | 2 s | 0.11833 | 0.19338 | 2.21e-5 | 0.210 | 0.411 |
+| Synthetic decay | 2 s | 0.00127 | 0.00219 | 2.81e-7 | 0.234 | 0.369 |
+
+Both devices recorded 31 floor contact ticks. All four cases had zero contact-presence mismatches. For reproduction, use the earlier `tools.vehicle_trial run` loop with `--profile bluerov2_cad_fine`. The additional decay case uses `--scenario decay --seconds 2 --profile synthetic --profile-file PATH`. The synthetic fixture starts from `bluerov2_standard` with CAD displacement and refinement enabled. Its test values are 10.4 kg, center [0.002, −0.001, 0.012] m, inertia [0.12, 0.20, 0.28] kg m² and added diagonals [0.3, 0.2, 0.4] kg and [0.001, 0.002, 0.001] kg m². They exercise nonzero coefficients and do not represent a vehicle measurement.
+
+## Repeated station runs
+
+On 15 December 2026, four dynamic 120 s intervals ran sequentially from revision `263330a` with `bluerov2_cad_fine`, local ArduSub SITL, Viser and Zenoh. The host used a Ryzen 9 9950X3D and RTX 5080 with MuJoCo 4.1.0, Newton 1.9.0, Warp 1.20.1 and MuJoCo Warp 4.1.0. The order reversed for the second pair. Both devices used immediate delivery for the comparison. The station ran at 0.5 ms per physics step with CUDA Graph enabled only on the GPU. Each measurement starts at the dynamic control event after startup.
+
+| Device | Trial | Steps | Rate (Hz) | RTF | P50 (ms) | P95 | P99 | P99.9 | Max | Compute >0.5 ms | Late finish |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| CPU | 1 | 240,000 | 2,000.00 | 1.00000 | 0.183 | 0.485 | 0.694 | 1.028 | 1.913 | 4.09% | 9.94% |
+| CUDA Graph | 1 | 240,000 | 2,000.00 | 1.00000 | 0.336 | 0.603 | 0.731 | 1.091 | 2.034 | 24.58% | 34.38% |
+| CUDA Graph | 2 | 240,000 | 2,000.00 | 1.00000 | 0.337 | 0.614 | 0.754 | 1.131 | 1.998 | 24.86% | 35.57% |
+| CPU | 2 | 240,000 | 2,000.00 | 1.00000 | 0.181 | 0.485 | 0.673 | 1.097 | 2.348 | 4.05% | 9.69% |
+
+![P99 and compute overruns in all ten live trials](blue-live-timing.png)
+
+In every run, PWM changed during the maneuver, all six channels returned to neutral and the vehicle ended disarmed. The clock, IMU, Bar30, DVL and Ping360 had no observed sequence gaps or decode errors. Subscriber counts span the monitoring interval including startup. They cannot establish the timing of every delivery. The raw physics traces establish average step rate and compute-time percentiles separately. **None of these runs met either live target** (P99 at most 0.5 ms and less than 1% of steps over budget). The longer runs also changed the immersion grid, so they cannot isolate its cost. Two runs per device leave long-duration stability open.
+
+The [aggregate measurements](blue-followup.json) include revisions, warmup durations, input and trace hashes, sensor counts, numerical comparisons and recording-level errors. Raw station traces and datasets remain local. To reproduce, use the earlier environment and a fresh output directory. Set `ARDUPILOT_ROOT` to the local build when needed.
+
+```bash
+export UUV_STEP_SPIN_US=0 UUV_STAGE_OBSERVATIONS=0 STATION_DYNAMIC=1
+for name in 1-cpu 1-cuda 2-cuda 2-cpu; do
+    STATION_DEVICE=${name#*-} bash tools/qualify_station.sh "$out/long-$name" newton-mujoco 120 bluerov2_cad_fine || exit 1
+done
+"$p" -m tools.blue_tick_report "$out"/long-{1-cpu,1-cuda,2-cuda,2-cpu}
 ```

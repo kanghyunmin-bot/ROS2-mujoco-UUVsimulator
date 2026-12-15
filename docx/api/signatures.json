@@ -208,6 +208,7 @@
   "physics.displacement.Solid.wet": "(self, up_body, surface_above_origin)",
   "physics.engines.select_engine": "(args, *, replay=False)",
   "physics.hull.buoyancy_world": "(com, center, displaced_m3, density, gravity, torque_scale=1.0)",
+  "physics.hull.check_added_mass_feedback": "(model, body, added)",
   "physics.hull.diagonal_wrench": "(velocity, acceleration, linear, quadratic, added_mass)",
   "physics.hull.inertia_diagnostics": "(rigid, added)",
   "physics.legacy.semi_implicit.NewtonStep": "class()",

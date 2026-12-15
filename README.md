@@ -15,7 +15,7 @@ export ARDUPILOT_ROOT=/path/to/ardupilot
 make viser
 ```
 
-For the [BlueROV2 CAD contact and buoyancy model](docx/validation/bluerov2-cad.md), launch with `make blue` on CPU or `make blue DEVICE=cuda GRAPH=1` on a supported NVIDIA GPU. Both use the same six motors and 3D model.
+For the [BlueROV2 CAD contact and buoyancy model](docx/validation/bluerov2-cad.md), launch with `make blue` on CPU or `make blue DEVICE=cuda GRAPH=1` on a supported NVIDIA GPU. Both use the same six motors and 3D model. To test the finer buoyancy grid, use `make viser ARGS="--profile bluerov2_cad_fine"`.
 
 [Open the control station](http://127.0.0.1:8765/) and wait for **Disarmed** and **Zenoh 4/4**. Select **Start control** to arm the dedicated SITL instance.
 

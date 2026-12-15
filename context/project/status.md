@@ -1,14 +1,16 @@
 # Project status
 
-Last reviewed against `824e33a` on 15 December 2026. Run `make agent-status` and inspect Git before using this summary. The agent state file is local and may be newer than this shared document. Update this page when a task changes priorities, design decisions or validated results, and link evidence rather than copying machine-generated histories.
+Last reviewed against `263330a` on 15 December 2026. Run `make agent-status` and inspect Git before using this summary. The agent state file is local and may be newer than this shared document. Update this page when a task changes priorities, design decisions or validated results, and link evidence rather than copying machine-generated histories.
 
 ## Goal and current state
 
 Develop a CPU/GPU underwater physics engine for BlueROV2 Standard and local ArduSub SITL. The current user priority is the six-motor BlueROV2; defer other vehicles and the additional UT27 paper-validation campaign unless requested. Existing profiles and use cases remain available.
 
-The optional `bluerov2_cad` profile has CAD-derived contact proxies and sealed-envelope immersion with a dynamic center of buoyancy. CPU and CUDA use shared clipping equations. Local sensor transport, the Viser station, six T200s and paired CPU/GPU trials were exercised. The matched 60 s checks completed 120,000 steps at 2,000 Hz with zero observed sensor sequence gaps and confirmed disarm. Both live P99 targets remain unmet. Details, limits and graphs are in `docx/validation/bluerov2-cad.md`.
+The six-motor `make blue` station keeps the original `bluerov2_cad` configuration. The optional `bluerov2_cad_fine` increases sealed-envelope resolution. Bundled CAD pools now accept explicit mass, center of mass and inertia. In four paired CPU/CUDA cases, the largest position RMSE was 0.1183 mm, peak separation was 0.1934 mm and contact classifications agreed throughout.
 
-The offline motor initialization candidate uses preceding PWM and voltage. It slightly reduced pooled 10 s yaw RMSE from 0.86217 to 0.85577 rad on previously analyzed recordings. The 30 s depth RMSE and yaw bias increased slightly. The candidate was not deployed. Recorded horizontal position and true rotor speed were unavailable. See `tools/blue_initial_fit.py` and the same validation document.
+At `263330a`, two 120 s runs per device used the finer grid and immediate sensor delivery. Live P99 was 0.673–0.694 ms on CPU and 0.731–0.754 ms on CUDA Graph. The fractions over 0.5 ms were 4.05–4.09% and 24.58–24.86%, respectively. All four runs returned to neutral and disarmed with no observed sequence gaps. Both timing targets remain open. See [measurement tables, graphs and commands](../../docx/validation/bluerov2-cad.md).
+
+The 30 s offline candidate in `tools/blue_horizon_fit.py` reduced pooled yaw RMSE from 0.78102 to 0.71134 rad and relative-depth RMSE from 0.41100 to 0.37322 m on previously analyzed recordings. Yaw-rate RMSE rose 1.29%. The 7 m depth and serpentine yaw regressed. Keep the candidate offline. The data lack horizontal position and measured rotor speed.
 
 ## Development environment
 
@@ -16,9 +18,9 @@ Repository automation lives in `scripts/automation/`. Run `make agent-status` to
 
 ## Priorities and outstanding evidence
 
-1. Profile and improve the paced 400 Hz control and sensor path while preserving timestamps, sequencing and safety guards. Re-measure CPU and GPU separately under identical conditions.
-2. Investigate the 30 s yaw and relative-depth residuals using independent recordings if available. Do not tune on evaluation data or claim unavailable measurements.
-3. Validate sealed volume, inertia derivatives, added mass and tether behavior against measured data.
-4. Run longer, repeated local qualification after substantive changes. Keep the current 60 s runs distinct from longer trials and the withheld paper campaign.
+1. Reduce the remaining 400 Hz control and sensor costs, especially on CUDA. Compare immediate and staged delivery at identical geometry and duration. Preserve timestamps and sequencing.
+2. Check the frozen 30 s candidate on independent logs, including signed bias, yaw rate, 7 m depth and serpentine yaw.
+3. Measure sealed volume, trim, inertia, added mass and tether behavior before assigning physical values.
+4. Extend the repeated local runs after further timing changes. Keep the extra paper campaign deferred.
 
 Portable commands and plots are in the tracked validation document. Generated state belongs under ignored `.agent-local/`; it does not replace tracked technical decisions.

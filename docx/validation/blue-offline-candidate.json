@@ -1,0 +1,82 @@
+{
+  "offline_candidate": {
+    "profile_note": "Effective submerged DFKI plant fit on random, circle, 5m, 10m, 15m. No tether model.",
+    "half_height": 0.127,
+    "buoyancy_model": "ellipsoid",
+    "buoyancy_scale": 1.0110089946035155,
+    "buoyancy_slope_scale": 1.0,
+    "cob_torque_scale": 1.0,
+    "buoyancy_point_blend": 1.0,
+    "cob_x_offset": 0.0024192251636819795,
+    "cob_z_offset": 0.029019028306256543,
+    "hydrostatic_restoring": {
+      "active": false
+    },
+    "thruster_voltage": 14.8,
+    "thruster_response_model": "rpm",
+    "thruster_force_max": 60.0,
+    "linear_drag": 1.0,
+    "angular_drag": 1.0,
+    "air_linear_drag": 0.0,
+    "air_angular_drag": 0.0,
+    "surface_heave_damping": 0.0,
+    "heave_damping_scale": 1.0,
+    "current_world": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "spin_gain": 0.0,
+    "yaw_torque_scale": 0.4449866595662345,
+    "distributed_hydrodynamics": {
+      "active": false
+    },
+    "hydrodynamic_matrices": {
+      "active": false
+    },
+    "fossen_residual": {
+      "active": false
+    },
+    "linear_damping_linear": [
+      84.73783854456063,
+      77.10391164665783,
+      52.38421924554954
+    ],
+    "linear_damping_angular": [
+      1.9096057695689295,
+      0.016131730486466447,
+      5.50802524381845
+    ],
+    "quadratic_damping_linear": [
+      0.021545150024704335,
+      116.17774451302044,
+      60.81250000001848
+    ],
+    "quadratic_damping_angular": [
+      17.477294507337273,
+      19.04254242567184,
+      5.11756703901639e-10
+    ],
+    "added_mass_linear": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "added_mass_angular": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "cob_y_offset": 0.005919366181578126,
+    "hydro_pitch_moment_coeff": 2.0805520247247187,
+    "thruster_direct_gain_scales": {
+      "yaw_rf": 1.2476122237002345,
+      "yaw_lf": 0.7508920560667527,
+      "yaw_rr": 1.2617937075770522,
+      "yaw_lr": 1.3060516705753706,
+      "ver_rf": 0.641850149805151,
+      "ver_lf": 0.6050000000000003
+    },
+    "displacement_source": "bluerov2_cad"
+  }
+}
