@@ -103,7 +103,7 @@ docs:
 	$(DOC_ENV)/bin/mkdocs build --strict
 
 docs-serve:
-	$(DOC_ENV)/bin/mkdocs serve --dev-addr 127.0.0.1:8000 --watch uuv_mujoco/pilot.py --watch uuv_mujoco/viser_app.py --watch uuv_mujoco/viser_scene.py --watch uuv_mujoco/mavsdk_client.py --watch uuv_mujoco/sitl.py --watch uuv_mujoco/zenoh_vehicle.py --watch uuv_mujoco/bridge --watch uuv_mujoco/physics --watch uuv_mujoco/sim/physics --watch include
+	$(DOC_ENV)/bin/mkdocs serve --dev-addr 127.0.0.1:8000 --watch uuv_mujoco/pilot.py --watch uuv_mujoco/viser_app.py --watch uuv_mujoco/station_viewer.py --watch uuv_mujoco/viser_scene.py --watch uuv_mujoco/mavsdk_client.py --watch uuv_mujoco/sitl.py --watch uuv_mujoco/zenoh_vehicle.py --watch uuv_mujoco/bridge --watch uuv_mujoco/physics --watch uuv_mujoco/sim/physics --watch include
 
 docs-api: docs
 	$(DOC_ENV)/bin/python tools/check_doc_api.py --update

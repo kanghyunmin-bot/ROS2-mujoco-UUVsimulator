@@ -1,5 +1,17 @@
 # Migration guide
 
+## Separate local viewer and web station
+
+`viser_app.Console(pilot, port)` now starts MuJoCo Viewer when the live station runs.
+Use the keyword-only argument `viewer_mode="none"` to skip the desktop window or
+`viewer_mode="viser"` to start the browser on Viser 3D. The default `viewer_mode="mujoco"`
+opens the web dashboard on Instruments, even when the browser previously saved a 3D preference.
+The offline calibration station never launches a renderer.
+
+Use `make blue-setup` for local operation. Existing installations with `make viser-setup`
+already include the web dependencies. The `make viser` shortcut keeps the original CFD profile
+and starts in browser 3D. See [station modes](communication.md#viser) for CAD and remote options.
+
 ## Offline vehicle calibration
 
 Existing calls to `viser_app.Console(pilot, port)` keep the live station behavior.

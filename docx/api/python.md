@@ -10,9 +10,13 @@ Install the dependencies with `make sitl-setup`. From the project root, import t
 
 ## Viser and motion tests
 
+The [BlueROV2 station](../communication.md#viser) starts a passive native viewer by default. The web station handles commands and telemetry. Viser is optional.
+
 ::: pilot
 
 ::: viser_app
+
+::: station_viewer
 
 ::: viser_scene
 
