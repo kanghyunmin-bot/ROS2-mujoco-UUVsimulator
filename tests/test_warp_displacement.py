@@ -103,3 +103,25 @@ def test_near_dry_cylinder_centroid_stays_inside_solid(device):
     z=float(batch.centroids.numpy()[0,2])
     assert 0. < f < 1.e-9
     assert float(pose[0,2])-.041-1.e-8 <= z <= 1.e-8
+
+
+def test_parallel_cad_clipping_tracks_mixed_depths_and_reordered_bodies():
+    if not wp.is_cuda_available():
+        pytest.skip('CUDA unavailable')
+    from sim.physics.blue_displacement import blue_displacement
+
+    model = mj.MjModel.from_xml_path(str(ROOT / 'uuv_mujoco/scenes/bluerov2_research_pool_scene.xml'))
+    hull = blue_displacement(model, mj)
+    reference = DisplacementHull(hull.solids)
+    samples = poses()
+    ids = np.arange(len(samples) - 1, -1, -2, dtype=np.int32)
+    batch = WarpDisplacement(hull, ids, 0., 'cuda:0')
+    assert batch.parts.shape == (len(ids), len(hull.solids))
+    state = SimpleNamespace(body_q=wp.array(samples, dtype=wp.transform, device='cuda:0'))
+    for rows in (samples, samples[::-1].copy()):
+        state.body_q.assign(rows)
+        batch.launch(state)
+        expected = [reference.submerged(r[:3].astype(float), Rotation.from_quat(r[3:]).as_matrix(), 0.)
+                    for r in rows[ids]]
+        np.testing.assert_allclose(batch.fractions.numpy(), [f for f, _ in expected], atol=2e-6)
+        np.testing.assert_allclose(batch.centroids.numpy(), [c for _, c in expected], atol=2e-6)

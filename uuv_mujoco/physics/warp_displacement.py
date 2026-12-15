@@ -101,42 +101,49 @@ def _cylinder(radius: wp.float64, length: wp.float64, normal: wp.vec3d, depth: w
 
 
 @wp.func
+def _piece(j: int, up: wp.vec3d, depth: wp.float64,
+              kinds: wp.array(dtype=wp.int32), centers: wp.array(dtype=wp.vec3d),
+              rotations: wp.array(dtype=wp.mat33d), sizes: wp.array(dtype=wp.vec3d),
+              volumes: wp.array(dtype=wp.float64), nodes: wp.array(dtype=wp.float64), weights: wp.array(dtype=wp.float64)):
+    center = centers[j]
+    local = wp.transpose(rotations[j])*up
+    d = depth-wp.dot(up,center)
+    size = sizes[j]
+    extent = size[0]
+    if kinds[j] == 0:
+        extent = wp.dot(wp.abs(local),size)
+    elif kinds[j] == 2:
+        extent = size[0]*wp.sqrt(local[0]*local[0]+local[1]*local[1])+size[1]*wp.abs(local[2])
+    f = wp.float64(0.)
+    offset = wp.vec3d(0.)
+    if d >= extent:
+        f = wp.float64(1.)
+    elif d > -extent:
+        if kinds[j] == 0:
+            result = _box(size, local, d)
+        elif kinds[j] == 1:
+            cut = d/size[0]
+            fraction = (wp.float64(1.)+cut)*(wp.float64(1.)+cut)*(wp.float64(2.)-cut)/wp.float64(4.)
+            off = -local*(wp.float64(3.)*(size[0]-d)*(size[0]-d)/(wp.float64(4.)*(wp.float64(2.)*size[0]-d)))
+            result = wp.vec4d(fraction,off[0],off[1],off[2])
+        else:
+            result = _cylinder(size[0],size[1],local,d,nodes,weights)
+        f = result[0]
+        offset = wp.vec3d(result[1],result[2],result[3])
+    volume = f*volumes[j]
+    moment = volume*(center+rotations[j]*offset)
+    return wp.vec4d(volume, moment[0], moment[1], moment[2])
+
+
+@wp.func
 def _clip(up: wp.vec3d, depth: wp.float64,
               kinds: wp.array(dtype=wp.int32), centers: wp.array(dtype=wp.vec3d),
               rotations: wp.array(dtype=wp.mat33d), sizes: wp.array(dtype=wp.vec3d),
               volumes: wp.array(dtype=wp.float64), nodes: wp.array(dtype=wp.float64), weights: wp.array(dtype=wp.float64)):
-    immersed = wp.float64(0.)
-    moment = wp.vec3d(0.)
+    clipped = wp.vec4d(0.)
     for j in range(kinds.shape[0]):
-        center = centers[j]
-        local = wp.transpose(rotations[j])*up
-        d = depth-wp.dot(up,center)
-        size = sizes[j]
-        extent = size[0]
-        if kinds[j] == 0:
-            extent = wp.dot(wp.abs(local),size)
-        elif kinds[j] == 2:
-            extent = size[0]*wp.sqrt(local[0]*local[0]+local[1]*local[1])+size[1]*wp.abs(local[2])
-        f = wp.float64(0.)
-        offset = wp.vec3d(0.)
-        if d >= extent:
-            f = wp.float64(1.)
-        elif d > -extent:
-            if kinds[j] == 0:
-                result = _box(size, local, d)
-            elif kinds[j] == 1:
-                cut = d/size[0]
-                fraction = (wp.float64(1.)+cut)*(wp.float64(1.)+cut)*(wp.float64(2.)-cut)/wp.float64(4.)
-                off = -local*(wp.float64(3.)*(size[0]-d)*(size[0]-d)/(wp.float64(4.)*(wp.float64(2.)*size[0]-d)))
-                result = wp.vec4d(fraction,off[0],off[1],off[2])
-            else:
-                result = _cylinder(size[0],size[1],local,d,nodes,weights)
-            f = result[0]
-            offset = wp.vec3d(result[1],result[2],result[3])
-        volume = f*volumes[j]
-        immersed += volume
-        moment += volume*(center+rotations[j]*offset)
-    return wp.vec4d(immersed, moment[0], moment[1], moment[2])
+        clipped += _piece(j, up, depth, kinds, centers, rotations, sizes, volumes, nodes, weights)
+    return clipped
 
 
 @wp.kernel
@@ -150,11 +157,28 @@ def _plane(plane: wp.array(dtype=wp.float64),
 
 
 @wp.kernel
+def _pieces(ids: wp.array(dtype=wp.int32), pose: wp.array(dtype=wp.transform),
+              kinds: wp.array(dtype=wp.int32), centers: wp.array(dtype=wp.vec3d),
+              rotations: wp.array(dtype=wp.mat33d), sizes: wp.array(dtype=wp.vec3d),
+              volumes: wp.array(dtype=wp.float64), nodes: wp.array(dtype=wp.float64), weights: wp.array(dtype=wp.float64),
+              radius: wp.float64, surface: wp.float64, parts: wp.array2d(dtype=wp.vec4d)):
+    i, j = wp.tid()
+    transform = pose[ids[i]]
+    depth = surface - wp.float64(wp.transform_get_translation(transform)[2])
+    if wp.abs(depth) >= radius:
+        return
+    rotation = wp.quat_to_matrix(wp.normalize(wp.quatd(wp.transform_get_rotation(transform))))
+    up = wp.transpose(rotation)*wp.vec3d(0.,0.,1.)
+    parts[i, j] = _piece(j, up, depth, kinds, centers, rotations, sizes, volumes, nodes, weights)
+
+
+@wp.kernel
 def _evaluate(ids: wp.array(dtype=wp.int32), pose: wp.array(dtype=wp.transform),
               kinds: wp.array(dtype=wp.int32), centers: wp.array(dtype=wp.vec3d),
               rotations: wp.array(dtype=wp.mat33d), sizes: wp.array(dtype=wp.vec3d),
               volumes: wp.array(dtype=wp.float64), nodes: wp.array(dtype=wp.float64), weights: wp.array(dtype=wp.float64),
               total_volume: wp.float64, whole_center: wp.vec3d, radius: wp.float64, surface: wp.float64,
+              parts: wp.array2d(dtype=wp.vec4d),
               fractions: wp.array(dtype=wp.float32), centroids: wp.array(dtype=wp.vec3)):
     i = wp.tid()
     transform = pose[ids[i]]
@@ -165,8 +189,14 @@ def _evaluate(ids: wp.array(dtype=wp.int32), pose: wp.array(dtype=wp.transform),
         fractions[i] = wp.float32(depth > wp.float64(0.))
         centroids[i] = wp.vec3(origin+rotation*whole_center)
         return
-    up = wp.transpose(rotation)*wp.vec3d(0.,0.,1.)
-    clipped = _clip(up, depth, kinds, centers, rotations, sizes, volumes, nodes, weights)
+    clipped = wp.vec4d(0.)
+    if parts.shape[0] > 0:
+        # Sum in the same order as the CPU even when clipping runs in parallel.
+        for j in range(kinds.shape[0]):
+            clipped += parts[i, j]
+    else:
+        up = wp.transpose(rotation)*wp.vec3d(0.,0.,1.)
+        clipped = _clip(up, depth, kinds, centers, rotations, sizes, volumes, nodes, weights)
     immersed = clipped[0]
     moment = wp.vec3d(clipped[1], clipped[2], clipped[3])
     point = whole_center
@@ -203,13 +233,20 @@ class WarpDisplacement:
         self.center = wp.vec3d(*hull.center)
         self.radius = hull.radius
         self.surface = surface_z
+        # Only large CUDA hulls benefit from spreading the FP64 cuts across lanes.
+        rows = len(ids) if self.device.is_cuda and len(hull.solids) >= 32 else 0
+        self.parts = wp.empty((rows, len(hull.solids)), dtype=wp.vec4d, device=self.device)
 
     def launch(self, state):
         """Launch in the current stream using preallocated buffers."""
-        wp.launch(_evaluate,dim=len(self.ids),device=self.device,
-                  inputs=[self.ids,state.body_q,self.kinds,self.centers,self.rotations,self.sizes,self.volumes,
-                          self.nodes,self.weights,self.total_volume,self.center,self.radius,self.surface,
-                          self.fractions,self.centroids])
+        inputs = [self.ids, state.body_q, self.kinds, self.centers, self.rotations,
+                  self.sizes, self.volumes, self.nodes, self.weights]
+        if self.parts.shape[0]:
+            wp.launch(_pieces, dim=self.parts.shape, device=self.device,
+                      inputs=[*inputs, self.radius, self.surface, self.parts])
+        wp.launch(_evaluate, dim=len(self.ids), device=self.device,
+                  inputs=[*inputs, self.total_volume, self.center, self.radius, self.surface,
+                          self.parts, self.fractions, self.centroids])
 
 
 class CompiledDisplacement(DisplacementHull):
