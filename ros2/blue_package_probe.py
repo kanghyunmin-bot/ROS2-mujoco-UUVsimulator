@@ -2,7 +2,8 @@
 
 The duration is wall time. Message timestamps are preserved as integer simulation
 nanoseconds. RC override has no header, so its timestamp is the latest observed
-/clock value, or zero if no clock was received yet.
+/clock value, or zero if no clock was received yet. The last odometry field
+indicates whether every element of both 6 by 6 covariance matrices was finite.
 """
 
 import argparse
@@ -56,7 +57,9 @@ def message_rows(topic, message, last_clock_ns=0):
     elif topic == "/odometry/filtered":
         row.extend([vector(message.pose.pose.position), vector(message.twist.twist.linear), message.child_frame_id,
                     quaternion(message.pose.pose.orientation), [float(x) for x in message.pose.covariance[::7]],
-                    [float(x) for x in message.twist.covariance[::7]], vector(message.twist.twist.angular)])
+                    [float(x) for x in message.twist.covariance[::7]], vector(message.twist.twist.angular),
+                    all(len(matrix) == 36 and all(map(math.isfinite, matrix))
+                        for matrix in (message.pose.covariance, message.twist.covariance))])
     elif topic in ("/imu/data", "/mavros/imu/data", "/mavros/imu/data_raw"):
         row.extend([vector(message.angular_velocity), quaternion(message.orientation),
                     [float(x) for x in message.orientation_covariance[::4]]])

@@ -71,12 +71,15 @@ def report(recording, warmup_s):
     matches = sum(t in driver and driver[t][3] and frame == driver[t][1] == "dvl_link"
                   and driver[t][2] == velocity for t, frame, velocity in twist)
     odom = data["/odometry/filtered"]
-    invalid = sum(r[1] != "odom" or r[4] != "base_link" or
+    # Earlier recordings contain diagonals only. Missing evidence stays explicit.
+    checked = sum(len(r) > 9 for r in odom)
+    invalid = sum((len(r) > 9 and r[9] is not True) or r[1] != "odom" or r[4] != "base_link" or
                   not all(math.isfinite(x) for field in (2, 3, 5, 6, 7, 8) for x in r[field])
                   or min(*r[6], *r[7]) < 0 or abs(math.hypot(*r[5])-1.) > 1.e-5 for r in odom)
     states, pwm = data["/mavros/state"], data["/mavros/rc/out"]
     return dict(warmup_end_sim_s=warmup_s, topics=stats, publishers=publishers,
                 ekf_subscriptions=recording["ekf"], invalid_odometry=invalid,
+                full_covariance_checked=checked,
                 depth=paired_depth(data["/bar30/fluid_pressure"], data["/depth/pose"]),
                 matched_twists=matches, unmatched_twists=len(twist)-matches,
                 interruption=interruption(data["/mavros/rc/override"], pwm, states),

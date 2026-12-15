@@ -47,3 +47,16 @@ def test_transform_and_invalid_topic():
         ["base_link", "dvl_link", [0., 0., -.15], [1., 0., 0., 0.]]]
     with pytest.raises(ValueError, match="Unknown topic"):
         message_rows("/unknown", Obj(header=stamped(1, 0)))
+
+
+def test_off_diagonal_covariance_failure_is_visible():
+    pose = Obj(position=vec(), orientation=Obj(x=0, y=0, z=0, w=1))
+    twist = Obj(linear=vec(), angular=vec())
+    msg = Obj(header=stamped(1, 0, "odom"), child_frame_id="base_link",
+              pose=Obj(pose=pose, covariance=[0.] * 36),
+              twist=Obj(twist=twist, covariance=[0.] * 36))
+    good, = message_rows("/odometry/filtered", msg)
+    assert good[9] is True
+    msg.twist.covariance[3] = float("nan")
+    bad, = message_rows("/odometry/filtered", msg)
+    assert bad[:9] == good[:9] and bad[9] is False
