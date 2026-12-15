@@ -121,13 +121,15 @@ def test_newton_state_and_cuda_graph_match_uncaptured():
     np.testing.assert_allclose(state.body_f.numpy(), expected, rtol=1e-5, atol=1e-5)
 
 
-def test_eight_part_displacement_matches_cpu(device):
-    _, runtime = _plant("bluerov2_displacement")
+@pytest.mark.parametrize("profile", ["bluerov2_displacement", "bluerov2_cad"])
+def test_compound_displacement_matches_cpu(device, profile):
+    _, runtime = _plant(profile)
     model, data = runtime.model, runtime.data
     hull = WarpVehicleHull(runtime, np.array([0], dtype=np.int32), device)
     reaction = wp.zeros(1, dtype=wp.vec3, device=device)
     for z in (-2., -.1, 0., .1, 2.):
-        data.qpos[:7] = [0., 0., z, .5, .5, -.5, .5]
+        q = np.array([.89, .17, -.26, .08]) if z == 0. else np.array([.5, .5, -.5, .5])
+        data.qpos[:7] = [0., 0., z, *(q / np.linalg.norm(q))]
         data.qvel[:6] = [.1, -.1, .2, .15, -.2, .1]
         mj.mj_forward(model, data)
         runtime.apply(model.opt.timestep)

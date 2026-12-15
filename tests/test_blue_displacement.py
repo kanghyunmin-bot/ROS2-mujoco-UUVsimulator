@@ -70,3 +70,20 @@ def test_cad_profile_picks_open_frames_and_shrouds_only_for_standard_pool():
     assert initial.model.geom("cad_shroud_ver_rf_0").bodyid[0] == 1
     stock, _ = setup_hull("bluerov2_standard")
     assert stock.model.geom("frame_port").bodyid[0] == 1
+
+
+def test_compiled_partial_waterline_matches_independent_scalar_clip():
+    from physics.displacement import DisplacementHull
+
+    _, runtime = setup_hull()
+    hull = runtime.hydrodynamics.displacement_hull
+    reference = DisplacementHull(hull.solids)
+    assert hull.prepared.device.is_cpu
+    rng = np.random.default_rng(123)
+    for _ in range(80):
+        origin = rng.uniform(-.15, .15, 3)
+        rotation = Rotation.random(random_state=rng).as_matrix()
+        f, c = hull.submerged(origin, rotation, 0.)
+        f0, c0 = reference.submerged(origin, rotation, 0.)
+        assert f == pytest.approx(f0, abs=2.e-8)
+        np.testing.assert_allclose(f * c, f0 * c0, atol=1.e-8, rtol=1.e-8)

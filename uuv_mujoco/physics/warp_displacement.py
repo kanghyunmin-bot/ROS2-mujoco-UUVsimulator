@@ -7,6 +7,8 @@ import math
 import numpy as np
 import warp as wp
 
+from .displacement import DisplacementHull
+
 
 @wp.func
 def _box(size: wp.vec3d, normal: wp.vec3d, depth: wp.float64):
@@ -98,23 +100,11 @@ def _cylinder(radius: wp.float64, length: wp.float64, normal: wp.vec3d, depth: w
                     sign*axial_moment/volume)
 
 
-@wp.kernel
-def _evaluate(ids: wp.array(dtype=wp.int32), pose: wp.array(dtype=wp.transform),
+@wp.func
+def _clip(up: wp.vec3d, depth: wp.float64,
               kinds: wp.array(dtype=wp.int32), centers: wp.array(dtype=wp.vec3d),
               rotations: wp.array(dtype=wp.mat33d), sizes: wp.array(dtype=wp.vec3d),
-              volumes: wp.array(dtype=wp.float64), nodes: wp.array(dtype=wp.float64), weights: wp.array(dtype=wp.float64),
-              total_volume: wp.float64, whole_center: wp.vec3d, radius: wp.float64, surface: wp.float64,
-              fractions: wp.array(dtype=wp.float32), centroids: wp.array(dtype=wp.vec3)):
-    i = wp.tid()
-    transform = pose[ids[i]]
-    origin = wp.vec3d(wp.transform_get_translation(transform))
-    rotation = wp.quat_to_matrix(wp.normalize(wp.quatd(wp.transform_get_rotation(transform))))
-    depth = surface-origin[2]
-    if wp.abs(depth) >= radius:
-        fractions[i] = wp.float32(depth > wp.float64(0.))
-        centroids[i] = wp.vec3(origin+rotation*whole_center)
-        return
-    up = wp.transpose(rotation)*wp.vec3d(0.,0.,1.)
+              volumes: wp.array(dtype=wp.float64), nodes: wp.array(dtype=wp.float64), weights: wp.array(dtype=wp.float64)):
     immersed = wp.float64(0.)
     moment = wp.vec3d(0.)
     for j in range(kinds.shape[0]):
@@ -146,6 +136,39 @@ def _evaluate(ids: wp.array(dtype=wp.int32), pose: wp.array(dtype=wp.transform),
         volume = f*volumes[j]
         immersed += volume
         moment += volume*(center+rotations[j]*offset)
+    return wp.vec4d(immersed, moment[0], moment[1], moment[2])
+
+
+@wp.kernel
+def _plane(plane: wp.array(dtype=wp.float64),
+              kinds: wp.array(dtype=wp.int32), centers: wp.array(dtype=wp.vec3d),
+              rotations: wp.array(dtype=wp.mat33d), sizes: wp.array(dtype=wp.vec3d),
+              volumes: wp.array(dtype=wp.float64), nodes: wp.array(dtype=wp.float64), weights: wp.array(dtype=wp.float64),
+              output: wp.array(dtype=wp.vec4d)):
+    up = wp.vec3d(plane[0], plane[1], plane[2])
+    output[0] = _clip(up, plane[3], kinds, centers, rotations, sizes, volumes, nodes, weights)
+
+
+@wp.kernel
+def _evaluate(ids: wp.array(dtype=wp.int32), pose: wp.array(dtype=wp.transform),
+              kinds: wp.array(dtype=wp.int32), centers: wp.array(dtype=wp.vec3d),
+              rotations: wp.array(dtype=wp.mat33d), sizes: wp.array(dtype=wp.vec3d),
+              volumes: wp.array(dtype=wp.float64), nodes: wp.array(dtype=wp.float64), weights: wp.array(dtype=wp.float64),
+              total_volume: wp.float64, whole_center: wp.vec3d, radius: wp.float64, surface: wp.float64,
+              fractions: wp.array(dtype=wp.float32), centroids: wp.array(dtype=wp.vec3)):
+    i = wp.tid()
+    transform = pose[ids[i]]
+    origin = wp.vec3d(wp.transform_get_translation(transform))
+    rotation = wp.quat_to_matrix(wp.normalize(wp.quatd(wp.transform_get_rotation(transform))))
+    depth = surface-origin[2]
+    if wp.abs(depth) >= radius:
+        fractions[i] = wp.float32(depth > wp.float64(0.))
+        centroids[i] = wp.vec3(origin+rotation*whole_center)
+        return
+    up = wp.transpose(rotation)*wp.vec3d(0.,0.,1.)
+    clipped = _clip(up, depth, kinds, centers, rotations, sizes, volumes, nodes, weights)
+    immersed = clipped[0]
+    moment = wp.vec3d(clipped[1], clipped[2], clipped[3])
     point = whole_center
     if immersed > wp.float64(0.):
         point = moment/immersed
@@ -187,3 +210,31 @@ class WarpDisplacement:
                   inputs=[self.ids,state.body_q,self.kinds,self.centers,self.rotations,self.sizes,self.volumes,
                           self.nodes,self.weights,self.total_volume,self.center,self.radius,self.surface,
                           self.fractions,self.centroids])
+
+
+class CompiledDisplacement(DisplacementHull):
+    """Evaluate a single CPU waterline [m] with the same FP64 clip as the GPU."""
+
+    def __init__(self, solids):
+        super().__init__(solids)
+        buffers = WarpDisplacement(self, [0], 0., 'cpu')
+        plane = wp.empty(4, dtype=wp.float64, device='cpu')
+        result = wp.empty(1, dtype=wp.vec4d, device='cpu')
+        self._plane = plane.numpy()
+        self._result = result.numpy()[0]
+        # Keep the arrays alive for the recorded command, one set per runtime.
+        self._arrays = [plane, buffers.kinds, buffers.centers, buffers.rotations,
+                        buffers.sizes, buffers.volumes, buffers.nodes, buffers.weights, result]
+        self.prepared = wp.launch(_plane, dim=1, inputs=self._arrays, device='cpu', record_cmd=True)
+
+    def submerged(self, origin, rotation, surface_z):
+        """Return immersed volume fraction and world centroid [m]."""
+        depth = surface_z - origin[2]
+        if abs(depth) >= self.radius:
+            return float(depth > 0.), origin + rotation @ self.center
+        self._plane[:3] = rotation[2]
+        self._plane[3] = depth
+        self.prepared.launch()
+        volume = self._result[0]
+        center = self._result[1:] / volume if volume > 0. else self.center
+        return float(volume / self.volume), origin + rotation @ center

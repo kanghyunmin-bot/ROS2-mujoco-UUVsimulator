@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from physics.displacement import DisplacementHull, Solid
+from physics.displacement import Solid
+from physics.warp_displacement import CompiledDisplacement
 
 
 def _surface(model, mj, number):
@@ -112,4 +113,4 @@ def _vessels(model, mj):
 
 def blue_displacement(model, mj):
     """Build immutable displacement primitives from the registered visual meshes."""
-    return DisplacementHull([*_vessels(model, mj), *_covers(model, mj)])
+    return CompiledDisplacement([*_vessels(model, mj), *_covers(model, mj)])
