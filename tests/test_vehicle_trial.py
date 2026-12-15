@@ -99,3 +99,23 @@ def test_cad_digest_includes_generated_geometry_without_changing_prior_scene_dig
     profile = {"displacement_source": "bluerov2_cad"}
     assert scene_digest(profile) != stock
     assert scene_digest(profile) == scene_digest(profile)
+
+
+def test_replay_accepts_only_complete_six_channel_pwm(tmp_path):
+    from tools.vehicle_trial import recorded_pwm
+
+    path = tmp_path / "commands.csv"
+    header = ",".join(f"pwm{i}_us" for i in range(1, 7))
+    row = "1366,1366,1634,1634,1500,1500"
+    path.write_text(f"{header}\n{row}\n{row}\n")
+    assert recorded_pwm(path, 2).tolist() == [[1366, 1366, 1634, 1634, 1500, 1500]] * 2
+    with pytest.raises(ValueError):
+        recorded_pwm(path, 3)
+    for invalid in (row + ",1500", row.replace("1366", "0"), row.replace("1366", "1500.5"),
+                    row.replace("1366", "nan")):
+        path.write_text(f"{header}\n{invalid}\n")
+        with pytest.raises(ValueError):
+            recorded_pwm(path, 1)
+    path.write_text(f"{header[::-1]}\n{row}\n")
+    with pytest.raises(ValueError):
+        recorded_pwm(path, 1)

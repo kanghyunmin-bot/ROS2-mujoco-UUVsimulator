@@ -50,6 +50,21 @@ def scene_digest(sim_profile):
     return sha256("".join(map(digest, files)).encode()).hexdigest()
 
 
+PWM_HEADER = ",".join(f"pwm{i}_us" for i in range(1, 7))
+
+
+def recorded_pwm(path, updates):
+    """Load one final six-channel ESC command per 10 ms, without rescaling or interpolation."""
+    with path.open(encoding="utf-8") as stream:
+        if stream.readline().strip() != PWM_HEADER:
+            raise ValueError("Expected six ordered PWM columns in microseconds")
+        rows = np.loadtxt(stream, delimiter=",", ndmin=2, comments=None)
+    if (rows.shape != (updates, 6) or not np.isfinite(rows).all() or not (rows == np.rint(rows)).all()
+            or np.any((rows < 1100) | (rows > 1900))):
+        raise ValueError("Expected complete 100 Hz PWM inputs in the range 1100 to 1900 us")
+    return rows.astype(int)
+
+
 def waveform(scenario, updates):
     """Balanced cyclic PWM on four axes. No throttle change coincides with warmup reset."""
     if scenario not in SCENARIOS or updates < 1:
@@ -102,14 +117,20 @@ def load_plant(options):
         return create_runtime(args)
 
 
-def run(out, engine, scenario, seconds, warmup, profile, extra=(), *, profile_file=None):
+def run(out, engine, scenario, seconds, warmup, profile, extra=(), *, profile_file=None, pwm_csv=None):
     """Drive each solver through the production replay contract with the same PWM schedule."""
     if not math.isfinite(warmup) or not 0 <= warmup < seconds or seconds < 1:
         raise ValueError("Invalid interval")
     n, skip = round(seconds / DT), round(warmup / DT)
     if skip >= n or not math.isclose(skip * DT, warmup, abs_tol=1e-10):
         raise ValueError("Warmup must align to a physics tick")
-    commands = waveform(scenario, n // PERIOD)
+    if pwm_csv is None:
+        commands = waveform(scenario, n // PERIOD)
+    else:
+        if scenario != "cycle" or n % PERIOD:
+            raise ValueError("Recorded PWM requires the default cycle setup and complete 10 ms intervals")
+        commands = recorded_pwm(pwm_csv, n // PERIOD)
+        scenario = "recorded"
     out.mkdir(parents=True, exist_ok=False)
     options = ["--headless", "--engine", engine, "--profile", profile, "--thruster-loop-hz", "100",
                *runtime_options(scenario), *extra]
@@ -172,7 +193,7 @@ def run(out, engine, scenario, seconds, warmup, profile, extra=(), *, profile_fi
     np.savez(out / "trace.npz", state=state, external_and_ctrl=forces, pwm=commands, step_ns=elapsed)
     np.savetxt(out / "trajectory.csv", state[PERIOD-1::PERIOD], delimiter=",", header=",".join(FIELDS), comments="")
     np.savetxt(out / "commands.csv", commands, delimiter=",", fmt="%d",
-               header=",".join(f"pwm{i+1}_us" for i in range(6)), comments="")
+               header=PWM_HEADER, comments="")
     driver = steps.step_runtime.mujoco
     stats = dict(created_utc=datetime.now(timezone.utc).isoformat(), revision=git("rev-parse", "HEAD"),
                  working_tree=git("status", "--short"), engine=engine, scenario=scenario,
@@ -279,6 +300,7 @@ def main():
     trial.add_argument("--scenario", choices=SCENARIOS, default="cycle")
     trial.add_argument("--profile", default="bluerov2_cfd")
     trial.add_argument("--profile-file", type=Path)
+    trial.add_argument("--pwm-csv", type=Path, help="Replay a complete 100 Hz commands.csv in final ESC order")
     score = modes.add_parser("compare")
     for name in ("reference", "candidate", "output", "thresholds"):
         score.add_argument(name, type=Path)
@@ -288,7 +310,7 @@ def main():
         if args.cuda_graph is not None:
             extra.append("--cuda-graph" if args.cuda_graph else "--no-cuda-graph")
         print(run(args.output, args.engine, args.scenario, args.seconds, args.warmup, args.profile, extra,
-                  profile_file=args.profile_file)["measured"])
+                  profile_file=args.profile_file, pwm_csv=args.pwm_csv)["measured"])
     else:
         records = compare(args.reference, args.candidate, args.output, args.thresholds)
         print(records)
