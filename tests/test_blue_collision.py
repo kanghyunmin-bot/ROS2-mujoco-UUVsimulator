@@ -123,3 +123,14 @@ def test_optional_shrouds_follow_all_six_motors_and_clear_rotors(tmp_path, scene
             assert not probe(candidate, opening)
             for x in (-.1, .1):
                 assert any(n.startswith('cad_float_') for n in probe(candidate, opening + [x, 0., 0.]))
+
+
+def test_dfki_replay_preserves_pool_and_uses_same_cad_body(tmp_path):
+    path = blue_collision.SCENES / 'bluerov2_dfki_scene.xml'
+    scene = Path(blue_collision.resolve_cad_scene(path))
+    assert scene != path and scene.name == path.name
+    model = mujoco.MjModel.from_xml_path(str(scene))
+    assert model.geom('pool_floor').pos[2] == -8.
+    assert model.geom('cad_float_port_fore').bodyid[0] == model.body('base_link').id
+    custom = tmp_path / path.name
+    assert blue_collision.resolve_cad_scene(custom) == custom

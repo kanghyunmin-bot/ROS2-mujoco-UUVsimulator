@@ -22,6 +22,7 @@ import trimesh
 ROOT = Path(__file__).resolve().parents[3]
 ASSETS = ROOT / 'uuv_mujoco/assets/bluerov2_standard'
 SCENES = ROOT / 'uuv_mujoco/scenes'
+POOLS = ('bluerov2_research_pool_scene.xml', 'bluerov2_dfki_scene.xml')
 PITCH = .01
 XS = np.arange(-24, 23)
 ZS = np.arange(-12, 15)
@@ -138,7 +139,8 @@ def generate(output: Path, *, shrouds=False):
     shutil.copytree(SCENES / 'bluerov2', output / 'scenes/bluerov2')
     (output / 'assets').mkdir()
     shutil.copytree(ASSETS, output / 'assets/bluerov2_standard')
-    shutil.copy2(SCENES / 'bluerov2_research_pool_scene.xml', output / 'scenes')
+    for name in POOLS:
+        shutil.copy2(SCENES / name, output / 'scenes')
     body_path = output / 'scenes/bluerov2/vehicle_body.xml'
     tree = ET.parse(body_path)
     body = tree.getroot()
@@ -186,7 +188,8 @@ def _cad_pool():
 
 
 def resolve_cad_scene(path):
-    """Preserve explicit user scenes and replace only the stock research pool."""
-    if Path(path).resolve() != SCENES / "bluerov2_research_pool_scene.xml":
+    """Use the same contacts in the stock research and DFKI pools, preserving custom scenes."""
+    source = Path(path).resolve()
+    if source.parent != SCENES or source.name not in POOLS:
         return path
-    return str(_cad_pool()[1])
+    return str(_cad_pool()[1].with_name(source.name))
