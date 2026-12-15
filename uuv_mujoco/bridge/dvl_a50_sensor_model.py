@@ -468,7 +468,7 @@ class A50SensorModel:
             / (1.0 - self.config.min_incidence_cosine)
         )
         incidence_quality = normalized_incidence ** self.config.incidence_exponent
-        return float(np.clip(range_quality * incidence_quality, 0.0, 1.0))
+        return float(min(max(range_quality * incidence_quality, 0.0), 1.0))
 
     def _velocity_std(
         self,
@@ -495,7 +495,7 @@ class A50SensorModel:
 
     def _nsd_dbm(self, standard_normal: float) -> float:
         value = self.config.nsd_mean_dbm + self.config.nsd_std_db * standard_normal
-        return float(np.clip(value, self.config.nsd_min_dbm, self.config.nsd_max_dbm))
+        return float(min(max(value, self.config.nsd_min_dbm), self.config.nsd_max_dbm))
 
     def _range_sigma(self, distance_m: float, quality: float) -> float:
         baseline = self.config.range_noise_std_m + self.config.range_noise_fraction * distance_m
@@ -511,7 +511,7 @@ class A50SensorModel:
             - 40.0 * math.log10(max(distance_m, 1.0e-6))
             + 20.0 * math.log10(max(incidence, 1.0e-6))
         )
-        return float(np.clip(value, self.config.rssi_min_dbm, self.config.rssi_max_dbm))
+        return float(min(max(value, self.config.rssi_min_dbm), self.config.rssi_max_dbm))
 
     def _dropout_reason(
         self,

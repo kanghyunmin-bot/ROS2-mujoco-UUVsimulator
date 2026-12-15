@@ -149,3 +149,29 @@ def test_cache_rejects_pointer_changes_particle_inputs_and_active_tape(cached_an
     with wp.Tape():
         solver._update_mjc_data(solver.mj_data, model, engine.src)
     assert calls == ["fallback"] * 3
+
+
+def test_recorded_fk_rejects_changed_articulation_inputs(cached_and_upstream, monkeypatch):
+    import warp as wp
+    from newton.solvers import SolverMuJoCo
+
+    _, engine, _ = cached_and_upstream
+    solver = engine.solver
+    model = solver.model
+    calls = []
+    monkeypatch.setattr(SolverMuJoCo, "_update_newton_state", lambda *args, **kwargs: calls.append("fallback"))
+    for name in ("articulation_start", "articulation_end", "_fk_joint_order", "joint_articulation", "joint_parent"):
+        original = getattr(model, name)
+        setattr(model, name, wp.clone(original) if original is not None else wp.zeros(1, dtype=int, device="cpu"))
+        try:
+            solver._update_newton_state(model, engine.dst, solver.mj_data, engine.src)
+        finally:
+            setattr(model, name, original)
+    for name in ("articulation_count", "max_joints_per_articulation"):
+        original = getattr(model, name)
+        setattr(model, name, original + 1)
+        try:
+            solver._update_newton_state(model, engine.dst, solver.mj_data, engine.src)
+        finally:
+            setattr(model, name, original)
+    assert calls == ["fallback"] * 7

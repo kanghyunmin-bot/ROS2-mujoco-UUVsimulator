@@ -175,3 +175,29 @@ class Ping360ProfileCadenceTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_settings_reuse_tracks_in_place_changes_and_does_not_share_samples(monkeypatch):
+    from bridge import ping360_runtime_state as state
+
+    config = Ping360Config()
+    runtime = state.create_ping360_runtime_state(config)
+    calls = []
+    original = state.build_effective_settings
+
+    def build(cfg):
+        calls.append(cfg.requested_range_m)
+        return original(cfg)
+
+    monkeypatch.setattr(state, "build_effective_settings", build)
+    previous = runtime.settings
+    previous.quality_flags.append("previous-only")
+    previous.gain_setting = -1
+    assert not state.refresh_ping360_runtime_state(runtime, config)
+    assert runtime.settings == original(config)
+    assert not calls
+    config.requested_range_m = 15.
+    state.refresh_ping360_runtime_state(runtime, config)
+    assert runtime.settings == original(config)
+    assert calls == [15.]
+    assert runtime.history.image.shape[1] == runtime.settings.number_of_samples

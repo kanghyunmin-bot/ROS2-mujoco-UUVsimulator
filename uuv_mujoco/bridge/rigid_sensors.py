@@ -1,6 +1,7 @@
 """Rigid-body inputs shared by all modeled sensors, independent of the integrator."""
 
 from dataclasses import dataclass
+import math
 import numpy as np
 
 from .ros2_math_quat import quat_wxyz_to_rotmat
@@ -24,13 +25,15 @@ class BodyMotion:
     gravity_enu: np.ndarray
 
     def __post_init__(self):
-        if not np.isfinite(self.time_s) or self.time_s < 0:
+        if not math.isfinite(self.time_s) or self.time_s < 0:
             raise ValueError("Invalid kinematics time")
         for key in ("position_enu", "quaternion_wxyz", "velocity_enu", "omega_body",
                     "acceleration_enu", "alpha_body", "gravity_enu"):
             v = np.array(getattr(self, key), dtype=float, copy=True)
             shape = (4,) if key == "quaternion_wxyz" else (3,)
-            if v.shape != shape or not np.isfinite(v).all():
+            # For three or four elements a NumPy reduction costs more than
+            # checking the scalars. Keep the private, read-only copies.
+            if v.shape != shape or not all(map(math.isfinite, v.tolist())):
                 raise ValueError(f"Invalid kinematics vector {key}")
             v.flags.writeable = False
             object.__setattr__(self, key, v)

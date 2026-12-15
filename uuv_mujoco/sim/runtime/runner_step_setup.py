@@ -76,9 +76,17 @@ def create_runner_step_setup(
         if getattr(args, "ros2", False):
             raise ValueError("Use the Zenoh ROS adapter with newton-mujoco")
         from physics.newton_cuda_step import NewtonCudaStep
+        bridge = control_setup.ros_bridge_runtime.get()
         integrator = NewtonCudaStep(mujoco_module, initial_setup.model, initial_setup.data,
                                     args.scene, physics, graph=graph,
-                                    source=getattr(control_setup.ros_bridge_runtime.get(), "sensor_input", None))
+                                    source=getattr(bridge, "sensor_input", None))
+        if args.sitl:
+            # Ping360 owns a frozen query scene. Its pending scan normally
+            # runs on this same tick, just after the GPU returns.
+            native = getattr(bridge, "native_sensors", None)
+            integrator._during_integration = getattr(native, "_flush_ping", None)
+            if integrator._during_integration is not None:
+                native._overlap_ping = True
     elif getattr(args, "engine", "mujoco") == "newton":
         from physics.legacy.semi_implicit import NewtonStep
         integrator = NewtonStep(mujoco_module, initial_setup.model)

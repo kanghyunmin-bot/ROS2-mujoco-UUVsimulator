@@ -211,6 +211,12 @@ class ImuSensorModel:
         arrays["accel_quantization_variance"] = arrays["accel_quantization_mps2"] ** 2 / 12.0
         arrays["attitude_covariance"] = (arrays["attitude_turn_on_bias_std_rad"] ** 2
                                          + arrays["attitude_white_noise_std_rad"] ** 2)
+        masks = []
+        for name in ("gyro_quantization_rad_s", "accel_quantization_mps2"):
+            mask = arrays[name] > 0.0
+            masks.append(None if np.all(mask) else mask)
+        self._quantization_masks = tuple(masks)
+        self._attitude_covariance = tuple(arrays["attitude_covariance"].tolist())
         self._config_arrays = arrays
         self._cached_config = cfg
 
@@ -303,11 +309,13 @@ class ImuSensorModel:
             gyro_unclipped,
             arrays["gyro_saturation_rad_s"],
             arrays["gyro_quantization_rad_s"],
+            self._quantization_masks[0],
         )
         accel, accel_saturated = _saturate_and_quantize(
             accel_unclipped,
             arrays["accel_saturation_mps2"],
             arrays["accel_quantization_mps2"],
+            self._quantization_masks[1],
         )
 
         attitude_error = self._attitude_turn_on_bias + arrays["attitude_white_noise_std_rad"] * noise[6]
@@ -325,25 +333,19 @@ class ImuSensorModel:
             + arrays["accel_walk_variance"] * elapsed_s
             + arrays["accel_quantization_variance"]
         )
-        attitude_covariance = arrays["attitude_covariance"]
-
         sample = ImuSensorSample(
             sample_index=self._sample_index,
             sample_time_s=time_s,
-            orientation_wxyz=tuple(float(value) for value in measured_quat),
-            angular_velocity_rad_s=tuple(float(value) for value in gyro),
-            linear_acceleration_mps2=tuple(float(value) for value in accel),
-            gyro_bias_rad_s=tuple(float(value) for value in gyro_bias),
-            accel_bias_mps2=tuple(float(value) for value in accel_bias),
-            orientation_covariance_diag_rad2=tuple(float(value) for value in attitude_covariance),
-            angular_velocity_covariance_diag_rad2_s2=tuple(
-                float(value) for value in gyro_covariance
-            ),
-            linear_acceleration_covariance_diag_m2_s4=tuple(
-                float(value) for value in accel_covariance
-            ),
-            gyro_saturated=tuple(bool(value) for value in gyro_saturated),
-            accel_saturated=tuple(bool(value) for value in accel_saturated),
+            orientation_wxyz=tuple(measured_quat.tolist()),
+            angular_velocity_rad_s=tuple(gyro.tolist()),
+            linear_acceleration_mps2=tuple(accel.tolist()),
+            gyro_bias_rad_s=tuple(gyro_bias.tolist()),
+            accel_bias_mps2=tuple(accel_bias.tolist()),
+            orientation_covariance_diag_rad2=self._attitude_covariance,
+            angular_velocity_covariance_diag_rad2_s2=tuple(gyro_covariance.tolist()),
+            linear_acceleration_covariance_diag_m2_s4=tuple(accel_covariance.tolist()),
+            gyro_saturated=tuple(gyro_saturated.tolist()),
+            accel_saturated=tuple(accel_saturated.tolist()),
         )
         self._sample_index += 1
         return sample
@@ -374,11 +376,14 @@ def _saturate_and_quantize(
     values: np.ndarray,
     saturation: np.ndarray,
     quantum: np.ndarray,
+    nonzero: np.ndarray | None,
 ) -> tuple[np.ndarray, np.ndarray]:
     saturated = np.abs(values) > saturation
     result = np.clip(values, -saturation, saturation)
-    nonzero = quantum > 0.0
-    result[nonzero] = np.round(result[nonzero] / quantum[nonzero]) * quantum[nonzero]
+    if nonzero is None:
+        result = np.round(result / quantum) * quantum
+    else:
+        result[nonzero] = np.round(result[nonzero] / quantum[nonzero]) * quantum[nonzero]
     return result, saturated
 
 

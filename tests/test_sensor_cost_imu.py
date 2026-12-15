@@ -76,3 +76,26 @@ def test_config_change_and_backwards_time_still_checked():
     model.sample((1., 0., 0., 0.), (0., 0., 0.), (0., 0., 9.81), sample_time_s=1.)
     with pytest.raises(ValueError, match="backwards"):
         model.sample((1., 0., 0., 0.), (0., 0., 0.), (0., 0., 9.81), sample_time_s=.9)
+
+
+@pytest.mark.parametrize("quantum", [(0., 0., 0.), (.25, .5, .125), (0., .5, .125)])
+def test_quantization_axes_and_runtime_config_replacement(quantum):
+    config = ImuSensorConfig(
+        gyro_scale_cross_axis_matrix=(1., 0., 0., 0., 1., 0., 0., 0., 1.),
+        gyro_turn_on_bias_std_rad_s=(0., 0., 0.),
+        gyro_bias_instability_std_rad_s=(0., 0., 0.),
+        gyro_random_walk_rad_s_per_sqrt_s=(0., 0., 0.),
+        gyro_white_noise_density_rad_s_sqrt_hz=(0., 0., 0.),
+        gyro_saturation_rad_s=(1., 1., 1.),
+        gyro_quantization_rad_s=quantum,
+    )
+    model = ImuSensorModel(config)
+    truth = np.array([1.4, -.62, .12])
+    clipped = np.clip(truth, -1., 1.)
+    expected = tuple(round(value / step) * step if step else value for value, step in zip(clipped, quantum))
+    first = model.sample((1., 0., 0., 0.), truth, (0., 0., 0.), sample_time_s=0.)
+    assert first.angular_velocity_rad_s == expected
+    assert first.gyro_saturated == (True, False, False)
+    model.config = replace(config, gyro_quantization_rad_s=(0., 0., 0.))
+    second = model.sample((1., 0., 0., 0.), truth, (0., 0., 0.), sample_time_s=.0025)
+    assert second.angular_velocity_rad_s == tuple(clipped)

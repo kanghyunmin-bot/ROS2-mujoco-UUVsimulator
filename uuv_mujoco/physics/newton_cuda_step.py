@@ -187,6 +187,7 @@ class NewtonCudaStep:
         self.mj, self.model, self.graph = module, model, graph
         self.plant = p = NewtonCudaPlant(model, scene, physics, mirror=True, mounts=source is not None)
         self.sample_time = None
+        self._during_integration = None
         if source is not None:
             source.device_sample = self._sensor_sample
         self.actuator = physics.thruster_actuator_runtime
@@ -272,9 +273,15 @@ class NewtonCudaStep:
             raise ValueError("Expected unchanged scene, timestep and Cartesian loading")
         p = self.plant
         p.advance(self.graph)
-        started = time.perf_counter()
-        wp.synchronize_stream(wp.get_stream(p.device))
-        self.sync_s += time.perf_counter() - started
+        try:
+            # Only independent work from the previous, validated step belongs
+            # here. The pinned mirror is unavailable until this stream joins.
+            if self._during_integration is not None:
+                self._during_integration()
+        finally:
+            started = time.perf_counter()
+            wp.synchronize_stream(wp.get_stream(p.device))
+            self.sync_s += time.perf_counter() - started
         view = p.view
         if (not np.isfinite(view).all() or view[44] != p.steps or view[45] or view[46] > p.data.naconmax):
             raise RuntimeError(f"Invalid MJWarp output at tick {p.steps}, counter/overflow/contacts {view[44:47]}")

@@ -78,7 +78,7 @@ def _validate_import(mj, source, converted):
 
 
 def _site_solver_type(base):
-    """Specialize only the control push of the pinned Newton 1.9 CPU solver."""
+    """Specialize the fixed-state CPU path of the pinned Newton 1.9 solver."""
     class DirectSiteSolver(base):
         _direct = None
         _state_cache = None
@@ -103,7 +103,7 @@ def _site_solver_type(base):
                 data.ctrl.fill(0)
 
         def bind_state_cache(self, state_in, state_out):
-            """Prepare fixed-buffer Newton 1.9 conversion launches when supported."""
+            """Prepare fixed-buffer Newton 1.9 conversion and kinematics launches."""
             import warp as wp
 
             if wp.__version__ != "1.20.1":
@@ -111,15 +111,16 @@ def _site_solver_type(base):
             from newton._src.solvers.mujoco.solver_mujoco import (
                 convert_mj_coords_to_warp_kernel,
                 convert_warp_coords_to_mj_kernel,
-                eval_fk,
             )
+            from newton._src.sim.articulation import eval_articulation_fk
+            from newton._src.sim.enums import BodyFlags
 
             model = self.model
             data = self.mj_data
             if (self._direct is None or not model.device.is_cpu
                     or wp._src.context.runtime.tape is not None
                     or wp._src.context._get_apic_capture_for_device(model.device) is not None
-                    or model.world_count != 1 or model.requires_grad
+                    or model.world_count != 1 or model.requires_grad or model.articulation_count == 0
                     or self._particle_qpos_adr.shape[0] or self._jnt_mocap is not None
                     or self._mocap_geoms is not None or self._mocap_twist is not None
                     or self._total_unmapped_joint_coords != 0
@@ -150,13 +151,26 @@ def _site_solver_type(base):
             pull = wp.launch(convert_mj_coords_to_warp_kernel, dim=(1, model.joint_count),
                              inputs=pull_inputs, outputs=[state_out.joint_q, state_out.joint_qd],
                              device=model.device, record_cmd=True)
+            fk = wp.launch(
+                eval_articulation_fk, dim=model.articulation_count,
+                inputs=[model.articulation_start, model.articulation_end, model._fk_joint_order,
+                        model.articulation_count, None, None, model.joint_articulation,
+                        state_out.joint_q, state_out.joint_qd, model.joint_q_start, model.joint_qd_start,
+                        model.joint_type, model.joint_parent, model.joint_child, model.joint_X_p,
+                        model.joint_X_c, model.joint_axis, model.joint_dof_dim, model.body_com,
+                        model.body_flags, BodyFlags.ALL, None],
+                outputs=[state_out.body_q, state_out.body_qd], device=model.device,
+                block_dim=16 if model.max_joints_per_articulation <= 4 else 8, record_cmd=True,
+            )
             arrays = (model.joint_type, model.joint_q_start, model.joint_qd_start, model.joint_dof_dim,
                       model.joint_child, model.joint_X_p, model.joint_X_c, model.joint_axis, model.body_com,
                       dof_ref, model.body_flags, self.mj_q_start, self.mj_qd_start,
                       state_in.joint_q, state_in.joint_qd, state_out.joint_q, state_out.joint_qd,
-                      state_out.body_q, state_out.body_qd)
+                      state_out.body_q, state_out.body_qd, model.articulation_start, model.articulation_end,
+                      model._fk_joint_order, model.joint_articulation, model.joint_parent)
             self._state_cache = (state_in, state_out, data, arrays, qpos, qvel,
-                                 qpos.numpy()[0], qvel.numpy()[0], push, pull, eval_fk)
+                                 qpos.numpy()[0], qvel.numpy()[0], push, pull, fk,
+                                 model.articulation_count, model.max_joints_per_articulation)
 
         def _state_cache_valid(self, model, data):
             """Recheck bound arguments and opt out for autodiff or unsupported modes."""
@@ -167,6 +181,8 @@ def _site_solver_type(base):
                     or self._direct is None or self._direct[4].any()
                     or not self.use_mujoco_cpu or not model.device.is_cpu
                     or model.world_count != 1 or model.requires_grad
+                    or model.articulation_count != cache[11]
+                    or model.max_joints_per_articulation != cache[12]
                     or self._total_unmapped_joint_coords != 0
                     or self.mj_q_start.shape[0] != model.joint_count
                     or model.joint_coord_count != len(data.qpos)
@@ -182,7 +198,9 @@ def _site_solver_type(base):
             current = (model.joint_type, model.joint_q_start, model.joint_qd_start, model.joint_dof_dim,
                        model.joint_child, model.joint_X_p, model.joint_X_c, model.joint_axis, model.body_com,
                        dof_ref, model.body_flags, self.mj_q_start, self.mj_qd_start,
-                       a.joint_q, a.joint_qd, b.joint_q, b.joint_qd, b.body_q, b.body_qd)
+                       a.joint_q, a.joint_qd, b.joint_q, b.joint_qd, b.body_q, b.body_qd,
+                       model.articulation_start, model.articulation_end, model._fk_joint_order,
+                       model.joint_articulation, model.joint_parent)
             return (all(left is right for left, right in zip(current, cache[3], strict=True))
                     and not any(getattr(array, "requires_grad", False) for array in current if array is not None))
 
@@ -203,7 +221,7 @@ def _site_solver_type(base):
             cache[6][:] = mj_data.qpos
             cache[7][:] = mj_data.qvel
             cache[9].launch()
-            cache[10](model, state.joint_q, state.joint_qd, state)
+            cache[10].launch()
 
         def _apply_mjc_control(self, model, state, control, mj_data):
             # Only our fixed state/control pair uses direct sites and Cartesian

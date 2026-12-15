@@ -5,12 +5,14 @@ import numpy as np
 import pytest
 
 
-def _run(simulator, staged, device=None):
+def _run(simulator, staged, device=None, *, graph=None):
     from bridge.sensor_runtime import SensorRuntime
     from bridge.zenoh_sensors import SensorPublisher
     from bridge.ping360_inbox import PingConfigInbox
 
-    sim = simulator("--engine", "mujoco")
+    sim = (simulator("--engine", "mujoco") if graph is None else
+           simulator("--engine", "newton-mujoco", "--device", "cuda",
+                     "--cuda-graph" if graph else "--no-cuda-graph"))
     owner = SensorRuntime(sim.model, lambda *_: None, sensor_hz=100.)
     wire = SensorPublisher.__new__(SensorPublisher)
     wire._epoch, wire._battery_due_ns, wire._pending_ping = -1, 0, None
@@ -22,6 +24,12 @@ def _run(simulator, staged, device=None):
     wire.session = SimpleNamespace(close=lambda: None)
     owner.native_sensors = wire
     owner.enable_sitl = True
+    if graph is not None:
+        import mujoco
+        driver = sim.steps.step_runtime.mujoco
+        driver._during_integration = wire._flush_ping
+        wire._overlap_ping = True
+        plant = mujoco.MjData(sim.model)
     if device is not None:
         updates = []
         geometry = owner.sensor_input.geometry
@@ -42,14 +50,20 @@ def _run(simulator, staged, device=None):
     owner._build_and_send_sitl_sensor_snapshot = capture
     try:
         d = sim.data
-        for i in [*range(352), 400, 0, 5, 10, 15, 20]:
+        for i in [*range(352), 400, 400, 0, 5, 10, 15, 20]:
+            if graph is not None and wire._pending_ping is not None and i != 400:
+                # Launch a real integration on a separate plant buffer while
+                # replaying identical captured sensor poses in both runs.
+                driver.prepare(plant, False, 0.)
+                driver.mj_step(sim.model, plant)
+                assert wire._pending_ping is None
             d.time = i * .0005
             d.qpos[0] = .02 * np.sin(i)
             d.qvel[:6] = np.array([.3, -.2, -.1, .02, .01, .03]) * np.cos(i)
             owner.publish(d)
             if i == 0 and len(frames) == 1:
                 if device is not None:
-                    assert wire._pending_ping is None
+                    assert bool(wire._pending_ping) == (graph is not None)
                 assert bool(wire._pending_snapshot) == staged
                 assert (len(sent) == 0) == staged
             if i == 1:
@@ -69,6 +83,18 @@ def test_same_packet_payloads_at_original_capture_times_including_reset_and_clos
     immediate = _run(simulator, False)
     staged = _run(simulator, True)
     assert staged == immediate
+
+
+@pytest.mark.parametrize("graph", [False, True])
+def test_cuda_overlap_preserves_ping_payload_and_capture_order(simulator, graph):
+    wp = pytest.importorskip("warp")
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    device = SimpleNamespace(
+        dead_reckoning_reset_count=0, gyro_calibration_count=0, stop=lambda: None,
+        publish_velocity=lambda *args: None, publish_position=lambda *args, **kwargs: None,
+    )
+    assert _run(simulator, False, device, graph=graph) == _run(simulator, False, device)
 
 
 def test_device_reports_and_native_measurements_share_capture(simulator):

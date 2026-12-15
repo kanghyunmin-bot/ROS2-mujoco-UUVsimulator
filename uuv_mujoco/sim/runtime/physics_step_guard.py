@@ -1,6 +1,7 @@
 """Stop a numerically failed step before an automatic reset reaches the controller."""
 
 from datetime import datetime, timezone
+import math
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +12,7 @@ def step_with_reset_guard(mujoco, model, data) -> None:
     previous_time = float(data.time)
     # Save a compact state, not the mesh/model or the full contact workspace.
     previous = {
-        name: np.array(getattr(data, name), copy=True)
+        name: getattr(data, name).copy()
         for name in (
             "qpos",
             "qvel",
@@ -23,11 +24,8 @@ def step_with_reset_guard(mujoco, model, data) -> None:
             "qfrc_applied",
         )
     }
-    warning_ids = [
-        int(mujoco.mjtWarning.mjWARN_BADQPOS),
-        int(mujoco.mjtWarning.mjWARN_BADQVEL),
-        int(mujoco.mjtWarning.mjWARN_BADQACC),
-    ]
+    warning = mujoco.mjtWarning
+    warning_ids = (warning.mjWARN_BADQPOS, warning.mjWARN_BADQVEL, warning.mjWARN_BADQACC)
     # SolverMuJoCo owns its warning counters, separate from the display model.
     warnings = getattr(mujoco, "warning_data", data).warning
     old_counts = [int(warnings[i].number) for i in warning_ids]
@@ -39,8 +37,7 @@ def step_with_reset_guard(mujoco, model, data) -> None:
     failed = failure is not None or float(data.time) <= previous_time or any(
         int(warnings[i].number) > old for i, old in zip(warning_ids, old_counts)
     )
-    failed |= not (np.isfinite(data.qpos).all() and np.isfinite(data.qvel).all()
-                   and np.isfinite(data.qacc).all() and np.isfinite(data.time))
+    failed |= not (math.isfinite(data.time) and _finite(data.qpos) and _finite(data.qvel) and _finite(data.qacc))
     if not failed:
         return
     folder = Path(__file__).resolve().parents[2] / "generated" / "physics_failures"
@@ -60,3 +57,10 @@ def step_with_reset_guard(mujoco, model, data) -> None:
         f"Physics instability at {previous_time:.6f} s; stopped instead of continuing "
         f"after an automatic reset. Previous state: {path}"
     ) from failure
+
+
+def _finite(vector):
+    # Free-root vehicle vectors have only 12 or 13 entries.
+    if vector.size <= 16:
+        return all(map(math.isfinite, vector.tolist()))
+    return np.isfinite(vector).all()

@@ -47,6 +47,8 @@ def measurements(owner, state):
 class SensorPublisher:
     """Local TCP peer. No router, DDS, ROS installation or multicast required."""
 
+    _overlap_ping = False
+
     def __init__(self, owner, port):
         import zenoh
 
@@ -132,10 +134,11 @@ class SensorPublisher:
             self._send(stream, payload)
         if general_due and owner._ping360 is not None:
             if (getattr(owner, "enable_sitl", False) and not owner._enable_ros
-                    and not owner._dvl_device_emulator_enabled and data is owner.sensor_input.scene):
+                    and (not owner._dvl_device_emulator_enabled or self._overlap_ping)
+                    and data is owner.sensor_input.scene):
                 # The private acoustic scene is frozen until the next sensor
-                # tick. Spread the ray fan over the next physics tick without
-                # changing its capture pose, settings, or simulated timestamp.
+                # tick. A50 commands and reports stay immediate. With a device
+                # attached, defer sonar only when it can overlap GPU integration.
                 self._pending_ping = (owner, data, float(data.time))
             else:
                 self._ping(owner, data, float(data.time))

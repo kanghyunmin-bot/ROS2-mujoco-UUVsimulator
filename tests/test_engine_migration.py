@@ -96,3 +96,31 @@ def test_step_timing_distinguishes_latency_and_throughput(tmp_path):
         summarize(path, 0, 1.)
     with pytest.raises(FileExistsError):
         StepTrace(path, .0005)
+
+
+@pytest.mark.parametrize("field", ["qpos", "qvel", "qacc", "time"])
+def test_small_vector_guard_saves_the_finite_state_before_failure(tmp_path, monkeypatch, field):
+    from sim.runtime import physics_step_guard as guard
+    monkeypatch.setattr(guard, "__file__", str(tmp_path/"a/b/guard.py"))
+    model = mj.MjModel.from_xml_path(str(SCENES / "bluerov2_research_pool_scene.xml"))
+    data = mj.MjData(model)
+    data.qvel[2] = .2
+    data.ctrl[:] = .1
+    previous = {key: getattr(data, key).copy() for key in (
+        "qpos", "qvel", "qacc", "qacc_warmstart", "ctrl", "eq_active", "xfrc_applied", "qfrc_applied",
+    )}
+
+    def advance(model, data):
+        data.time += model.opt.timestep
+        data.ctrl[:] = 0.
+        if field == "time":
+            data.time = np.inf
+        else:
+            getattr(data, field)[-1] = np.nan
+
+    adapter = SimpleNamespace(mjtWarning=mj.mjtWarning, mj_step=advance)
+    with pytest.raises(RuntimeError, match="Physics instability"):
+        guard.step_with_reset_guard(adapter, model, data)
+    with np.load(next(tmp_path.rglob("*.npz"))) as saved:
+        for key, value in previous.items():
+            np.testing.assert_array_equal(saved[key], value)
