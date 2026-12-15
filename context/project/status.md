@@ -1,12 +1,14 @@
 # Project status
 
-Last reviewed against `61aec49` and the subsequent application checks on 16 December 2026. Run `make agent-status` and inspect Git before using this summary. The agent state file is local and may be newer than this shared document. Update this page when a task changes priorities, design decisions or validated results, and link evidence rather than copying machine-generated histories.
+Last reviewed against `55e1c3c` and the subsequent station checks on 16 December 2026. Run `make agent-status` and inspect Git before using this summary. The agent state file is local and may be newer than this shared document. Update this page when a task changes priorities, design decisions or validated results, and link evidence rather than copying machine-generated histories.
 
 ## Goal and current state
 
 Develop a CPU/GPU underwater physics engine for BlueROV2 Standard and local ArduSub SITL. The current user priority is the six-motor BlueROV2; defer other vehicles and the additional UT27 paper-validation campaign unless requested. Existing profiles and use cases remain available.
 
 The six-motor `make blue` station keeps the original `bluerov2_cad` configuration. The optional `bluerov2_cad_fine` increases sealed-envelope resolution. Bundled CAD pools now accept explicit mass, center of mass and inertia. In four paired CPU/CUDA cases, the largest position RMSE was 0.1183 mm, peak separation was 0.1934 mm and contact classifications agreed throughout.
+
+The [station](../../docx/communication.md#viser) now opens MuJoCo Viewer locally and starts the browser on Instruments. Use `make blue-setup` for local operation or `make viser-setup` to also install browser 3D. The original `make viser` command opens Viser directly. With a native viewer on virtual X11, CPU and CUDA Graph each passed eight stick tests. The CPU station also completed ten motion tests and a separate web command after the viewer closed.
 
 At `263330a`, two 120 s runs per device used the finer grid and immediate sensor delivery. Live P99 was 0.673–0.694 ms on CPU and 0.731–0.754 ms on CUDA Graph. The fractions over 0.5 ms were 4.05–4.09% and 24.58–24.86%, respectively. All four runs returned to neutral and disarmed with no observed sequence gaps. Both timing targets remain open. See [measurement tables, graphs and commands](../../docx/validation/bluerov2-cad.md).
 

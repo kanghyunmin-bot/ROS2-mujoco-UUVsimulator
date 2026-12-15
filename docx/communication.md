@@ -61,7 +61,7 @@ At the next sensor update, the simulator applies the settings and publishes `req
 
 ### Manual input for local SITL
 
-The default session has no command subscriber. Run `make research ARGS="--headless --zenoh-manual"` to forward same-host `cmd/manual` packets through MAVSDK. Each command requires an increasing integer `seq`, a `monotonic_s` value from `time.monotonic()` immediately before publication and normalized `x, y, z, r` inputs. The range is 0–1 for z and −1 to 1 for the other axes. Neutral is (0, 0, 0.5, 0). The optional `roll` field ranges from −1 to 1 and is reserved for VECTORED roll tests. Viser and the motion checks enable manual input in their own sessions.
+The default session has no command subscriber. Run `make research ARGS="--headless --zenoh-manual"` to forward same-host `cmd/manual` packets through MAVSDK. Each command requires an increasing integer `seq`, a `monotonic_s` value from `time.monotonic()` immediately before publication and normalized `x, y, z, r` inputs. The range is 0–1 for z and −1 to 1 for the other axes. Neutral is (0, 0, 0.5, 0). The optional `roll` field ranges from −1 to 1 and is reserved for VECTORED roll tests. The web station and motion checks enable manual input in their own sessions.
 
 Inputs expire **250 ms after publication**. The subscriber checks about every 50 ms and attempts to send neutral when the latest input expires. A broken FCU link can prevent delivery. `last_manual_seq` identifies the last command that passed input validation. It cannot confirm that firmware executed the maneuver. This key cannot arm the vehicle or change modes. Enable it only in a trusted local test environment.
 
@@ -117,16 +117,27 @@ In a virtual desktop with no hardware WebGL, the instrument panel can still run.
 
 ## Viser
 
-Run `make setup` and `make viser-setup` once. Set `ARDUPILOT_ROOT` to the root of the built ArduPilot checkout. Use `make viser` for the GUI or `make motion-check` for the terminal tests. Both commands select SolverMuJoCo by default. Add `ARGS="--engine newton"` to reproduce the original semi-implicit path. The GUI and terminal tests have separate processes and ports.
+Run `make setup` and `make blue-setup` once. Set `ARDUPILOT_ROOT` to the root of the built ArduPilot checkout. Use `make blue` for the local station or `make motion-check` for the terminal tests. Both commands select SolverMuJoCo by default. Add `ARGS="--engine newton"` to reproduce the original semi-implicit path. The GUI and terminal tests have separate processes and ports.
+
+| Command | Ubuntu window | Initial browser view | Profile |
+| --- | --- | --- | --- |
+| `make blue` | MuJoCo Viewer | Instruments | CAD |
+| `make blue ARGS="--viewer none"` | None | Instruments | CAD |
+| `make blue ARGS="--viewer viser"` | None | Viser 3D | CAD |
+| `make viser` | None | Viser 3D | CFD |
+
+The [MuJoCo window](validation/station-mujoco.png) follows the vehicle even when the browser is closed. It receives private render frames from the same simulation as the [web station](validation/station-instruments.png). Its camera and local UI cannot command the simulated vehicle. A slow display may skip frames. Closing the viewer leaves the simulator and web station running. Use **Stop & disarm** in the browser before terminating the station with Ctrl+C. If a display is unavailable, the station continues with web instruments.
 
 | Session | SITL instance | SDK UDP | JSON UDP | Zenoh TCP | Browser TCP |
 | --- | --- | --- | --- | --- | --- |
-| Viser | 75 | 14642 | 9106, 9107 | 7550 | 8765 |
+| Web station | 75 | 14642 | 9106, 9107 | 7550 | 8765 |
 | Motion check | 74 | 14641 | 9104, 9105 | 7549 | None |
 
 Open `http://127.0.0.1:8765/` and wait for the station to become ready. Use SSH local forwarding on a Mac. Selecting **Start control** gives that browser window control. Other windows can monitor the session and request a stop. Motion tests and manual control are mutually exclusive.
 
-Select **Instruments** to disconnect the 3D client. The browser remembers the selected view. Both views use the same physics and controls. The 3D server starts on a separate loopback port on demand. A single SSH forward on port 8765 carries controls and 3D to the Mac. Connected 3D clients share camera and trail settings.
+Run `make viser-setup` before launching the station to enable the optional [**Viser 3D** tab](validation/station-viser.png). Select **Instruments** to disconnect that browser's 3D client. Each new page uses the selected launch mode. The Viser server starts on demand on a separate loopback port. A single SSH forward on port 8765 carries controls and 3D to the remote browser. Connected Viser clients share camera and trail settings. The native camera is independent.
+
+With the MuJoCo window open on a virtual X11 display, local CAD trials passed eight stick directions on CPU and CUDA Graph. The CPU trial also passed ten motion tests. All six channels returned to neutral and SITL disarmed. The four measured Zenoh sensor streams and clock had no observed sequence gaps during these checks. After closing the native window, a browser-initiated Forward test still completed and disarmed. These are functional checks. See the [separate timing trials](validation/bluerov2-cad.md#application-timing-and-qualification-limits) for performance limits.
 
 ### Manual control
 

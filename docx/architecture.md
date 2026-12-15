@@ -111,7 +111,7 @@ The native runtime uses the same sensor models for `mujoco`, `newton` and the de
 
 ### Run the CPU solver
 
-Use a fresh environment with Python 3.12. Run `make setup`, then `make viser-setup` for the full station. Set `ARDUPILOT_ROOT` to your local checkout with a built ArduSub SITL binary. Run `make motion-check` and `make transport-check ARGS="--with-ros2 --seconds 12"`. For a native-only transport check, omit `--with-ros2`. See [the original trial](communication.md#independent-sensor-trial) for a comparison.
+Use a fresh environment with Python 3.12. Run `make setup`, then `make blue-setup` for the [native viewer and web instruments](communication.md#viser). Use `make viser-setup` to include the optional web 3D client. Set `ARDUPILOT_ROOT` to your local checkout with a built ArduSub SITL binary. Run `make motion-check` and `make transport-check ARGS="--with-ros2 --seconds 12"`. For a native-only transport check, omit `--with-ros2`. See [the original trial](communication.md#independent-sensor-trial) for a comparison.
 
 ### Integration sequence and acceptance criteria
 

@@ -122,7 +122,7 @@ $p -m tools.vehicle_sitl "$out" --thruster-voltage 15.9 --check-motion
 $p -m tools.vehicle_sitl "$out" --thruster-voltage 15.9 --station
 ```
 
-Open [the local station](http://127.0.0.1:8779/). **3D pool** displays the saved vehicle mesh and trajectory for scenes with a supported centered `pool_floor`. Scenes without the required visible mesh or floor open in **Instruments** only. **Motion tests** provides a bounded **Forward** test. In **Manual**, use **Start control**, release the sticks to center and use **Stop & disarm** or **Esc** to disarm. The generated vehicle reports IMU, pressure and DVL as **Zenoh 3/3**. Ping360 is disabled.
+Open [the local station](http://127.0.0.1:8779/). **Viser 3D** displays the saved vehicle mesh and trajectory for scenes with a supported centered `pool_floor`. Scenes without the required visible mesh or floor open in **Instruments** only. **Motion tests** provides a bounded **Forward** test. In **Manual**, use **Start control**, release the sticks to center and use **Stop & disarm** or **Esc** to disarm. The generated vehicle reports IMU, pressure and DVL as **Zenoh 3/3**. Ping360 is disabled.
 
 ![Synthetic six-motor vehicle after a local browser motion check](validation/vehicle-lab/six-pool-motion.png)
 

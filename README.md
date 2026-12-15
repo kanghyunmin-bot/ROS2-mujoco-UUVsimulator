@@ -4,18 +4,18 @@ Run a six-thruster BlueROV2 Standard using Newton 1.9.0 SolverMuJoCo on CPU with
 
 For repository checks, Git hooks, local validation records and selective tests, see the [automation guide](context/project/automation.md). Run `make agent-status` to inspect this checkout.
 
-## Pilot the vehicle with Viser
+## Pilot BlueROV2 with MuJoCo Viewer and web instruments
 
 On Ubuntu, set `ARDUPILOT_ROOT` to the ArduPilot checkout where you built ArduSub SITL. Run the first two commands once to install dependencies.
 
 ```bash
 make setup
-make viser-setup
+make blue-setup
 export ARDUPILOT_ROOT=/path/to/ardupilot
-make viser
+make blue
 ```
 
-For the [BlueROV2 CAD contact and buoyancy model](docx/validation/bluerov2-cad.md), launch with `make blue` on CPU or `make blue DEVICE=cuda GRAPH=1` on a supported NVIDIA GPU. Both use the same six motors and 3D model. To test the finer buoyancy grid, use `make viser ARGS="--profile bluerov2_cad_fine"`.
+`make blue` opens a local MuJoCo Viewer window for the [six-motor CAD model](docx/validation/bluerov2-cad.md). The browser opens on **Instruments**. Both displays follow a single simulation. The viewer has its own camera. Closing it leaves the web station running. On hosts without a display the instruments remain available. Use `make blue DEVICE=cuda GRAPH=1` for CUDA Graph or `make blue ARGS="--profile bluerov2_cad_fine"` for the finer buoyancy grid.
 
 [Open the control station](http://127.0.0.1:8765/) and wait for **Disarmed** and **Zenoh 4/4**. Select **Start control** to arm the dedicated SITL instance.
 
@@ -23,12 +23,14 @@ For the [BlueROV2 CAD contact and buoyancy model](docx/validation/bluerov2-cad.m
 - Use the right stick to move forward, backward or sideways.
 - Release a stick to center it. Select **Stop & disarm** or press **Esc** to disarm. The vehicle may still drift due to momentum or buoyancy.
 
-Choose **Instruments** to turn off the 3D stream and see attitude, horizontal velocity and Ping360 scan bearing. Select signals and time windows to compare readings at the same instant.
+**Instruments** shows attitude, horizontal velocity and Ping360 scan bearing. Select signals and time windows to compare readings at the same instant.
 **Motion tests** checks both directions on five axes, including roll. See [controls and validation](docx/communication.md#viser) for input limits and data sources.
 
-![Right yaw input on the instrument panel](docx/validation/station-manual.jpg)
+![Separate MuJoCo Viewer tracking the simulated BlueROV2](docx/validation/station-mujoco.png)
 
-[View the Viser pool alongside live instruments](docx/validation/station-3d.jpg)
+![Web dashboard with manual controls, six thrusters and live sensor plots](docx/validation/station-instruments.png)
+
+For browser 3D, install `make viser-setup` before launch. Select **Viser 3D** in the web station or run `make blue ARGS="--viewer viser"` on a remote host. Use `make blue ARGS="--viewer none"` for instruments without a local window. The existing `make viser` shortcut starts the web 3D view with the original CFD profile.
 
 ## Import a vehicle and calibrate it
 
@@ -36,13 +38,13 @@ Select **Calibration** or run `make viser ARGS="--calibration-only"` to work off
 
 ## Connect from a Mac over SSH
 
-Viser listens on the Ubuntu loopback interface. Verify the server key on your first SSH connection, then run [UUV-SIM-Web.command](tools/UUV-SIM-Web.command) and enter the SSH target. To forward the port manually, substitute your username and hostname below.
+The web station listens on the Ubuntu loopback interface. Verify the server key on your first SSH connection, then run [UUV-SIM-Web.command](tools/UUV-SIM-Web.command) and enter the SSH target. To forward the port manually, substitute your username and hostname below.
 
 ```bash
 ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:8765:127.0.0.1:8765 user@ubuntu-host
 ```
 
-Keep the terminal open and use [Viser on your Mac](http://127.0.0.1:8765/). Press Ctrl+C to close the tunnel. The launcher reuses an existing tunnel. Keep the port private because it provides control access.
+Keep the terminal open and open the [station on your Mac](http://127.0.0.1:8765/). Optional Viser 3D uses the same tunnel. Press Ctrl+C to close the tunnel. The launcher reuses an existing tunnel. Keep the port private because it provides control access.
 
 For the [read-only viewer](docx/validation/zenoh-view.png), run `make web-setup` and `make web` in the same Ubuntu X11 session as `make research`. Both viewers default to the same port. To run both, start Viser with `ARGS="--port 8766"` and update the SSH forward accordingly.
 
