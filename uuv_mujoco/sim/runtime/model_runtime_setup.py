@@ -47,7 +47,9 @@ def load_model_runtime_setup(
         if args.vehicle != "bluerov2_standard":
             raise ValueError("The BlueROV2 CAD profile requires the standard six-motor vehicle")
         from sim.physics.blue_collision import resolve_cad_scene
-        args.scene = resolve_cad_scene(args.scene)
+        args.scene = resolve_cad_scene(args.scene, cad_body=sim_profile.get("cad_body"))
+    elif "cad_body" in sim_profile or "cad_refined" in sim_profile:
+        raise ValueError("cad_body and cad_refined require bluerov2_cad displacement")
 
     model_cache_dir = env_get("UUV_MUJOCO_MODEL_CACHE_DIR")
     if getattr(args, "engine", "") == "newton-mujoco":

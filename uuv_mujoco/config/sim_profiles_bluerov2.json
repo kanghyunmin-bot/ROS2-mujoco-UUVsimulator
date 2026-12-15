@@ -141,6 +141,11 @@
     "profile_note": "Registered pressure tubes, camera dome and four float covers. Keep full-submersion trim and neutral volume.",
     "displacement_source": "bluerov2_cad"
   },
+  "bluerov2_cad_fine": {
+    "extends": "bluerov2_cad",
+    "profile_note": "Finer sealed float sections. Retain standard mass, trim and hydrodynamic coefficients.",
+    "cad_refined": true
+  },
   "bluerov2_cfd": {
     "extends": "bluerov2_standard",
     "profile_note": "Experimental OpenFOAM bare hull, 14 mm grid, positive translation only. No bag fit.",

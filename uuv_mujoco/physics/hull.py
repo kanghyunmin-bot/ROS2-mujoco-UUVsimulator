@@ -32,6 +32,20 @@ def diagonal_wrench(velocity, acceleration, linear, quadratic, added_mass):
     return wrench
 
 
+def check_added_mass_feedback(model, body, added):
+    """Check diagonal added mass [kg, kg m^2] against the lightest rigid axes."""
+    added = np.asarray(added, dtype=np.float64)
+    if added.shape != (6,) or not np.isfinite(added).all() or np.any(added < 0.):
+        raise ValueError("Expected six finite nonnegative added-mass coefficients")
+    mass = float(model.body_mass[body])
+    inertia = float(np.min(model.body_inertia[body]))
+    rigid_lower_bound = np.r_[np.full(3, mass), np.full(3, inertia)]
+    _, radius = inertia_diagnostics(rigid_lower_bound, added)
+    if radius >= 1.0:
+        raise ValueError("Added-mass feedback fails the conservative inertia stability check")
+    return radius
+
+
 def inertia_diagnostics(rigid, added):
     """Check physical inertia and the free acceleration feedback recurrence.
 

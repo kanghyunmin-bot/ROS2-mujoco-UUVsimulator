@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[2]
 STORE = Path(os.environ.get("UUV_EVIDENCE_DIR", ROOT / ".agent-local" / "benchmarks"))
 KEYS = ('scope', 'engine', 'scenario', 'profile', 'n', 'dt_s', 'warmup_s', 'device',
         'cuda_graph', 'gpu_name', 'versions', 'input_sha256', 'profile_sha256', 'scene_sha256',
-        'initial_pose', 'initial_twist', 'actuator_order', 'wiring', 'added_mass_diag')
+        'initial_pose', 'initial_twist', 'actuator_order', 'wiring', 'added_mass_diag',
+        'root_mass_kg', 'root_com_m', 'root_inertia_kg_m2')
 
 
 def atomic_json(path, payload):

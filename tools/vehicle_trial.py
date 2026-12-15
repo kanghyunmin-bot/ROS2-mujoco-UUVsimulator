@@ -44,7 +44,7 @@ def scene_digest(sim_profile):
         return digest(scene)
     from sim.physics.blue_collision import ASSETS, resolve_cad_scene
 
-    body = Path(resolve_cad_scene(scene)).parent / "bluerov2/vehicle_body.xml"
+    body = Path(resolve_cad_scene(scene, cad_body=sim_profile.get("cad_body"))).parent / "bluerov2/vehicle_body.xml"
     files = [scene, body, ASSETS / "body_material_01.obj", ASSETS / "body_material_15.obj",
              PLANT / "sim/physics/blue_displacement.py"]
     return sha256("".join(map(digest, files)).encode()).hexdigest()
@@ -186,6 +186,7 @@ def run(out, engine, scenario, seconds, warmup, profile, extra=(), *, profile_fi
                  wiring=plant.mapping_label(), control_fast_path=getattr(getattr(driver, "solver", None), "_direct", None) is not None,
                  input_sha256=digest(out / "commands.csv"), trace_sha256=digest(out / "trace.npz"),
                  profile_sha256=digest(config),
+                 root_mass_kg=mass, root_com_m=com.tolist(), root_inertia_kg_m2=inertia.tolist(),
                  added_mass_diag=setup.physics.underwater_wrench_runtime.hydrodynamics.added_mass_diag.tolist(),
                  scene_sha256=scene_digest(loaded.sim_profile),
                  measured=timing(elapsed[skip:]), scope="One vehicle, physics step with raw servo conversion. No sensors, FCU, wall pacing or renderer. Loop time also includes command insertion and trace capture. Root kinetic energy excludes visual rotors.")
@@ -238,6 +239,9 @@ def compare(reference, other, output, thresholds):
             raise ValueError(f"Different {key}")
     if left.get("added_mass_diag") != right.get("added_mass_diag"):
         raise ValueError("Different effective added inertia")
+    for key in ("root_mass_kg", "root_com_m", "root_inertia_kg_m2"):
+        if key in left and key in right and left[key] != right[key]:
+            raise ValueError(f"Different {key}")
     np.testing.assert_array_equal(a["pwm"], b["pwm"])
     x, y = a["state"], b["state"]
     if x.shape[0] != left["n"] or y.shape[0] != right["n"]:

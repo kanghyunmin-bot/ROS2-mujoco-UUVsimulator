@@ -192,7 +192,14 @@ def build_hydrodynamics_runtime_setup(
         if geometry is not None or sim_profile["displacement_source"] != "bluerov2_cad":
             raise ValueError("Select either bluerov2_cad displacement or explicit sealed geometries")
         from sim.physics.blue_displacement import blue_displacement
-        geometry = blue_displacement(model, mujoco_module)
+        refined = sim_profile.get("cad_refined", False)
+        if type(refined) is not bool:
+            raise ValueError("cad_refined must be a boolean")
+        if refined or sim_profile.get("cad_body") is not None:
+            from physics.hull import check_added_mass_feedback
+
+            check_added_mass_feedback(model, model.body("base_link").id, values.added_mass_diag)
+        geometry = blue_displacement(model, mujoco_module, refined=refined)
     if geometry is not None:
         if (distributed_hydrodynamics.active or active_body_components or active_buoyancy_points
                 or hydro_cfg.hydrostatic_restoring_active or not use_custom_hydrodynamics):

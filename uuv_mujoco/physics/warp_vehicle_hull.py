@@ -154,15 +154,9 @@ class WarpVehicleHull:
             raise ValueError("Unsupported Warp hull features: " + ", ".join(unsupported))
         self.added_mass_active = bool(np.any(added))
         if self.added_mass_active:
-            from .hull import inertia_diagnostics
+            from .hull import check_added_mass_feedback
 
-            body = int(runtime.base_id)
-            mass = float(runtime.model.body_mass[body])
-            inertia = float(np.min(runtime.model.body_inertia[body]))
-            rigid_lower_bound = np.r_[np.full(3, mass), np.full(3, inertia)]
-            _, radius = inertia_diagnostics(rigid_lower_bound, added)
-            if radius >= 1.0:
-                raise ValueError("Added-mass feedback fails the conservative inertia stability check")
+            check_added_mass_feedback(runtime.model, int(runtime.base_id), added)
             self.added = wp.array(added, dtype=wp.float64, device=self.device)
             self.previous = wp.zeros(self.count, dtype=wp.spatial_vectord, device=self.device)
             self.elapsed = wp.zeros(self.count, dtype=wp.float64, device=self.device)

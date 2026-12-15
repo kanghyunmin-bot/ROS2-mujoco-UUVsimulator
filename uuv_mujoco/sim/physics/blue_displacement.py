@@ -26,7 +26,7 @@ def _surface(model, mj, number):
     return vertices, model.mesh_face[b:b + model.mesh_facenum[i]]
 
 
-def _covers(model, mj):
+def _cover_grid(model, mj):
     # Blue covers have a flat lip. Sample their upper skin from above, then
     # reduce columns to rectangular strips of the same volume. All dimensions in m.
     vertices, faces = _surface(model, mj, 15)
@@ -58,14 +58,19 @@ def _covers(model, mj):
         height = a[2] + u[2] * s + v[2] * t
         np.maximum(z[ix, iy], height, where=hit, out=z[ix, iy])
 
+    return xs, ys, z - lip, lip, step
+
+
+def _covers(model, mj, *, strips=6, bands=2):
+    xs, ys, z, lip, step = _cover_grid(model, mj)
     # Leave an open channel across both vertical shrouds, including a small
     # margin for the asymmetric fore/aft position of the two T200 sites.
     well_x = model.site("thr_ver_lf").pos[0]
     for sign in (-1., 1.):
         columns = np.flatnonzero((xs - well_x) * sign >= .050 + step / 2)
-        for strip in np.array_split(columns, 6):
-            for band in np.array_split(np.arange(len(ys)), 2):
-                thickness = z[np.ix_(strip, band)] - lip
+        for strip in np.array_split(columns, strips):
+            for band in np.array_split(np.arange(len(ys)), bands):
+                thickness = z[np.ix_(strip, band)]
                 if thickness.max() <= 0.:
                     continue
                 active = band[np.any(thickness > 0., axis=0)]
@@ -111,6 +116,17 @@ def _vessels(model, mj):
         yield section(a, b, .0725, np.sqrt(np.mean(band[:, 1]**2 + (band[:, 2] - .0725)**2)))
 
 
-def blue_displacement(model, mj):
-    """Build immutable displacement primitives from the registered visual meshes."""
-    return CompiledDisplacement([*_vessels(model, mj), *_covers(model, mj)])
+def blue_displacement(model, mj, *, refined=False):
+    """Build displacement primitives from registered visual meshes.
+
+    Args:
+        model: The registered MuJoCo model.
+        mj: The MuJoCo module.
+        refined: Increase the float-cover spatial resolution while retaining
+            the same sampled visual surface and the open motor wells.
+
+    Returns:
+        An immutable displacement hull.
+    """
+    strips, bands = (12, 4) if refined else (6, 2)
+    return CompiledDisplacement([*_vessels(model, mj), *_covers(model, mj, strips=strips, bands=bands)])

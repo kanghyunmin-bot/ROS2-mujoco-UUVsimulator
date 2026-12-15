@@ -179,17 +179,45 @@ def generate(output: Path, *, shrouds=False):
     return output / 'scenes/bluerov2_research_pool_scene.xml'
 
 
-@lru_cache(maxsize=1)
-def _cad_pool():
+def _body_key(body):
+    """Validate base-link mass [kg], center [m] and aligned principal inertia [kg m^2]."""
+    if body is None:
+        return None
+    if not isinstance(body, dict) or set(body) != {"mass_kg", "com_m", "inertia_kg_m2"}:
+        raise ValueError("cad_body requires mass_kg, com_m and inertia_kg_m2")
+    mass, com, inertia = body["mass_kg"], body["com_m"], body["inertia_kg_m2"]
+    if not all(isinstance(v, (tuple, list)) and len(v) == 3 for v in (com, inertia)):
+        raise ValueError("cad_body requires three COM and three inertia components")
+    if not all(type(x) in (int, float) and np.isfinite(x) for x in (mass, *com, *inertia)):
+        raise ValueError("cad_body requires finite numerical values")
+    if mass <= 0 or min(inertia) <= 0 or 2 * max(inertia) > sum(inertia):
+        raise ValueError("cad_body requires positive mass and physical principal moments")
+    return mass, tuple(com), tuple(inertia)
+
+
+@lru_cache(maxsize=8)
+def _cad_pool(body_key):
     # Both MuJoCo and Newton read the scene by path, at distinct setup stages.
-    # Retain one private directory until exit, including for repeated replay windows.
+    # A different mass specification must never modify a cached stock scene.
     folder = TemporaryDirectory(prefix="uuv-blue-")
-    return folder, generate(Path(folder.name) / "pool", shrouds=True)
+    scene = generate(Path(folder.name) / "pool", shrouds=True)
+    if body_key is not None:
+        mass, com, inertia = body_key
+        path = scene.parent / "bluerov2/vehicle_body.xml"
+        tree = ET.parse(path)
+        inertial = tree.getroot().find("inertial")
+        inertial.set("mass", str(mass))
+        inertial.set("pos", " ".join(map(str, com)))
+        inertial.set("diaginertia", " ".join(map(str, inertia)))
+        tree.write(path, encoding="utf-8", xml_declaration=True)
+    return folder, scene
 
 
-def resolve_cad_scene(path):
+def resolve_cad_scene(path, *, cad_body=None):
     """Use the same contacts in the stock research and DFKI pools, preserving custom scenes."""
     source = Path(path).resolve()
     if source.parent != SCENES or source.name not in POOLS:
+        if cad_body is not None:
+            raise ValueError("cad_body requires a bundled BlueROV2 pool")
         return path
-    return str(_cad_pool()[1].with_name(source.name))
+    return str(_cad_pool(_body_key(cad_body))[1].with_name(source.name))
