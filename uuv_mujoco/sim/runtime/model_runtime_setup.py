@@ -43,6 +43,12 @@ def load_model_runtime_setup(
 ) -> ModelRuntimeSetup:
     """Load MJCF, apply runtime fluid overrides, and derive base-state helpers."""
 
+    if sim_profile.get("displacement_source") == "bluerov2_cad":
+        if args.vehicle != "bluerov2_standard":
+            raise ValueError("The BlueROV2 CAD profile requires the standard six-motor vehicle")
+        from sim.physics.blue_collision import resolve_cad_scene
+        args.scene = resolve_cad_scene(args.scene)
+
     model_cache_dir = env_get("UUV_MUJOCO_MODEL_CACHE_DIR")
     if getattr(args, "engine", "") == "newton-mujoco":
         # Keep the source geometry for ray queries and display. Discard all

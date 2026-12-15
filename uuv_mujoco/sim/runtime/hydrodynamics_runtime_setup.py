@@ -188,6 +188,11 @@ def build_hydrodynamics_runtime_setup(
         log=log,
     )
     geometry = displacement_geometry(model, mujoco_module, sim_profile.get("displacement_geoms"))
+    if sim_profile.get("displacement_source") is not None:
+        if geometry is not None or sim_profile["displacement_source"] != "bluerov2_cad":
+            raise ValueError("Select either bluerov2_cad displacement or explicit sealed geometries")
+        from sim.physics.blue_displacement import blue_displacement
+        geometry = blue_displacement(model, mujoco_module)
     if geometry is not None:
         if (distributed_hydrodynamics.active or active_body_components or active_buoyancy_points
                 or hydro_cfg.hydrostatic_restoring_active or not use_custom_hydrodynamics):
