@@ -90,7 +90,12 @@ def trial(directory):
     quality["passed"] = (not any(gaps.values()) and quality["no_decode_errors"] and changes > 0
                          and neutral == [1500] * 6 and quality["disarmed"])
     over_pct = 100. * timing["compute_over_budget"] / timing["completed"]
+    log_path = directory / "station.log"
+    log = log_path.read_text(errors="replace") if log_path.is_file() else ""
+    profile = re.search(r"^\[profile\] using '([^']+)'", log, re.M)
+    stage = re.search(r"^\[zenoh\] staged_observations=([01])$", log, re.M)
     return dict(directory=str(directory), revision=revision, engine=station["engine"],
+                profile=profile[1] if profile else None, staged=stage[1] == "1" if stage else None,
                 device=station["device"], cuda_graph=station["cuda_graph"], duration_s=duration,
                 completed=timing["completed"], hz=timing["hz"], rtf=timing["rtf"],
                 compute_ms=timing["compute_ms"], max_compute_ms=timing["max_compute_ms"],

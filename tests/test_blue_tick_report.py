@@ -77,3 +77,13 @@ def test_inconsistent_evidence_is_rejected(recording, damage):
             stream.write(b'bad')
     with pytest.raises(ValueError):
         trial(recording)
+
+
+def test_observer_conditions_come_from_the_station_log(recording):
+    assert trial(recording)["staged"] is None
+    (recording / "station.log").write_text(
+        "[profile] using 'bluerov2_cad' from config\n[zenoh] staged_observations=1\n"
+    )
+    result = trial(recording)
+    assert result["staged"] is True
+    assert result["profile"] == "bluerov2_cad"
