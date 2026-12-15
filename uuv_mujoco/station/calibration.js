@@ -121,9 +121,13 @@ function drawGeometry(geometry, thrusters) {
   }
   const factor = Math.min(290 / dx, 105 / dy);
   const mx = (lo[0] + hi[0]) / 2, my = (lo[1] + hi[1]) / 2;
-  const px = x => 210 - (x - mx) * factor;
+  const px = x => 210 + (x - mx) * factor;
   const py = y => 82 - (y - my) * factor;
-  add("rect", {x:px(hi[0]), y:py(hi[1]), width:dx*factor, height:dy*factor, rx:6, fill:"#19535a", "fill-opacity":".45", stroke:"#59c9c3", "stroke-width":"1.5"});
+  add("rect", {x:px(lo[0]), y:py(hi[1]), width:dx*factor, height:dy*factor, rx:6, fill:"#19535a", "fill-opacity":".45", stroke:"#59c9c3", "stroke-width":"1.5"});
+  if (geometry.top_outline_m?.length >= 3) {
+    add("polygon", {points:geometry.top_outline_m.map(([x,y]) => px(x) + "," + py(y)).join(" "),
+      fill:"#256a71", stroke:"#7be4d4", "stroke-width":"1.5"});
+  }
   for (const motor of thrusters) {
     const pos = motor.pos_m;
     if (!Array.isArray(pos) || pos.length < 2 || !pos.slice(0, 2).every(Number.isFinite)) continue;
@@ -131,11 +135,11 @@ function drawGeometry(geometry, thrusters) {
     add("circle", {cx, cy, r:5, fill:"#7be4d4", stroke:"#091b24", "stroke-width":"2"});
     const dir = motor.direction;
     if (Array.isArray(dir) && dir.length >= 2 && dir.slice(0, 2).every(Number.isFinite)) {
-      add("line", {x1:cx, y1:cy, x2:cx-dir[0]*16, y2:cy-dir[1]*16, stroke:"#a4f1e4", "stroke-width":"1.5"});
+      add("line", {x1:cx, y1:cy, x2:cx+dir[0]*16, y2:cy-dir[1]*16, stroke:"#a4f1e4", "stroke-width":"1.5"});
     }
   }
   const label = add("text", {x:18,y:20,fill:"#82b7b3","font-size":"10","font-family":"monospace"});
-  label.textContent = "FRONT ←   ·   PORT ↑";
+  label.textContent = "FRONT →   ·   PORT ↑";
   const z = lo.length > 2 && hi.length > 2 ? " × " + (hi[2] - lo[2]).toFixed(3) : "";
   text("geometry-caption", dx.toFixed(3) + " × " + dy.toFixed(3) + z + " m");
 }
@@ -185,6 +189,8 @@ function renderInspection(data, preserveEdits) {
   drawGeometry(data.geometry, thrusters);
   renderBags(Array.isArray(data.bags) ? data.bags : []);
   if (!preserveEdits) {
+    state.original = data.settings || {};
+    state.originalMapping = data.mapping || {};
     $("mapping").value = JSON.stringify(data.mapping || {}, null, 2);
     $("overrides").value = JSON.stringify(data.settings || {}, null, 2);
   }
@@ -277,7 +283,12 @@ function renderResult(data) {
     node.append(row);
   }
   if (!node.children.length) node.append(item("p", "hint", "No comparable metrics were reported."));
-  text("notes", Array.isArray(data.notes) ? data.notes.join("\n") : "");
+  const notes = ["Selected profile · " + data.selected];
+  if (data.device === "cuda") {
+    notes.push(data.worlds + " CUDA worlds · " + Math.round(data.gpu_vehicle_steps_per_s).toLocaleString("en-US")
+      + " vehicle steps/s during screening · Final scores on CPU");
+  }
+  text("notes", notes.concat(data.notes || []).join("\n"));
   text("result-path", data.path ? "Saved to " + data.path : "");
   text("result-trials", Array.isArray(data.trials) ? "Trials: " + data.trials.join(", ") : "");
 }
@@ -287,16 +298,22 @@ async function refresh() {
   catch (error) { notice(error.message, "error"); }
 }
 
+function edits(id, label, original) {
+  const current = parseObject(id, label);
+  return Object.fromEntries(Object.entries(current).filter(([key, value]) =>
+    JSON.stringify(value) !== JSON.stringify(original?.[key])));
+}
+
 async function inspect(preserveEdits = false) {
   try {
     const source = $("source").value.trim();
     if (!source) throw new Error("Enter a vehicle data folder.");
-    const mapping = parseObject("mapping", "Topic mapping");
-    const overrides = parseObject("overrides", "Vehicle settings");
+    const mapping = edits("mapping", "Topic mapping", state.originalMapping);
+    const overrides = edits("overrides", "Vehicle settings", state.original);
     notice("Inspecting inputs…");
     $("inspect").disabled = true;
     const data = await request("inspect", {source, mapping, overrides});
-    renderInspection(data, preserveEdits);
+    if ($("source").value.trim() === source) renderInspection(data, preserveEdits || Object.keys(overrides).length > 0 || Object.keys(mapping).length > 0);
   } catch (error) {
     state.inspected = false;
     notice(error.message, "error");
@@ -310,6 +327,9 @@ $("inspect-form").addEventListener("submit", event => { event.preventDefault(); 
 $("reinspect").addEventListener("click", () => inspect(true));
 $("source").addEventListener("input", () => {
   state.inspected = false;
+  state.original = state.originalMapping = {};
+  $("mapping").value = $("overrides").value = "{}";
+  $("inspect-content").hidden = true;
   $("input-state").textContent = "Not inspected";
   $("input-state").className = "pill";
   $("step-build").classList.remove("active");
@@ -329,7 +349,7 @@ $("build-form").addEventListener("submit", async event => {
     if (!state.inspected) throw new Error("Inspect the current inputs before starting.");
     const data = await request("build", {source, name, device: $("device").value,
       jobs: Number($("jobs").value), evaluations: Number($("evaluations").value),
-      mapping: parseObject("mapping", "Topic mapping"), overrides: parseObject("overrides", "Vehicle settings")});
+      mapping: edits("mapping", "Topic mapping", state.originalMapping), overrides: edits("overrides", "Vehicle settings", state.original)});
     notice("");
     renderStatus(data);
   } catch (error) { notice(error.message, "error"); }

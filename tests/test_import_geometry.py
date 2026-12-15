@@ -32,6 +32,7 @@ def test_stl_preview_build_and_runtime_forces(tmp_path):
     preview = preview_geometry(root, {"model": "model/hull.stl", "scale_m": .001})
     np.testing.assert_allclose(preview["bounds_m"], [[-.5, -.25, -.125], [.5, .25, .125]])
     assert preview["volume_m3"] == pytest.approx(.125)
+    assert {tuple(p) for p in preview["top_outline_m"]} == {(x, y) for x in (-.5, .5) for y in (-.25, .25)}
     result = build_geometry(root, spec, tmp_path / "output")
     assert result["scene"] == "model/scene.xml"
     assert result["physical"] == spec["body"]

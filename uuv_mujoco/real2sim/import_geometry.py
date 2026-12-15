@@ -16,6 +16,7 @@ from xml.etree import ElementTree as ET
 import mujoco
 import numpy as np
 import trimesh
+from scipy.spatial import ConvexHull, QhullError
 from scipy.spatial.transform import Rotation
 
 
@@ -200,7 +201,16 @@ def preview_geometry(root: Path, spec: dict) -> dict:
                 "physical": None, "diagnostics": ["MJCF dimensions are validated on build"]}
     closed = bool(mesh.is_watertight and mesh.is_winding_consistent and mesh.volume > 0
                   and mesh.metadata.get("rigid_parts", 1) == 1)
+    points = np.asarray(mesh.vertices)[:, :2]
+    try:
+        ring = ConvexHull(points).vertices
+        if len(ring) > 160:
+            ring = ring[np.linspace(0, len(ring), 160, endpoint=False, dtype=int)]
+        outline = points[ring].tolist()
+    except QhullError:
+        outline = []
     return {"format": suffix[1:], "model": str(path), "bounds_m": mesh.bounds.tolist(),
+            "top_outline_m": outline,
             "volume_m3": float(mesh.volume) if closed else None, "physical": body,
             "diagnostics": ["reported closed-surface volume is provisional and does not establish wetted volume",
                             "surface self-intersection is not checked",
