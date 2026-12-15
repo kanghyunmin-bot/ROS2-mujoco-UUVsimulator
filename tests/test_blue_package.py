@@ -34,3 +34,18 @@ def test_missing_channel_is_not_assumed_disabled():
     del values["SERVO16_FUNCTION"]
     with pytest.raises(ValueError):
         check_frame(values)
+
+
+@pytest.mark.parametrize("local, expected", [(False, "0.0.0.0"), (True, "127.0.0.1")])
+def test_isolate_json_servo_socket(monkeypatch, local, expected):
+    from types import SimpleNamespace
+    from bridge import sitl_transport_json_config as config
+
+    monkeypatch.setenv("ROS2_UUV_SITL_LOOPBACK_ONLY", str(int(local)))
+    monkeypatch.setattr(config, "JsonServoReceiver", lambda **kwargs: SimpleNamespace(socket=None, **kwargs))
+    state = SimpleNamespace()
+    config.initialize_json_servo_transport(state, sitl_ip="127.0.0.1", sitl_port=15802, sitl_send_port=15803)
+    assert state._json_servo_receiver.listen_addr == (expected, 15802)
+    if local:
+        with pytest.raises(ValueError, match="loopback"):
+            config.initialize_json_servo_transport(state, sitl_ip="192.0.2.1", sitl_port=15802, sitl_send_port=15803)

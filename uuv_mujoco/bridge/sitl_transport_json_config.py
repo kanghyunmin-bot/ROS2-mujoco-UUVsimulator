@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from sim.transport import JsonServoReceiver
+from .sitl_env import env_flag
 
 
 def initialize_json_servo_transport(transport: object, *, sitl_ip: str, sitl_port: int, sitl_send_port: int) -> None:
+    local = env_flag("ROS2_UUV_SITL_LOOPBACK_ONLY", False)
+    if local and sitl_ip != "127.0.0.1":
+        raise ValueError("Local JSON servo trials require the IPv4 loopback address 127.0.0.1")
     transport.sitl_addr = (sitl_ip, int(sitl_port))
     transport.sitl_send_addr = (sitl_ip, int(sitl_send_port))
-    transport.sitl_listen_addr = ("0.0.0.0", int(sitl_port))
+    transport.sitl_listen_addr = ("127.0.0.1" if local else "0.0.0.0", int(sitl_port))
     transport._json_servo_receiver = JsonServoReceiver(
         listen_addr=transport.sitl_listen_addr,
         servo_target=transport.sitl_addr,
