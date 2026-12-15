@@ -59,10 +59,25 @@ def test_synthetic_import_reload_and_tamper_check(tmp_path):
         lab.replay(output)
 
 
-def test_gpu_request_requires_supported_preset(tmp_path, monkeypatch):
+@pytest.mark.parametrize("kind", ["package", "import"])
+def test_custom_cuda_uses_native_selection_and_reports_screen(tmp_path, monkeypatch, kind):
+    from tools import vehicle_package
+    info = dict(kind=kind, name="Custom", errors=[], holdout=["turn"], warnings=[])
+    monkeypatch.setattr(lab, "inspect_source", lambda *a, **k: info)
+
+    def run(*args, **kwargs):
+        assert kwargs.get("device") == "cuda"
+        return dict(cuda_screen={"training_only": True}, selected="initial")
+
+    monkeypatch.setattr(vehicle_package, "calibrate", run)
+    result = lab.build(tmp_path / "inputs", tmp_path / "out", device="cuda")
+    assert result["cuda_screen"]["training_only"] and result["selected"] == "initial"
+
+
+def test_unknown_device_rejected_before_build(tmp_path, monkeypatch):
     monkeypatch.setattr(lab, "inspect_source", lambda *a, **k: {"kind": "import", "errors": []})
-    with pytest.raises(ValueError, match="Standard6"):
-        lab.build(tmp_path / "inputs", tmp_path / "out", device="cuda")
+    with pytest.raises(ValueError, match="device"):
+        lab.build(tmp_path / "inputs", tmp_path / "out", device="another")
     assert not (tmp_path / "out").exists()
 
 

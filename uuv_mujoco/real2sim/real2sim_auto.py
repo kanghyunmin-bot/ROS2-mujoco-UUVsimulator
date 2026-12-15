@@ -206,7 +206,7 @@ def candidate_validation(comparison: dict) -> dict:
     return {"candidate_requires_review": bool(contacts), "candidate_first_contact_s": contacts}
 
 
-def fit_candidates(manifest, scene, initial_profile, performance, trial_dirs, max_evaluations):
+def fit_candidates(manifest, scene, initial_profile, performance, trial_dirs, max_evaluations, device="cpu"):
     from real2sim_fit import fit_profile, refine_yaw_profile
 
     fitted, fit_report = fit_profile(manifest, scene, initial_profile, performance, trial_dirs, max_evaluations)
@@ -216,6 +216,15 @@ def fit_candidates(manifest, scene, initial_profile, performance, trial_dirs, ma
     candidates = {"symmetric": fitted}
     if directional != fitted:
         candidates["directional"] = directional
+    if device == "cuda":
+        from custom_cuda_screen import screen
+
+        print("Screening imported-vehicle candidates on CUDA.", flush=True)
+        screened, diagnostics = screen(manifest, scene, fitted, performance, trial_dirs)
+        candidates.update(screened)
+        fit_report["cuda_screen"] = diagnostics
+    elif device != "cpu":
+        raise ValueError("Choose cpu or cuda for candidate screening")
     if "heave_mps" not in fit_report["weakly_excited_channels"]:
         for label, delta in (("buoyancy_lower", -.002), ("buoyancy_higher", .002)):
             buoyancy = fitted["buoyancy_scale"] + delta
@@ -305,6 +314,7 @@ def build(args: argparse.Namespace) -> None:
         manifest, scene, initial_profile,
         output / "thruster_performance.json",
         [(output / state["trials"][name]["path"]).resolve() for name in manifest["train"]], args.max_evaluations,
+        device=getattr(args, "device", "cpu"),
     )
     candidates["initial"] = initial_profile
     shortlist = output / "training_candidates"
@@ -362,6 +372,8 @@ def main() -> None:
     run.add_argument("--headless", action="store_true")
     run.add_argument("--jobs", type=int, default=2)
     run.add_argument("--max-evaluations", type=int, default=35)
+    run.add_argument("--device", choices=("cpu", "cuda"), default="cpu",
+                     help="Use CUDA for the optional training-only candidate screen")
     run.add_argument("--yaw-target-trial", help="Also fit a separate yaw profile on this training trial")
     run.add_argument("--yaw-target-rounds", type=int, default=3, choices=range(1, 5),
                      help="Number of fine yaw iterations after one warm-up")

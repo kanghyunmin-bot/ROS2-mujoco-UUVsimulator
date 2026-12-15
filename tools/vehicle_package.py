@@ -121,19 +121,25 @@ def files_for_replay(output: Path):
     return {p.relative_to(output).as_posix(): cal.sha256(p) for p in paths if p.is_file()}
 
 
-def calibrate(source, output, kind, jobs, evaluations, **options):
+def calibrate(source, output, kind, jobs, evaluations, *, device="cpu", **options):
     package, bundle = output / "package", output / "vehicle"
     prepare(source, package, kind, **options)
-    auto.build(Namespace(package=package, output=bundle, headless=True, jobs=jobs,
+    auto.build(Namespace(package=package, output=bundle, headless=True, jobs=jobs, device=device,
                          max_evaluations=evaluations, yaw_target_trial=None, yaw_target_rounds=3))
     report = json.loads((bundle / "report.json").read_text())
     selection = report["fit"]["native_selection"]
     if not selection["training_only"]:
         raise ValueError("Candidate selection must only use training trials")
     metrics = _metrics(bundle, report, output)
-    return dict(metrics=metrics, selected=selection["selected"],
+    result = dict(metrics=metrics, selected=selection["selected"],
                 requires_review=report["validation"]["candidate_requires_review"],
                 hashes=files_for_replay(output))
+    if device == "cuda":
+        screen = report["fit"]["cuda_screen"]
+        if not screen["training_only"] or not screen["device"].startswith("cuda:"):
+            raise ValueError("Missing on-device, training-only candidate screen")
+        result["cuda_screen"] = screen
+    return result
 
 
 def replay(output, result, trial):

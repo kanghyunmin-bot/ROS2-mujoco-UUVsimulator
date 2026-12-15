@@ -93,11 +93,11 @@ def build(source, output, *, jobs=2, evaluations=35, device="cpu", **options):
     info = inspect_source(source, **options)
     if info["errors"]:
         raise ValueError(" / ".join(info["errors"]))
-    if device != "cpu" and (device != "cuda" or info["kind"] != "dfki"):
-        raise ValueError("CUDA requires the DFKI Standard6 preset. Use CPU for custom vehicles.")
+    if device not in ("cpu", "cuda"):
+        raise ValueError("Choose a supported device, cpu or cuda.")
     output.mkdir(parents=True, exist_ok=False)
     write_json(output / "inputs.json", info)
-    if device == "cuda":
+    if device == "cuda" and info["kind"] == "dfki":
         from tools.gpu_calibration import evaluate
         report = evaluate(source, output / "fit", jobs)
         result = onboard_summary(output, report["selected"])
@@ -108,7 +108,7 @@ def build(source, output, *, jobs=2, evaluations=35, device="cpu", **options):
         result = onboard(source, output, jobs)
     else:
         from tools.vehicle_package import calibrate
-        result = calibrate(source, output, info["kind"], jobs, evaluations, **options)
+        result = calibrate(source, output, info["kind"], jobs, evaluations, device=device, **options)
     result.update(version=1, name=output.name, vehicle=info["name"], source=str(source), kind=info["kind"],
                   device=device, trials=info["holdout"], notes=info["warnings"], path=str(output))
     write_json(output / "result.tmp", result)
