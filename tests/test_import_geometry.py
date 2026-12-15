@@ -158,7 +158,8 @@ def test_mjcf_extension_and_internal_relative_asset(tmp_path):
     assert (tmp_path / "out/model/assets/hull.stl").is_file()
 
 
-def test_reject_unsafe_urdf_and_symlink_assets(tmp_path):
+@pytest.mark.parametrize("link_first", [True, False])
+def test_reject_unsafe_urdf_and_symlink_assets(tmp_path, monkeypatch, link_first):
     root = tmp_path / "input"
     (root / "model").mkdir(parents=True)
     urdf = root / "model" / "bad.urdf"
@@ -175,5 +176,11 @@ def test_reject_unsafe_urdf_and_symlink_assets(tmp_path):
     (root / "model" / "linked.xml").symlink_to(outside)
     scene = root / "model" / "scene.xml"
     scene.write_text('<mujoco><include file="linked.xml"/></mujoco>')
+    # Filesystem iteration order varies across runners. Both orders must
+    # reject the symlink before parsing a scene that references its target.
+    entries = [root / "model" / "linked.xml", scene, urdf]
+    if not link_first:
+        entries.reverse()
+    monkeypatch.setattr(Path, "rglob", lambda self, pattern: iter(entries))
     with pytest.raises(ValueError, match="symbolic links"):
         build_geometry(root, {"model": "model/scene.xml", "thrusters": [thrusters()[0]]}, tmp_path / "out")

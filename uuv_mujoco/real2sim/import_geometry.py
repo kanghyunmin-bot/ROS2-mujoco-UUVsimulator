@@ -259,9 +259,10 @@ def _copy_model(source: Path, destination: Path, scene_dir: Path):
     source = source.resolve()
     references = []
     directories = []
-    for path in source.rglob("*"):
-        if path.is_symlink():
-            raise ValueError("Model directories cannot contain symbolic links")
+    paths = list(source.rglob("*"))
+    if any(path.is_symlink() for path in paths):
+        raise ValueError("Model directories cannot contain symbolic links")
+    for path in paths:
         if path.suffix.lower() in {".xml", ".mjcf"} and path.is_file():
             for element in ET.parse(path).iter():
                 for key in ("file", "meshdir", "texturedir", "assetdir"):
