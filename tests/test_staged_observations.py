@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 
-def _run(simulator, staged):
+def _run(simulator, staged, device=None):
     from bridge.sensor_runtime import SensorRuntime
     from bridge.zenoh_sensors import SensorPublisher
     from bridge.ping360_inbox import PingConfigInbox
@@ -22,6 +22,17 @@ def _run(simulator, staged):
     wire.session = SimpleNamespace(close=lambda: None)
     owner.native_sensors = wire
     owner.enable_sitl = True
+    if device is not None:
+        updates = []
+        geometry = owner.sensor_input.geometry
+
+        def record_geometry(data):
+            updates.append(data.time)
+            return geometry(data)
+
+        owner.sensor_input.geometry = record_geometry
+        owner._dvl_device_emulator_enabled = True
+        owner._dvl_device_emulator = device
     build = owner._build_and_send_sitl_sensor_snapshot
 
     def capture(data):
@@ -37,6 +48,8 @@ def _run(simulator, staged):
             d.qvel[:6] = np.array([.3, -.2, -.1, .02, .01, .03]) * np.cos(i)
             owner.publish(d)
             if i == 0 and len(frames) == 1:
+                if device is not None:
+                    assert wire._pending_ping is None
                 assert bool(wire._pending_snapshot) == staged
                 assert (len(sent) == 0) == staged
             if i == 1:
@@ -47,6 +60,8 @@ def _run(simulator, staged):
         owner.shutdown()
     assert wire._pending_snapshot is None and wire._pending_ping is None
     assert {k for k, _ in sent} >= {"imu", "bar30", "dvl", "ping360", "battery", "clock"}
+    if device is not None:
+        assert 0 < len(updates) < len(frames)
     return frames, sent
 
 
@@ -54,6 +69,26 @@ def test_same_packet_payloads_at_original_capture_times_including_reset_and_clos
     immediate = _run(simulator, False)
     staged = _run(simulator, True)
     assert staged == immediate
+
+
+def test_device_reports_and_native_measurements_share_capture(simulator):
+    velocity, position = [], []
+    device = SimpleNamespace(
+        dead_reckoning_reset_count=0, gyro_calibration_count=0, stop=lambda: None,
+        publish_velocity=lambda sample, period: velocity.append((sample, period)),
+        publish_position=lambda packet, **kw: position.append(packet),
+    )
+    original = _run(simulator, False)
+    frames, packets = _run(simulator, False, device)
+    assert (frames, packets) == original
+    assert velocity and position
+    reports = [value for key, value in packets if key == "dvl"]
+    assert len(velocity) == len(reports)
+    for (sample, period), payload in zip(velocity, reports):
+        assert period == pytest.approx(.1)
+        assert bool(sample.velocity_valid) == payload["valid"]
+        if sample.velocity_valid:
+            np.testing.assert_array_equal(sample.measured_velocity_frd_mps, payload["velocity_frd_m_s"])
 
 
 def test_overwrite_is_rejected():

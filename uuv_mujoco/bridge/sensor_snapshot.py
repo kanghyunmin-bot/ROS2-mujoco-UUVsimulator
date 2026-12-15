@@ -40,13 +40,23 @@ def publish_snapshot(owner, data, sim_t, snapshot, *, general_due=True):
 
     native = getattr(owner, "native_sensors", None)
     source = getattr(owner, "sensor_input", None)
-    if source is not None and not owner._enable_ros and not owner._dvl_device_emulator_enabled:
+    if source is not None and not owner._enable_ros:
+        # The TCP device needs modeled A50 reports, not a complete ROS publish
+        # state. Keep command processing and both wire streams immediate.
+        device = owner._dvl_device_emulator_enabled
         due = dvl_capture_due(owner, sim_t)
         geometry = source.geometry(data) if due or (general_due and owner._ping360 is not None) else None
-        if getattr(native, "_stage_native", False) and owner.enable_sitl:
+        if not device and getattr(native, "_stage_native", False) and owner.enable_sitl:
             native._stage_snapshot(owner, snapshot, geometry, sim_t, general_due, due)
             return
+        if device:
+            from .ros2_dvl_device_emulator_runtime import synchronize_dvl_device_commands
+            from .ros2_publish_state import _forward_dvl_device_deliveries
+
+            synchronize_dvl_device_commands(owner, sim_t=sim_t, rot_world_body=snapshot.base_rot_enu)
         _advance_a50(owner, geometry, sim_t, snapshot, due)
+        if device:
+            _forward_dvl_device_deliveries(owner)
         if geometry is None:
             geometry = data
         state = snapshot

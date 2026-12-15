@@ -66,7 +66,8 @@ class SensorPublisher:
         self.count.update(dict.fromkeys(("clock", "battery", "ack/ping360"), 0))
         self._pending_ping = None
         self._pending_snapshot = None
-        self._stage_native = (owner.enable_sitl and owner.model.opt.timestep <= .0005
+        self._stage_native = (owner.enable_sitl and not owner._dvl_device_emulator_enabled
+                              and owner.model.opt.timestep <= .0005
                               and os.environ.get("UUV_STAGE_OBSERVATIONS", "0") == "1")
         if owner.enable_sitl:
             print(f"[zenoh] staged_observations={int(self._stage_native)}", flush=True)
