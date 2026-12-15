@@ -81,6 +81,10 @@ def precommit(checks):
     checks.record["index_tree"] = git("write-tree")
     with tempfile.TemporaryDirectory(prefix="uuv-index-") as folder:
         root = Path(folder)
+        # Trial manifests read HEAD and Git status. Use a private index and
+        # object alternates, never the developer's worktree or unstaged files.
+        checks.run("git", "clone", "-q", "--shared", "--no-checkout", ROOT, root)
+        checks.run("git", "read-tree", checks.record["index_tree"], root=root)
         git("checkout-index", "--all", "--prefix=" + folder + "/")
         checks.selected(paths, root=root, quick=True)
     git("diff", "--cached", "--check")

@@ -94,6 +94,32 @@ class Workflow(unittest.TestCase):
         self.agent("install")
         self.assertIn("hooks True", self.agent("status"))
 
+    def test_staged_checks_can_read_the_revision_and_clean_index_snapshot(self):
+        self.agent("watch", env={"MODE": "stop"})
+        self.sample.write_text("value = 2\n")
+        self.command("git", "add", "sample.py")
+        self.sample.write_text("value = 3\n")
+        self.command(sys.executable, "-c", """
+import sys, subprocess
+sys.path.insert(0, "scripts/automation")
+from agent import precommit
+from validation import Checks
+from workspace import head, snapshot
+
+def inspect(paths, *, root, quick):
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+    assert git("rev-parse", "HEAD") == head()
+    assert git("diff", "--name-only") == ""
+    assert git("diff", "--cached", "--name-only") == "sample.py"
+    assert (root / "sample.py").read_text().strip() == "value = 2"
+
+checks = Checks("pre-commit", snapshot())
+checks.selected = inspect
+precommit(checks)
+""")
+        self.assertEqual(self.sample.read_text(), "value = 3\n")
+
     def test_git_uses_index_and_exact_outgoing_objects(self):
         self.agent("watch", env={"MODE": "stop"})
         self.sample.write_text("def broken(:\n")
