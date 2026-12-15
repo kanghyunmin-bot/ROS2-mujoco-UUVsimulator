@@ -57,3 +57,32 @@ def test_synthetic_import_reload_and_tamper_check(tmp_path):
     (output / "vehicle/profiles.json").write_text("{}")
     with pytest.raises(ValueError, match="changed"):
         lab.replay(output)
+
+
+def test_gpu_request_requires_supported_preset(tmp_path, monkeypatch):
+    monkeypatch.setattr(lab, "inspect_source", lambda *a, **k: {"kind": "import", "errors": []})
+    with pytest.raises(ValueError, match="Standard6"):
+        lab.build(tmp_path / "inputs", tmp_path / "out", device="cuda")
+    assert not (tmp_path / "out").exists()
+
+
+def test_earlier_cpu_result_uses_frozen_contract_hash(tmp_path, monkeypatch):
+    root = tmp_path / "fit"
+    root.mkdir()
+    (root / "standard.json").write_text("{}")
+    result = dict(kind="dfki", source=str(tmp_path), device="cpu", selected="standard", trials=["7m"])
+    (tmp_path / "result.json").write_text(json.dumps(result))
+    fingerprint = lab.fit.cal.sha256(root / "standard.json")
+    (root / "contract.json").write_text(json.dumps({"profile_hashes": {"standard": fingerprint}}))
+    monkeypatch.setattr(lab.fit, "setup_environment", lambda: None)
+    monkeypatch.setattr(lab.fit, "check_freeze", lambda *_: "standard")
+
+    def verified(*args):
+        raise RuntimeError("reached replay")
+
+    monkeypatch.setattr(lab.fit, "trial_windows", verified)
+    with pytest.raises(RuntimeError, match="reached replay"):
+        lab.replay(tmp_path)
+    (root / "standard.json").write_text("changed")
+    with pytest.raises(ValueError, match="profile changed"):
+        lab.replay(tmp_path)

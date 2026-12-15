@@ -127,7 +127,12 @@ def report(bags, root, output):
     if (result["freeze_sha256"] != fit.cal.sha256(root / "freeze.json")
             or result["selected"] != selected or result["engine"] != "newton-mujoco"):
         raise ValueError("Evaluator and frozen selection do not match")
-    models = ("standard", "prior", "prior_seeded", selected)
+    export_comparison(root, output, result)
+
+
+def export_comparison(root, output, result):
+    """Export the same four CPU comparisons for either frozen search method."""
+    models = ("standard", "prior", "prior_seeded", result["selected"])
     rows, traces = [], {}
     baseline = None
     for model, label in zip(models, NAMES, strict=True):

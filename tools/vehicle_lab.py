@@ -55,10 +55,21 @@ def replay(output, trial=None):
     from shutil import copyfile
     fit.setup_environment()
     src, root = Path(result["source"]), output / "fit"
-    name = fit.check_freeze(src, root)
+    fit.streams_for.cache_clear()
+    if result["device"] == "cuda":
+        from tools.gpu_calibration import check_freeze
+        name = check_freeze(src, root)
+    else:
+        name = fit.check_freeze(src, root)
     if name != result["selected"]:
         raise ValueError("Selection changed")
-    seeded = fit.grid()[name][1]
+    fingerprint = result.get("profile_sha256")
+    if fingerprint is None and result["device"] == "cpu":
+        # Early v1 runs kept the profile hash only in the checked training contract.
+        fingerprint = json.loads((root / "contract.json").read_text())["profile_hashes"][name]
+    if fit.cal.sha256(root / f"{name}.json") != fingerprint:
+        raise ValueError("Selected profile changed")
+    seeded = result["device"] == "cuda" or fit.grid()[name][1]
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
         copyfile(root / f"{name}.json", folder / f"{name}.json")
@@ -82,11 +93,18 @@ def build(source, output, *, jobs=2, evaluations=35, device="cpu", **options):
     info = inspect_source(source, **options)
     if info["errors"]:
         raise ValueError(" / ".join(info["errors"]))
-    if device != "cpu":
-        raise ValueError("This selection requires CPU calibration")
+    if device != "cpu" and (device != "cuda" or info["kind"] != "dfki"):
+        raise ValueError("CUDA requires the DFKI Standard6 preset. Use CPU for custom vehicles.")
     output.mkdir(parents=True, exist_ok=False)
     write_json(output / "inputs.json", info)
-    if info["kind"] == "dfki" and device == "cpu":
+    if device == "cuda":
+        from tools.gpu_calibration import evaluate
+        report = evaluate(source, output / "fit", jobs)
+        result = onboard_summary(output, report["selected"])
+        for key in ("profile_sha256", "gpu_vehicle_steps_per_s", "gpu_steps", "worlds", "gpu_wall_s"):
+            result[key] = report[key]
+        info["warnings"].append(report["limitation"])
+    elif info["kind"] == "dfki":
         result = onboard(source, output, jobs)
     else:
         from tools.vehicle_package import calibrate
