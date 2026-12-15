@@ -280,6 +280,10 @@ timestamp in nanoseconds to Zenoh packets. JSON fields are unchanged.
 The station auditor measures local put-to-callback delay separately from
 the modeled simulation-time delay. This metric excludes encoding and
 requires the same monotonic clock on both ends. During native Zenoh SITL,
-the Ping360 fan uses a private scene frozen at capture and runs on the
-next publish callback, normally one physics tick later. The sensor keeps
-its original simulated timestamp. The last pending scan runs on shutdown.
+the Ping360 fan uses a private scene frozen at capture. CPU runs the scan
+on the next publish callback unless the A50 TCP device is enabled, in
+which case both are immediate. CUDA runs the scan during the next GPU
+integration, usually one 0.5 ms step later, including with the TCP device.
+The A50 command and report path stays immediate. Each scan keeps its
+original simulated timestamp. A publish without integration or shutdown
+also drains any pending scan.

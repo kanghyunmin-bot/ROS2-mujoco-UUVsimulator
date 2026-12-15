@@ -2,7 +2,7 @@
 
 Use `make blue` for CPU or `make blue DEVICE=cuda GRAPH=1` for the RTX station. Both select `bluerov2_cad` on the six-motor BlueROV2 Standard. The existing `make viser` profile and previous replay profiles remain available. Follow the [station setup](../communication.md#viser) before launching the local ArduSub simulator.
 
-For the latest results, see [application checks](#unchanged-ros-2-applications-on-local-sitl), [sensor timing](#live-sensor-scheduling), [30 s replay](#thirty-second-replay-with-a-frozen-fit), [finer immersion](#finer-immersion-and-rigid-body-inputs) and [repeated station runs](#repeated-station-runs).
+For the latest results, see [live CPU and CUDA deadlines](#live-deadlines-on-cpu-and-cuda), [application checks](#unchanged-ros-2-applications-on-local-sitl), [sensor timing](#live-sensor-scheduling), [30 s replay](#thirty-second-replay-with-a-frozen-fit), [finer immersion](#finer-immersion-and-rigid-body-inputs) and [repeated station runs](#repeated-station-runs).
 
 ## What the geometry represents
 
@@ -259,7 +259,7 @@ Relative depth cancels the initial pressure offset. The two densities change the
 
 This test runs the external package graph with a separate observer, the simulated TCP driver and ArduSub 4.8.0-dev. It uses the Standard CAD scene, the Ryzen 9 9950X3D and RTX 5080. The earlier station measurements use a different workload. Keep their results separate. All step costs come from the headless trace, starting 14 wall seconds after the first step. The active commands finish during the first minute. Sensors, filtering, firmware and neutral joystick messages continue after disarm.
 
-The original native A50 path built the complete ROS publication state and updated private acoustic geometry at every FCU capture. The final path computes only due geometry and A50 measurements, forwards velocity and dead-reckoning packets in arrival order, and keeps device commands immediate. An intermediate experiment deferred sonar one tick. It lowered P99 but increased the over-budget fraction on both devices, so the final code preserves immediate sonar for the device path.
+The original native A50 path built the complete ROS publication state and updated private acoustic geometry at every FCU capture. That revision computes only due geometry and A50 measurements, forwards velocity and dead-reckoning packets in arrival order, and keeps device commands immediate. An intermediate experiment deferred sonar one tick. It lowered P99 but increased the over-budget fraction on both devices, so that revision preserved immediate sonar for the device path. The later [CUDA overlap trial](#live-deadlines-on-cpu-and-cuda) also used the integration interval.
 
 | Variant | Device | Window (s) | RTF | P50 (ms) | P95 (ms) | P99 (ms) | P99.9 (ms) | Maximum (ms) | Over 0.5 ms | Late finishes |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -279,3 +279,67 @@ The final 60 s comparison reduced CPU budget misses. The CUDA change from 21.25%
 The original four firmware trials retained only covariance diagonals. The updated passive observer also checks every element of both 6 by 6 matrices. A separate 4.8.0-dev CPU check examined 771 complete pairs with 0 invalid odometry messages. In this passive run the observed filter output averaged 27.37 Hz after warmup, with a maximum 120 ms gap. Physical sensor calibration, hardware timing and transfer remain unverified.
 
 The first repeat on each device had a continuous 100 Hz ROS clock at the observer. Each second repeat had one 20 ms interval, at 110.4405–110.4605 s on CPU and 110.6105–110.6305 s on CUDA. All four traces contained 240,000 completed physics steps per 120 s window. The observations alone cannot locate the source of these clock gaps. The [individual checks](blue-package.json) include clock continuity, IMU stamp ordering, depth and velocity pairing, command response, shutdown and live timing for each applicable trial.
+
+## Live deadlines on CPU and CUDA
+
+On 16 December 2026, we tested revisions `d4d5b43` and `dbe5c43` on a Ryzen 9 9950X3D and an RTX 5080. Each row covers one 60 s interval with the six-motor `bluerov2_cad` profile, Newton, a 0.5 ms physics step, 400 Hz FCU frames and 100 Hz motor updates. Tests ran sequentially with the renderer off, no spin reserve and `UUV_STAGE_OBSERVATIONS=0`. The order was CPU then CUDA before the change and CUDA then CPU afterwards. The station used dynamic WebSocket commands. The second workload ran the [unchanged application binaries](#unchanged-ros-2-applications-on-local-sitl) and the TCP A50 emulator. Both used local ArduSub SITL. Different closed-loop trials need not produce identical commands.
+
+The CPU path now reuses the fixed Newton kinematics launch while its bindings remain valid. The CUDA path runs the preceding Ping360 fan against its private scene while the next integration is in flight. It still synchronizes every physics step. With the A50 device enabled on CUDA, only the sonar fan moves to the next tick. Sensor timestamps, A50 commands, delivery clocks and the full contact solver are preserved.
+
+![Before and after 2 kHz deadline measurements](blue-deadlines.png)
+
+### Measured live timing
+
+These are the first paired trials. All time columns are in milliseconds. Overruns count computations longer than 0.5 ms. Late finishes also count scheduler delay and lag accumulated from earlier steps. The step rate and real-time factor (RTF) cover the whole interval.
+
+| Load | Device | Code | Steps | Hz | RTF | P50 | P95 | P99 | P99.9 | Max | Overruns | Late |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Station | CPU | Before | 120,000 | 2,000.00 | 1.00000 | 0.202 | 0.636 | 0.962 | 1.431 | 2.867 | 13.126% | 22.22% |
+| Station | CPU | After | 120,000 | 2,000.00 | 1.00000 | 0.170 | 0.539 | 0.886 | 1.320 | 2.379 | 7.045% | 14.26% |
+| Station | CUDA Graph | Before | 120,001 | 2,000.02 | 1.00001 | 0.345 | 0.736 | 1.011 | 1.506 | 2.989 | 25.641% | 51.14% |
+| Station | CUDA Graph | After | 120,000 | 2,000.00 | 1.00000 | 0.337 | 0.696 | 0.977 | 1.421 | 3.806 | 20.459% | 40.67% |
+| ROS 2 | CPU | Before | 120,000 | 2,000.00 | 1.00000 | 0.209 | 0.784 | 1.239 | 1.869 | 4.168 | 10.569% | 24.87% |
+| ROS 2 | CPU | After | 120,000 | 2,000.00 | 1.00000 | 0.171 | 0.682 | 1.142 | 1.696 | 3.190 | 8.351% | 18.12% |
+| ROS 2 | CUDA Graph | Before | 120,000 | 2,000.00 | 1.00000 | 0.355 | 0.912 | 1.357 | 1.919 | 2.989 | 21.933% | 60.14% |
+| ROS 2 | CUDA Graph | After | 120,000 | 2,000.00 | 1.00000 | 0.354 | 0.702 | 0.976 | 1.419 | 2.238 | 21.956% | 46.61% |
+
+**Both devices still miss the live deadlines.** Each trial must have P99 at or below 0.5 ms and strictly fewer than 1% of computations above 0.5 ms. The reverse-order CPU application repeat is reported separately below. CUDA Graph with ROS 2 had 26,319 overruns before and 26,347 afterwards. Its P99 decreased, while the overrun fraction did not improve. On the station, the slowest CUDA step rose from 2.989 to 3.806 ms. In the optimized CUDA station run, 94.02% of overruns occurred at one index out of every five. The trace has no phase tags, so this pattern alone cannot identify the cause. No 600 s qualification or physical vehicle trial was conducted.
+
+### Application and sensor checks
+
+The station traces passed `tools.blue_tick_report` with changing PWM, six neutral outputs at shutdown, confirmed disarm and no observed clock or sensor sequence gaps or decode errors. The ROS 2 runs exercised all five control changes, the input interruption and recovery. The observer checked IMU stamps separately from the 100 Hz clock. The two rightmost columns measure seconds from the input interruption.
+
+| Device | Code | Clock gaps | Repeated MAVROS IMU stamps | Paired DVL | Unpaired valid DVL | EKF Hz | Neutral (s) | Disarmed (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| CPU | Before | 0 | 39 | 762 | 0 | 29.53 | 3.05 | 3.12 |
+| CPU | After | 0 | 123 | 755 | 0 | 29.44 | 3.05 | 3.07 |
+| CUDA Graph | Before | 0 | 155 | 761 | 0 | 29.41 | 3.01 | 3.45 |
+| CUDA Graph | After | 0 | 150 | 761 | 0 | 29.57 | 3.05 | 3.40 |
+
+### Reverse-order CPU application check
+
+The first CPU comparison saw 39 repeated IMU stamps before and 123 after. We repeated both 60 s trials with the optimized revision first, leaving the external binaries, clock configuration and firmware unchanged. Repeated stamps are measured over the full observer session. Timing uses the same 60 s window as above.
+
+| Code | Hz | RTF | P50 (ms) | P95 | P99 | P99.9 | Max | Overruns | Late | Clock gaps | IMU repeats |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| After | 2000.00 | 1.00000 | 0.169 | 0.710 | 1.102 | 1.545 | 3.212 | 9.091% | 18.47% | 0 | 153 |
+| Before | 2000.00 | 1.00000 | 0.199 | 0.785 | 1.242 | 1.848 | 3.174 | 10.787% | 25.47% | 0 | 136 |
+
+The optimized build showed more repeated IMU stamps in both CPU comparisons. The differences were 84 and 17, while the baseline itself varied from 39 to 136. The observer saw different IMU values at identical timestamps. Every recorded MAVROS IMU stamp matched a published clock value across all six application sessions. The mechanism remains unresolved. No samples were suppressed or retimed. The 100 Hz simulated clock and the MAVROS output need further investigation before a longer qualification.
+
+### Identical input replay
+
+A separate 30 s replay applied the same 3,000 six-channel PWM rows to all four builds. The timing summary excludes 0.5 s of warmup and covers the physics computation without sensors, wall pacing, rendering or the controller. P50 through maximum are in milliseconds. State comparison covers all 60,000 steps, including contacts.
+
+| Device | Code | Contact steps | P50 | P95 | P99 | P99.9 | Max | Overruns | Steps/s | Compute RTF |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| CPU | Before | 282 | 0.139 | 0.200 | 0.244 | 0.448 | 3.432 | 0.071% | 6,824 | 3.41 |
+| CPU | After | 282 | 0.112 | 0.174 | 0.221 | 0.403 | 1.278 | 0.047% | 8,298 | 4.15 |
+| CUDA Graph | Before | 289 | 0.302 | 0.354 | 0.401 | 0.485 | 1.380 | 0.080% | 3,201 | 1.60 |
+| CUDA Graph | After | 289 | 0.300 | 0.353 | 0.406 | 0.509 | 0.963 | 0.115% | 3,221 | 1.61 |
+
+Within each device, every PWM row and contact flag matched before and after. CPU state, applied loads and controls matched exactly. CUDA position RMSE between revisions was 3.26e-20 m. CUDA angular rates differed by at most 5.10e-18 rad/s. The maximum difference in the applied moment was 1.07e-17 N·m. Standalone GPU P99 changed from 0.401 to 0.406 ms, which gives no evidence of faster standalone GPU integration. These offline runs use no sonar callback.
+
+After optimization, the CPU versus CUDA position RMSE was 2.994 mm, depth RMSE 1.365 mm and attitude RMSE 0.000973 rad. Contact presence differed on 155 ticks. These values compare two simulators. The smooth-motion acceptance thresholds do not apply to this contact trajectory.
+
+See the [timing and replay data](blue-deadlines.json) for exact revisions, step trace hashes, sensor counts and per-device comparisons. Use the [station commands](#repeated-station-runs) with `bluerov2_cad`, 60 seconds and the revisions above. The application workloads use the same external package setup as the earlier 4.8.0-dev runs, with a 60 s window starting 14 s into the step trace.

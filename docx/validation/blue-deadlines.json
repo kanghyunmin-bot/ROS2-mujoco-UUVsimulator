@@ -1,0 +1,1081 @@
+{
+  "host": "Ryzen 9 9950X3D and RTX 5080",
+  "duration_s": 60,
+  "profile": "bluerov2_cad",
+  "engine": "newton-mujoco",
+  "target_ms": 0.5,
+  "overrun_limit_exclusive_pct": 1,
+  "physical_hardware": false,
+  "viewer": "none",
+  "spin_us": 0,
+  "staged_observations": false,
+  "firmware": "ArduSub 4.8.0-dev",
+  "station": {
+    "before-cpu": {
+      "revision": "d4d5b43291692e2a0a5468dc0b6eb5419e697978",
+      "engine": "newton-mujoco",
+      "profile": "bluerov2_cad",
+      "staged": false,
+      "device": "cpu",
+      "cuda_graph": false,
+      "duration_s": 60.0,
+      "completed": 120000,
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "compute_ms": {
+        "p50": 0.20174100063741207,
+        "p95": 0.6361364990880246,
+        "p99": 0.9619488124735628,
+        "p99_9": 1.430625355904475
+      },
+      "max_compute_ms": 2.8671960026258603,
+      "over_budget_pct": 13.125833333333333,
+      "late_finish_pct": 22.2175,
+      "max_lateness_ms": 4.1533193526556715,
+      "deadline_pass": false,
+      "quality": {
+        "clock_and_sensor_gaps": {
+          "clock": 0,
+          "imu": 0,
+          "bar30": 0,
+          "dvl": 0,
+          "ping360": 0
+        },
+        "no_decode_errors": true,
+        "clock_messages": 6217,
+        "sensor_packets": {
+          "imu": 3503,
+          "bar30": 700,
+          "dvl": 700,
+          "ping360": 6985
+        },
+        "pwm_changes": 453,
+        "neutral_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "disarmed": true,
+        "passed": true
+      },
+      "modulo_five": [
+        {
+          "index_modulo_5": 0,
+          "samples": 24000,
+          "over_budget": 11179,
+          "over_budget_pct": 46.579166666666666,
+          "share_of_all_overruns_pct": 70.97327153831503
+        },
+        {
+          "index_modulo_5": 1,
+          "samples": 24000,
+          "over_budget": 3854,
+          "over_budget_pct": 16.058333333333334,
+          "share_of_all_overruns_pct": 24.468287727763318
+        },
+        {
+          "index_modulo_5": 2,
+          "samples": 24000,
+          "over_budget": 272,
+          "over_budget_pct": 1.1333333333333333,
+          "share_of_all_overruns_pct": 1.7268744841597359
+        },
+        {
+          "index_modulo_5": 3,
+          "samples": 24000,
+          "over_budget": 199,
+          "over_budget_pct": 0.8291666666666667,
+          "share_of_all_overruns_pct": 1.2634118468668656
+        },
+        {
+          "index_modulo_5": 4,
+          "samples": 24000,
+          "over_budget": 247,
+          "over_budget_pct": 1.0291666666666666,
+          "share_of_all_overruns_pct": 1.5681544028950543
+        }
+      ],
+      "modulo_note": "Absolute trace indices only; no physical control phase is inferred.",
+      "step_trace_sha256": "8cd6754791c0f23604ed75e0622fdc5bfd361958736cf0c8aaf619e019d18bdc",
+      "transport_p99_ms": {
+        "imu": 0.25971399736590683,
+        "bar30": 0.35250699875177816,
+        "dvl": 0.6371579947881401,
+        "ping360": 0.2161029988201335
+      }
+    },
+    "before-cuda": {
+      "revision": "d4d5b43291692e2a0a5468dc0b6eb5419e697978",
+      "engine": "newton-mujoco",
+      "profile": "bluerov2_cad",
+      "staged": false,
+      "device": "cuda",
+      "cuda_graph": true,
+      "duration_s": 60.0,
+      "completed": 120001,
+      "hz": 2000.0166666666667,
+      "rtf": 1.0000083333333334,
+      "compute_ms": {
+        "p50": 0.3450239964877255,
+        "p95": 0.7364439952652901,
+        "p99": 1.011076004942879,
+        "p99_9": 1.5063790051499664
+      },
+      "max_compute_ms": 2.988583000842482,
+      "over_budget_pct": 25.64061966150282,
+      "late_finish_pct": 51.13707385771785,
+      "max_lateness_ms": 4.018678491876926,
+      "deadline_pass": false,
+      "quality": {
+        "clock_and_sensor_gaps": {
+          "clock": 0,
+          "imu": 0,
+          "bar30": 0,
+          "dvl": 0,
+          "ping360": 0
+        },
+        "no_decode_errors": true,
+        "clock_messages": 6223,
+        "sensor_packets": {
+          "imu": 3502,
+          "bar30": 701,
+          "dvl": 701,
+          "ping360": 6982
+        },
+        "pwm_changes": 458,
+        "neutral_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "disarmed": true,
+        "passed": true
+      },
+      "modulo_five": [
+        {
+          "index_modulo_5": 0,
+          "samples": 24000,
+          "over_budget": 23973,
+          "over_budget_pct": 99.8875,
+          "share_of_all_overruns_pct": 77.9128343462576
+        },
+        {
+          "index_modulo_5": 1,
+          "samples": 24000,
+          "over_budget": 6273,
+          "over_budget_pct": 26.1375,
+          "share_of_all_overruns_pct": 20.387402905521792
+        },
+        {
+          "index_modulo_5": 2,
+          "samples": 24000,
+          "over_budget": 262,
+          "over_budget_pct": 1.0916666666666666,
+          "share_of_all_overruns_pct": 0.8515063862978972
+        },
+        {
+          "index_modulo_5": 3,
+          "samples": 24001,
+          "over_budget": 112,
+          "over_budget_pct": 0.46664722303237366,
+          "share_of_all_overruns_pct": 0.3640027300204752
+        },
+        {
+          "index_modulo_5": 4,
+          "samples": 24000,
+          "over_budget": 149,
+          "over_budget_pct": 0.6208333333333333,
+          "share_of_all_overruns_pct": 0.48425363190223925
+        }
+      ],
+      "modulo_note": "Absolute trace indices only; no physical control phase is inferred.",
+      "step_trace_sha256": "74498cb916bab134089672ac5b9f9579a50f98580856b2d526cfb067853a986e",
+      "transport_p99_ms": {
+        "imu": 0.23636999685550109,
+        "bar30": 0.22933799482416362,
+        "dvl": 0.2614779950818047,
+        "ping360": 0.17543699505040422
+      }
+    },
+    "after-cpu": {
+      "revision": "dbe5c4342b118e5e3e1a2e0ac6b68922b9afd611",
+      "engine": "newton-mujoco",
+      "profile": "bluerov2_cad",
+      "staged": false,
+      "device": "cpu",
+      "cuda_graph": false,
+      "duration_s": 60.0,
+      "completed": 120000,
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "compute_ms": {
+        "p50": 0.17008349823299795,
+        "p95": 0.5394114548835204,
+        "p99": 0.8864822006580647,
+        "p99_9": 1.3195229737248335
+      },
+      "max_compute_ms": 2.3785259982105345,
+      "over_budget_pct": 7.045,
+      "late_finish_pct": 14.259166666666667,
+      "max_lateness_ms": 2.423480737081263,
+      "deadline_pass": false,
+      "quality": {
+        "clock_and_sensor_gaps": {
+          "clock": 0,
+          "imu": 0,
+          "bar30": 0,
+          "dvl": 0,
+          "ping360": 0
+        },
+        "no_decode_errors": true,
+        "clock_messages": 6201,
+        "sensor_packets": {
+          "imu": 3484,
+          "bar30": 696,
+          "dvl": 696,
+          "ping360": 6947
+        },
+        "pwm_changes": 462,
+        "neutral_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "disarmed": true,
+        "passed": true
+      },
+      "modulo_five": [
+        {
+          "index_modulo_5": 0,
+          "samples": 24000,
+          "over_budget": 5835,
+          "over_budget_pct": 24.3125,
+          "share_of_all_overruns_pct": 69.02058197303052
+        },
+        {
+          "index_modulo_5": 1,
+          "samples": 24000,
+          "over_budget": 2319,
+          "over_budget_pct": 9.6625,
+          "share_of_all_overruns_pct": 27.43080198722498
+        },
+        {
+          "index_modulo_5": 2,
+          "samples": 24000,
+          "over_budget": 114,
+          "over_budget_pct": 0.475,
+          "share_of_all_overruns_pct": 1.34847409510291
+        },
+        {
+          "index_modulo_5": 3,
+          "samples": 24000,
+          "over_budget": 92,
+          "over_budget_pct": 0.38333333333333336,
+          "share_of_all_overruns_pct": 1.0882422521883133
+        },
+        {
+          "index_modulo_5": 4,
+          "samples": 24000,
+          "over_budget": 94,
+          "over_budget_pct": 0.39166666666666666,
+          "share_of_all_overruns_pct": 1.1118996924532765
+        }
+      ],
+      "modulo_note": "Absolute trace indices only; no physical control phase is inferred.",
+      "step_trace_sha256": "7bfd836c54562e78d0283350fbf46f1955d34e70abaf357d8d046663af3d42ae",
+      "transport_p99_ms": {
+        "imu": 0.2229169986094348,
+        "bar30": 0.22128500131657347,
+        "dvl": 0.23762499768054113,
+        "ping360": 0.1589479943504557
+      }
+    },
+    "after-cuda": {
+      "revision": "dbe5c4342b118e5e3e1a2e0ac6b68922b9afd611",
+      "engine": "newton-mujoco",
+      "profile": "bluerov2_cad",
+      "staged": false,
+      "device": "cuda",
+      "cuda_graph": true,
+      "duration_s": 60.0,
+      "completed": 120000,
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "compute_ms": {
+        "p50": 0.33746299595804885,
+        "p95": 0.6960659989999838,
+        "p99": 0.9772715064173096,
+        "p99_9": 1.4213246712388479
+      },
+      "max_compute_ms": 3.8056420016800985,
+      "over_budget_pct": 20.45916666666667,
+      "late_finish_pct": 40.674166666666665,
+      "max_lateness_ms": 3.820076091971714,
+      "deadline_pass": false,
+      "quality": {
+        "clock_and_sensor_gaps": {
+          "clock": 0,
+          "imu": 0,
+          "bar30": 0,
+          "dvl": 0,
+          "ping360": 0
+        },
+        "no_decode_errors": true,
+        "clock_messages": 6200,
+        "sensor_packets": {
+          "imu": 3481,
+          "bar30": 697,
+          "dvl": 697,
+          "ping360": 6941
+        },
+        "pwm_changes": 464,
+        "neutral_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "disarmed": true,
+        "passed": true
+      },
+      "modulo_five": [
+        {
+          "index_modulo_5": 0,
+          "samples": 24000,
+          "over_budget": 23082,
+          "over_budget_pct": 96.175,
+          "share_of_all_overruns_pct": 94.01653700460267
+        },
+        {
+          "index_modulo_5": 1,
+          "samples": 24000,
+          "over_budget": 1111,
+          "over_budget_pct": 4.629166666666666,
+          "share_of_all_overruns_pct": 4.525273919595943
+        },
+        {
+          "index_modulo_5": 2,
+          "samples": 24000,
+          "over_budget": 164,
+          "over_budget_pct": 0.6833333333333333,
+          "share_of_all_overruns_pct": 0.6679972302553867
+        },
+        {
+          "index_modulo_5": 3,
+          "samples": 24000,
+          "over_budget": 74,
+          "over_budget_pct": 0.30833333333333335,
+          "share_of_all_overruns_pct": 0.30141338438352816
+        },
+        {
+          "index_modulo_5": 4,
+          "samples": 24000,
+          "over_budget": 120,
+          "over_budget_pct": 0.5,
+          "share_of_all_overruns_pct": 0.4887784611624781
+        }
+      ],
+      "modulo_note": "Absolute trace indices only; no physical control phase is inferred.",
+      "step_trace_sha256": "cea7522f340dcf846da68290922a01faf4b0eb09a08ec963593d09ea49e3f994",
+      "transport_p99_ms": {
+        "imu": 0.23254600091604516,
+        "bar30": 0.3438339990680106,
+        "dvl": 0.4713039961643517,
+        "ping360": 0.16359699657186866
+      }
+    }
+  },
+  "applications": {
+    "before-cpu": {
+      "completed": 120000,
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "compute_ms": {
+        "p50": 0.20945400319760665,
+        "p95": 0.7836369986762293,
+        "p99": 1.2393481083563518,
+        "p99_9": 1.869202111120105
+      },
+      "max_compute_ms": 4.167708997556474,
+      "max_lateness_ms": 3.7209835301036946,
+      "device": "cpu",
+      "revision": "d4d5b43291692e2a0a5468dc0b6eb5419e697978",
+      "cuda_graph": false,
+      "step_trace_sha256": "039f66393b1af05e16bbc0e31965e45d318c3aefc86f7a60b8e7730e4476a2ae",
+      "over_budget_pct": 10.569166666666666,
+      "late_finish_pct": 24.8725,
+      "deadline_pass": false,
+      "quality": {
+        "invalid_odometry": 0,
+        "matched_twists": 757,
+        "unmatched_twists": 0,
+        "last_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "clock_gaps": 0,
+        "valid_frd_unpaired": 0,
+        "paired_dvl": 762,
+        "driver_lag_ms": [
+          0.0,
+          30.0,
+          50.0,
+          50.0,
+          60.0
+        ],
+        "timestamps": {
+          "/clock": {},
+          "/dvl/data": {},
+          "/dvl/twist": {},
+          "/bar30/fluid_pressure": {},
+          "/depth/pose": {},
+          "/mavros/imu/data": {
+            "duplicate": 39
+          },
+          "/odometry/filtered": {},
+          "/mavros/state": {},
+          "/mavros/rc/out": {}
+        },
+        "interruption": {
+          "start_s": 35.9605,
+          "gap_s": 4.84,
+          "observed_pwm": 96,
+          "observed_states": 5,
+          "active_output_seen": true,
+          "neutral_s": 3.0500000000000003,
+          "disarmed_s": 3.12
+        },
+        "disarmed": true,
+        "ekf_hz": 29.53009333762472,
+        "response_checks": 5,
+        "imu_duplicates": 39,
+        "imu_messages": 3418,
+        "imu_stamps_on_clock": 3418,
+        "consecutive_duplicate_imu_rows": 0
+      }
+    },
+    "before-cuda": {
+      "completed": 120000,
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "compute_ms": {
+        "p50": 0.3551680019882042,
+        "p95": 0.9118490503169588,
+        "p99": 1.3568574075907214,
+        "p99_9": 1.919011523255932
+      },
+      "max_compute_ms": 2.989024003909435,
+      "max_lateness_ms": 12.100588284840342,
+      "device": "cuda",
+      "revision": "d4d5b43291692e2a0a5468dc0b6eb5419e697978",
+      "cuda_graph": true,
+      "step_trace_sha256": "deb7b531bebf4ddf58df1fbb0f5f06f6928e70c2c5dd271a1154b06cd578f327",
+      "over_budget_pct": 21.9325,
+      "late_finish_pct": 60.138333333333335,
+      "deadline_pass": false,
+      "quality": {
+        "invalid_odometry": 0,
+        "matched_twists": 756,
+        "unmatched_twists": 0,
+        "last_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "clock_gaps": 0,
+        "valid_frd_unpaired": 0,
+        "paired_dvl": 761,
+        "driver_lag_ms": [
+          0.0,
+          30.0,
+          50.0,
+          50.0,
+          60.0
+        ],
+        "timestamps": {
+          "/clock": {},
+          "/dvl/data": {},
+          "/dvl/twist": {},
+          "/bar30/fluid_pressure": {},
+          "/depth/pose": {},
+          "/mavros/imu/data": {
+            "duplicate": 155
+          },
+          "/odometry/filtered": {},
+          "/mavros/state": {
+            "duplicate": 1
+          },
+          "/mavros/rc/out": {}
+        },
+        "interruption": {
+          "start_s": 35.9605,
+          "gap_s": 4.84,
+          "observed_pwm": 97,
+          "observed_states": 5,
+          "active_output_seen": true,
+          "neutral_s": 3.0100000000000002,
+          "disarmed_s": 3.45
+        },
+        "disarmed": true,
+        "ekf_hz": 29.406068431245966,
+        "response_checks": 5,
+        "imu_duplicates": 155,
+        "imu_messages": 3390,
+        "imu_stamps_on_clock": 3390,
+        "consecutive_duplicate_imu_rows": 0
+      }
+    },
+    "after-cpu": {
+      "completed": 120000,
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "compute_ms": {
+        "p50": 0.1705190006759949,
+        "p95": 0.6821980015956793,
+        "p99": 1.1418285933177676,
+        "p99_9": 1.6960247064635172
+      },
+      "max_compute_ms": 3.1903109993436374,
+      "max_lateness_ms": 3.195528816024307,
+      "device": "cpu",
+      "revision": "dbe5c4342b118e5e3e1a2e0ac6b68922b9afd611",
+      "cuda_graph": false,
+      "step_trace_sha256": "dabd6a9864ae0fdace8212677c48c266c774ee86674e51db195799717914b840",
+      "over_budget_pct": 8.350833333333334,
+      "late_finish_pct": 18.11916666666667,
+      "deadline_pass": false,
+      "quality": {
+        "invalid_odometry": 0,
+        "matched_twists": 752,
+        "unmatched_twists": 0,
+        "last_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "clock_gaps": 0,
+        "valid_frd_unpaired": 0,
+        "paired_dvl": 755,
+        "driver_lag_ms": [
+          0.0,
+          30.0,
+          50.0,
+          50.0,
+          60.0
+        ],
+        "timestamps": {
+          "/clock": {},
+          "/dvl/data": {},
+          "/dvl/twist": {},
+          "/bar30/fluid_pressure": {},
+          "/depth/pose": {},
+          "/mavros/imu/data": {
+            "duplicate": 123
+          },
+          "/odometry/filtered": {},
+          "/mavros/state": {
+            "duplicate": 1
+          },
+          "/mavros/rc/out": {}
+        },
+        "interruption": {
+          "start_s": 35.9605,
+          "gap_s": 4.84,
+          "observed_pwm": 97,
+          "observed_states": 5,
+          "active_output_seen": true,
+          "neutral_s": 3.0500000000000003,
+          "disarmed_s": 3.0700000000000003
+        },
+        "disarmed": true,
+        "ekf_hz": 29.443908711025394,
+        "response_checks": 5,
+        "imu_duplicates": 123,
+        "imu_messages": 3424,
+        "imu_stamps_on_clock": 3424,
+        "consecutive_duplicate_imu_rows": 0
+      }
+    },
+    "after-cuda": {
+      "completed": 120000,
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "compute_ms": {
+        "p50": 0.35368199678487144,
+        "p95": 0.7023660033155463,
+        "p99": 0.9755995950399652,
+        "p99_9": 1.4193482581322545
+      },
+      "max_compute_ms": 2.2379610018106177,
+      "max_lateness_ms": 3.7989075227524154,
+      "device": "cuda",
+      "revision": "dbe5c4342b118e5e3e1a2e0ac6b68922b9afd611",
+      "cuda_graph": true,
+      "step_trace_sha256": "d7fa1d4e7fc8b4c9c5138d0625ad1eb1822f3110dbb5fd9b0dce48714765adcd",
+      "over_budget_pct": 21.955833333333334,
+      "late_finish_pct": 46.608333333333334,
+      "deadline_pass": false,
+      "quality": {
+        "invalid_odometry": 0,
+        "matched_twists": 756,
+        "unmatched_twists": 0,
+        "last_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "clock_gaps": 0,
+        "valid_frd_unpaired": 0,
+        "paired_dvl": 761,
+        "driver_lag_ms": [
+          0.0,
+          30.0,
+          50.0,
+          50.0,
+          60.0
+        ],
+        "timestamps": {
+          "/clock": {},
+          "/dvl/data": {},
+          "/dvl/twist": {},
+          "/bar30/fluid_pressure": {},
+          "/depth/pose": {},
+          "/mavros/imu/data": {
+            "duplicate": 150
+          },
+          "/odometry/filtered": {},
+          "/mavros/state": {
+            "duplicate": 1
+          },
+          "/mavros/rc/out": {}
+        },
+        "interruption": {
+          "start_s": 35.9605,
+          "gap_s": 4.84,
+          "observed_pwm": 97,
+          "observed_states": 5,
+          "active_output_seen": true,
+          "neutral_s": 3.0500000000000003,
+          "disarmed_s": 3.4000000000000004
+        },
+        "disarmed": true,
+        "ekf_hz": 29.56815984531099,
+        "response_checks": 5,
+        "imu_duplicates": 150,
+        "imu_messages": 3396,
+        "imu_stamps_on_clock": 3396,
+        "consecutive_duplicate_imu_rows": 0
+      }
+    }
+  },
+  "replay": {
+    "before-cpu": {
+      "revision": "d4d5b43291692e2a0a5468dc0b6eb5419e697978",
+      "n": 60000,
+      "dt_s": 0.0005,
+      "warmup_s": 0.5,
+      "versions": {
+        "mujoco": "4.1.0",
+        "newton": "1.9.0",
+        "warp-lang": "1.20.1",
+        "mujoco-warp": "4.1.0"
+      },
+      "scene_sha256": "c251d5d2bd112d52802d047d9ad3a95d54094729656ea1ba0658b57f6e9a68f5",
+      "input_sha256": "bb5eac25873ee7722ed32543c720fd52ec441ee91919b3fb821d1eb1e3e5b1e7",
+      "profile_sha256": "736be5ecfaeaeaadeb2c222ee57797445b9c27351229f06df2ce3a663cb3e155",
+      "contact_steps": 282,
+      "measured": {
+        "p50_ms": 0.13868,
+        "p95_ms": 0.20016849999999978,
+        "p99_ms": 0.24363781000000015,
+        "p99_9_ms": 0.4478620540000079,
+        "max_ms": 3.4316069999999996,
+        "samples": 59000,
+        "mean_ms": 0.14655105,
+        "compute_steps_s": 6823.560800144387,
+        "compute_rtf": 3.4117804000721934,
+        "over_budget_pct": 0.0711864406779661,
+        "late_finish_pct": null
+      }
+    },
+    "after-cpu": {
+      "revision": "dbe5c4342b118e5e3e1a2e0ac6b68922b9afd611",
+      "n": 60000,
+      "dt_s": 0.0005,
+      "warmup_s": 0.5,
+      "versions": {
+        "mujoco": "4.1.0",
+        "newton": "1.9.0",
+        "warp-lang": "1.20.1",
+        "mujoco-warp": "4.1.0"
+      },
+      "scene_sha256": "c251d5d2bd112d52802d047d9ad3a95d54094729656ea1ba0658b57f6e9a68f5",
+      "input_sha256": "bb5eac25873ee7722ed32543c720fd52ec441ee91919b3fb821d1eb1e3e5b1e7",
+      "profile_sha256": "736be5ecfaeaeaadeb2c222ee57797445b9c27351229f06df2ce3a663cb3e155",
+      "contact_steps": 282,
+      "measured": {
+        "p50_ms": 0.11187,
+        "p95_ms": 0.174206,
+        "p99_ms": 0.22079490000000018,
+        "p99_9_ms": 0.4030265320000059,
+        "max_ms": 1.2779319999999998,
+        "samples": 59000,
+        "mean_ms": 0.12051251832203387,
+        "compute_steps_s": 8297.893147729246,
+        "compute_rtf": 4.148946573864623,
+        "over_budget_pct": 0.04745762711864407,
+        "late_finish_pct": null
+      }
+    },
+    "cpu_exact_match": {
+      "pwm": true,
+      "state": true,
+      "external_and_ctrl": true
+    },
+    "before-cuda": {
+      "revision": "d4d5b43291692e2a0a5468dc0b6eb5419e697978",
+      "n": 60000,
+      "dt_s": 0.0005,
+      "warmup_s": 0.5,
+      "versions": {
+        "mujoco": "4.1.0",
+        "newton": "1.9.0",
+        "warp-lang": "1.20.1",
+        "mujoco-warp": "4.1.0"
+      },
+      "scene_sha256": "c251d5d2bd112d52802d047d9ad3a95d54094729656ea1ba0658b57f6e9a68f5",
+      "input_sha256": "bb5eac25873ee7722ed32543c720fd52ec441ee91919b3fb821d1eb1e3e5b1e7",
+      "profile_sha256": "736be5ecfaeaeaadeb2c222ee57797445b9c27351229f06df2ce3a663cb3e155",
+      "contact_steps": 289,
+      "measured": {
+        "p50_ms": 0.301876,
+        "p95_ms": 0.35373299999999996,
+        "p99_ms": 0.40060219,
+        "p99_9_ms": 0.4845189630000037,
+        "max_ms": 1.380089,
+        "samples": 59000,
+        "mean_ms": 0.31242958254237285,
+        "compute_steps_s": 3200.7212372867293,
+        "compute_rtf": 1.6003606186433648,
+        "over_budget_pct": 0.07966101694915254,
+        "late_finish_pct": null
+      }
+    },
+    "after-cuda": {
+      "revision": "dbe5c4342b118e5e3e1a2e0ac6b68922b9afd611",
+      "n": 60000,
+      "dt_s": 0.0005,
+      "warmup_s": 0.5,
+      "versions": {
+        "mujoco": "4.1.0",
+        "newton": "1.9.0",
+        "warp-lang": "1.20.1",
+        "mujoco-warp": "4.1.0"
+      },
+      "scene_sha256": "c251d5d2bd112d52802d047d9ad3a95d54094729656ea1ba0658b57f6e9a68f5",
+      "input_sha256": "bb5eac25873ee7722ed32543c720fd52ec441ee91919b3fb821d1eb1e3e5b1e7",
+      "profile_sha256": "736be5ecfaeaeaadeb2c222ee57797445b9c27351229f06df2ce3a663cb3e155",
+      "contact_steps": 289,
+      "measured": {
+        "p50_ms": 0.29962099999999997,
+        "p95_ms": 0.35318004999999997,
+        "p99_ms": 0.4063207000000001,
+        "p99_9_ms": 0.5093243490000013,
+        "max_ms": 0.9630719999999999,
+        "samples": 59000,
+        "mean_ms": 0.31049329549152543,
+        "compute_steps_s": 3220.6814592146125,
+        "compute_rtf": 1.6103407296073062,
+        "over_budget_pct": 0.1152542372881356,
+        "late_finish_pct": null
+      }
+    },
+    "cuda_exact_match": {
+      "pwm": true,
+      "state": false,
+      "external_and_ctrl": false
+    },
+    "before_cpu_vs_cuda": {
+      "position_m": 0.0029944337450274697,
+      "depth_m": 0.0013654858688733956,
+      "attitude_rad": 0.0009731055908323427,
+      "velocity_mps": 0.0015914710883744325,
+      "angular_rate_rad_s": 0.008324504891205037,
+      "kinetic_j": 0.0019352293773040104,
+      "contact_mismatches": 155,
+      "seconds": 30.0,
+      "smooth": false,
+      "passes": null
+    },
+    "after_cpu_vs_cuda": {
+      "position_m": 0.0029944337450274697,
+      "depth_m": 0.0013654858688733956,
+      "attitude_rad": 0.0009731055908323427,
+      "velocity_mps": 0.0015914710883744325,
+      "angular_rate_rad_s": 0.008324504891205037,
+      "kinetic_j": 0.0019352293773040104,
+      "contact_mismatches": 155,
+      "seconds": 30.0,
+      "smooth": false,
+      "passes": null
+    },
+    "cpu_before_after": {
+      "state": {
+        "rows_with_difference": 0,
+        "max_abs_by_column": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "position_rmse_m": 0.0,
+      "contact_presence_mismatch": 0,
+      "external_and_ctrl": {
+        "rows_with_difference": 0,
+        "max_abs_by_column": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "cuda_before_after": {
+      "state": {
+        "rows_with_difference": 7724,
+        "max_abs_by_column": [
+          0.0,
+          0.0,
+          1.3891340334970526e-19,
+          0.0,
+          0.0,
+          2.5004412602946946e-18,
+          0.0,
+          2.219226321806267e-19,
+          0.0,
+          1.2874900798265365e-19,
+          0.0,
+          5.095750210681871e-18,
+          0.0,
+          6.996492144320521e-19,
+          0.0,
+          0.0
+        ]
+      },
+      "position_rmse_m": 3.2607007263388276e-20,
+      "contact_presence_mismatch": 0,
+      "external_and_ctrl": {
+        "rows_with_difference": 7671,
+        "max_abs_by_column": [
+          0.0,
+          2.6020852139652106e-18,
+          0.0,
+          1.0679391398982219e-17,
+          0.0,
+          4.472333961502706e-19,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "application_cpu_reverse_order": {
+    "after-cpu": {
+      "completed": 120000,
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "compute_ms": {
+        "p50": 0.16874050197657198,
+        "p95": 0.7102994983142706,
+        "p99": 1.1015408041566839,
+        "p99_9": 1.5453716222473417
+      },
+      "max_compute_ms": 3.2124589997692965,
+      "max_lateness_ms": 3.9529417282319623,
+      "device": "cpu",
+      "revision": "dbe5c4342b118e5e3e1a2e0ac6b68922b9afd611",
+      "cuda_graph": false,
+      "step_trace_sha256": "f435cb3e34e594b35dfb17a61fd9055b27bda02e9d1789f958bc9c9e468992a9",
+      "over_budget_pct": 9.090833333333334,
+      "late_finish_pct": 18.473333333333333,
+      "deadline_pass": false,
+      "quality": {
+        "invalid_odometry": 0,
+        "matched_twists": 755,
+        "unmatched_twists": 0,
+        "last_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "clock_gaps": 0,
+        "valid_frd_unpaired": 0,
+        "paired_dvl": 760,
+        "driver_lag_ms": [
+          0.0,
+          30.0,
+          50.0,
+          50.0,
+          60.0
+        ],
+        "timestamps": {
+          "/clock": {},
+          "/dvl/data": {},
+          "/dvl/twist": {},
+          "/bar30/fluid_pressure": {},
+          "/depth/pose": {},
+          "/mavros/imu/data": {
+            "duplicate": 153
+          },
+          "/odometry/filtered": {},
+          "/mavros/state": {
+            "duplicate": 1
+          },
+          "/mavros/rc/out": {}
+        },
+        "interruption": {
+          "start_s": 35.9605,
+          "gap_s": 4.84,
+          "observed_pwm": 96,
+          "observed_states": 5,
+          "active_output_seen": true,
+          "neutral_s": 3.04,
+          "disarmed_s": 3.3400000000000003
+        },
+        "disarmed": true,
+        "ekf_hz": 29.754601226993866,
+        "response_checks": 5,
+        "imu_duplicates": 153,
+        "imu_messages": 3393,
+        "imu_stamps_on_clock": 3393,
+        "consecutive_duplicate_imu_rows": 0
+      }
+    },
+    "before-cpu": {
+      "completed": 120000,
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "compute_ms": {
+        "p50": 0.19891199917765334,
+        "p95": 0.7849694506148807,
+        "p99": 1.2422236092970702,
+        "p99_9": 1.8481460592447558
+      },
+      "max_compute_ms": 3.1739059995743446,
+      "max_lateness_ms": 3.4388051882269792,
+      "device": "cpu",
+      "revision": "d4d5b43291692e2a0a5468dc0b6eb5419e697978",
+      "cuda_graph": false,
+      "step_trace_sha256": "fd55f7f45a871d35d7461035816b086ab8bd446c005fe9b7e6b6d50d817adb33",
+      "over_budget_pct": 10.7875,
+      "late_finish_pct": 25.471666666666668,
+      "deadline_pass": false,
+      "quality": {
+        "invalid_odometry": 0,
+        "matched_twists": 758,
+        "unmatched_twists": 0,
+        "last_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "clock_gaps": 0,
+        "valid_frd_unpaired": 0,
+        "paired_dvl": 763,
+        "driver_lag_ms": [
+          0.0,
+          30.0,
+          50.0,
+          50.0,
+          60.0
+        ],
+        "timestamps": {
+          "/clock": {},
+          "/dvl/data": {},
+          "/dvl/twist": {},
+          "/bar30/fluid_pressure": {},
+          "/depth/pose": {},
+          "/mavros/imu/data": {
+            "duplicate": 136
+          },
+          "/odometry/filtered": {},
+          "/mavros/state": {
+            "duplicate": 1
+          },
+          "/mavros/rc/out": {}
+        },
+        "interruption": {
+          "start_s": 35.9605,
+          "gap_s": 4.84,
+          "observed_pwm": 97,
+          "observed_states": 5,
+          "active_output_seen": true,
+          "neutral_s": 3.06,
+          "disarmed_s": 3.08
+        },
+        "disarmed": true,
+        "ekf_hz": 28.341643879684735,
+        "response_checks": 5,
+        "imu_duplicates": 136,
+        "imu_messages": 3423,
+        "imu_stamps_on_clock": 3423,
+        "consecutive_duplicate_imu_rows": 0
+      }
+    }
+  }
+}
