@@ -5,12 +5,13 @@ const show = (id, value) => $(id).textContent = value;
 const num = (x, d=2) => Number.isFinite(x) ? x.toFixed(d) : "—";
 const teal="#57e1d4", amber="#f6b664", blue="#79baff", muted="#819bad";
 const vehicle=JSON.parse(document.body.dataset.vehicle||"null");
-const sensorCount=vehicle?3:4;
+const sensorCount=vehicle?3:4, hasPool=!vehicle||vehicle.pool;
 if(vehicle){
   document.title="UUV-SIM · "+vehicle.name;
   document.querySelector(".vehicle").textContent=vehicle.name;
   document.querySelector(".calibration-link").hidden=true;
-  $("view3").hidden=$("scan").parentElement.hidden=$("sonar").hidden=true;
+  $("view3").hidden=!hasPool;
+  $("scan").parentElement.hidden=$("sonar").hidden=true;
   show("flatLabel","ATTITUDE · VELOCITY");
   show("motorType",vehicle.channels.length+" thrusters");
 }
@@ -126,14 +127,14 @@ function testTab(test){
 $("manualTab").onclick=()=>testTab(false);
 $("testTab").onclick=()=>testTab(true);
 function switchView(is3D){
-  if(is3D===display3||is3D&&vehicle)return;
+  if(is3D===display3||is3D&&!hasPool)return;
   display3=is3D;
   $("view3").classList.toggle("selected",is3D);$("view2").classList.toggle("selected",!is3D);
   $("views").hidden=!is3D;$("gauges").hidden=is3D;$("flatLabel").hidden=is3D;
   $("loading").hidden=!is3D;
   if(is3D){
     const frame=document.createElement("iframe");
-    frame.title="Viser · BlueROV2";frame.src="/scene?hideViserLogo&darkMode";
+    frame.title="Viser · "+(vehicle?.name||"BlueROV2");frame.src="/scene?hideViserLogo&darkMode";
     frame.addEventListener("load",()=>{
       frame.contentWindow.addEventListener("keydown",e=>{if(e.key==="Escape")stop()});
     });
@@ -141,7 +142,7 @@ function switchView(is3D){
   }else{
     $("scene").querySelector("iframe")?.remove();
   }
-  if(!vehicle)localStorage.setItem("uuv-view",is3D?"3":"2");
+  if(hasPool)localStorage.setItem("uuv-view",is3D?"3":"2");
   drawSoon();
 }
 $("view3").onclick=()=>switchView(true);
@@ -357,5 +358,5 @@ function drawSoon(){
   });
 }
 window.addEventListener("resize",drawSoon);
-switchView(!vehicle&&localStorage.getItem("uuv-view")!=="2");
+switchView(hasPool&&localStorage.getItem("uuv-view")!=="2");
 values();update();connect();

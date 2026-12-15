@@ -75,18 +75,19 @@ def check_motion(sub, process, zenoh_port, motion):
 class CustomConsole(Console):
     """Serve the standard control station with truthful custom-vehicle labels."""
 
-    def __init__(self, pilot, port, vehicle, names):
+    def __init__(self, pilot, port, vehicle, names, *, scene=None):
         super().__init__(pilot, port)
+        self.scene_path = scene
         self.vehicle = vehicle
         self.names = names
 
     def _request(self, ws, request):
         path = urlsplit(request.path).path
-        if path == "/scene" or path.startswith("/calibrat"):
+        if (path == "/scene" and self.scene_path is None) or path.startswith("/calibrat"):
             return ws.respond(404, "The custom vehicle station uses instruments")
         response = super()._request(ws, request)
         if path == "/" and response is not None and response.status_code == 200:
-            data = escape(json.dumps(dict(name=self.vehicle, channels=self.names)))
+            data = escape(json.dumps(dict(name=self.vehicle, channels=self.names, pool=self.scene_path is not None)))
             response.body = response.body.replace(b"<body>", f'<body data-vehicle="{data}">'.encode(), 1)
             del response.headers["Content-Length"]
             response.headers["Content-Length"] = str(len(response.body))
@@ -94,7 +95,7 @@ class CustomConsole(Console):
 
 
 def run_station(sub, process, zenoh_port, station_port, info):
-    """Run an instruments-only control station on localhost."""
+    """Display the generated scene and instruments on localhost."""
     import zenoh
     from uuv_mujoco.pilot import Options, Pilot, ROOT
     from uuv_mujoco.viser_app import _request_servo_stream
@@ -108,7 +109,9 @@ def run_station(sub, process, zenoh_port, station_port, info):
         pilot = Pilot(sub, process, link, Options(engine="mujoco", zenoh_port=zenoh_port))
         with link.declare_subscriber(ROOT + "*", pilot.receive):
             try:
-                asyncio.run(CustomConsole(pilot, station_port, info["name"], info["mixer"]["channels"]).run())
+                scene = info["scene"] if info["mixer"]["pool_view"] else None
+                console = CustomConsole(pilot, station_port, info["name"], info["mixer"]["channels"], scene=scene)
+                asyncio.run(console.run())
             finally:
                 if pilot.busy and pilot.phase != "Disarming":
                     pilot.stop()
@@ -119,7 +122,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--check", action="store_true", help="Connect and check servo and flight-controller telemetry, then exit")
     parser.add_argument("--check-motion", action="store_true", help="Also run a bounded local forward pulse and disarm")
-    parser.add_argument("--station", action="store_true", help="Open a localhost instruments-only manual-control station")
+    parser.add_argument("--station", action="store_true", help="Open the local control station with the generated model and live instruments")
     parser.add_argument("--station-port", type=int, default=8779)
     parser.add_argument("--pulse", choices=("Forward", "Reverse", "Right", "Left", "Up", "Down",
                                              "Yaw R", "Yaw L", "Roll R", "Roll L"),

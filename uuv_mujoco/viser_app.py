@@ -102,6 +102,7 @@ class Console:
         self.vehicles = VehicleJobs()
         self.owner = None
         self.viewer = self.scene = None
+        self.scene_path = SCENE
         self.show_path = True
         self.samples = deque(maxlen=24)
         self.screen = {}
@@ -204,7 +205,7 @@ class Console:
             self.viewer = viser.ViserServer(host="127.0.0.1", port=self.port+1, verbose=False)
             self.viewer.gui.configure_theme(dark_mode=True, show_logo=False, show_share_button=False)
             self.viewer.gui.main_panel.minimize()
-            self.scene = PoolScene(self.viewer, SCENE)
+            self.scene = PoolScene(self.viewer, self.scene_path)
 
     async def _render(self, ws):
         from websockets.asyncio.client import connect

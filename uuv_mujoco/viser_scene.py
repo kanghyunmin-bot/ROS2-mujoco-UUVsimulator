@@ -48,7 +48,9 @@ class PoolScene:
             raise RuntimeError("MJCF contains no visible vehicle meshes")
         floor = m.geom("pool_floor")
         x, y = floor.size[:2]
-        low = float(floor.pos[2] + floor.size[2])
+        # A plane's final size is a rendering scale. Box floors have a physical half-height.
+        plane = int(floor.type[0]) == mj.mjtGeom.mjGEOM_PLANE
+        low = float(floor.pos[2] + (0. if plane else floor.size[2]))
         height = -low
         self.pool_center = np.array([0., 0., low/2])
         grid = dict(cell_size=.25, section_size=1., cell_color=(29, 87, 108),

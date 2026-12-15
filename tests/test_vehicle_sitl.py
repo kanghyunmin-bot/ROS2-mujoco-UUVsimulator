@@ -102,3 +102,27 @@ def test_vectored_example_builds_six_validated_channels(tmp_path):
     (output / "vehicle/profiles.json").write_text("{}")
     with pytest.raises(ValueError, match="changed"):
         configuration(output)
+
+
+def test_custom_renderer_uses_the_generated_scene_when_supported(tmp_path):
+    import numpy as np
+    import mujoco
+    from unittest.mock import MagicMock
+    from uuv_mujoco.viser_scene import PoolScene
+
+    scene, spec = vehicle(tmp_path)
+    assert validate_vectored(scene, spec)["pool_view"]
+    names = [item["name"] for item in spec["thrusters"]]
+    console = CustomConsole(None, 8779, "Generated", names, scene=scene)
+    assert console.scene_path == scene
+    server = MagicMock()
+    view = PoolScene(server, console.scene_path)
+    model = mujoco.MjModel.from_xml_path(str(scene))
+    frame = np.r_[.1, 0., model.qpos0, np.zeros(6)]
+    frame[2] = .32
+    view.draw(frame)
+    assert view.center[0] == pytest.approx(.32)
+    assert view.model.nmesh == 1 and view.model.nu == 6
+    assert view.pool_center[2] == pytest.approx(-4.)
+    scene.write_text(scene.read_text().replace("pool_floor", "other_floor"))
+    assert not validate_vectored(scene, spec)["pool_view"]

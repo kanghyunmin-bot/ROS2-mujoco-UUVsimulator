@@ -62,13 +62,18 @@ def validate_vectored(scene: str | Path, manifest: dict) -> dict:
     joint = model.joint("world_joint")
     if int(model.body_jntadr[body.id]) != joint.id or int(model.jnt_type[joint.id]) != int(mujoco.mjtJoint.mjJNT_FREE):
         raise ValueError("VECTORED requires the free world_joint")
+    if model.nu != 6 or model.nq != 7:
+        raise ValueError("VECTORED requires a single rigid vehicle with exactly six motors")
     wrench = []
     for i, name in enumerate(names):
         item = manifest["thrusters"][i]
         if any(k not in item for k in ("pwm_sign", "forward_sign", "spin_sign")):
             raise ValueError(f"{name} requires explicit motor signs")
         site, motor = model.site("thr_" + name), model.actuator(name)
-        if int(model.site_bodyid[site.id]) != body.id or int(model.actuator_trnid[motor.id, 0]) != site.id:
+        if (int(model.site_bodyid[site.id]) != body.id
+                or model.actuator_trntype[motor.id] != mujoco.mjtTrn.mjTRN_SITE
+                or int(model.actuator_trnid[motor.id, 0]) != site.id
+                or int(model.actuator_trnid[motor.id, 1]) != -1):
             raise ValueError(f"{name} must actuate a site directly attached to base_link")
         gear = np.asarray(motor.gear)
         if not np.allclose(gear[3:], 0) or not np.isclose(np.linalg.norm(gear[:3]), 1):
@@ -98,7 +103,20 @@ def validate_vectored(scene: str | Path, manifest: dict) -> dict:
     mujoco.mju_quat2Mat(matrix, dvl.quat)
     if not np.allclose(matrix.reshape(3, 3)[:, 2], [0, 0, -1], atol=1e-6):
         raise ValueError("VECTORED SITL requires the DVL site axis to face down")
-    return {"channels": list(names), "pwm_signs": list(signs), "wrench_flu": w.tolist()}
+    # The Viser pool draws a centered, horizontal floor and visible body meshes.
+    floor_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "pool_floor")
+    floor_ok = (floor_id >= 0 and model.geom_bodyid[floor_id] == 0
+                and model.geom_type[floor_id] in (int(mujoco.mjtGeom.mjGEOM_PLANE), int(mujoco.mjtGeom.mjGEOM_BOX))
+                and np.allclose(model.geom_pos[floor_id, :2], 0)
+                and model.geom_pos[floor_id, 2] < 0 and np.all(model.geom_size[floor_id, :2] > 0)
+                and np.allclose(model.geom_quat[floor_id, 1:], 0))
+    visible_mesh = any(
+        model.geom_bodyid[i] == body.id and model.geom_type[i] == mujoco.mjtGeom.mjGEOM_MESH
+        and (model.mat_rgba[mat, 3] if mat >= 0 else model.geom_rgba[i, 3]) > 0
+        for i, mat in enumerate(model.geom_matid)
+    )
+    return {"channels": list(names), "pwm_signs": list(signs), "wrench_flu": w.tolist(),
+            "pool_view": bool(floor_ok and visible_mesh)}
 
 
 def runtime_thruster_mapping(args):
