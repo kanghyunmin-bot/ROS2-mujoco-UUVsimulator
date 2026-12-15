@@ -28,7 +28,7 @@ Choose **Instruments** to turn off the 3D stream and see attitude, horizontal ve
 
 ## Import a vehicle and calibrate it
 
-Select **Calibration** or run `make viser ARGS="--calibration-only"` to work offline. The [vehicle import guide](docx/vehicle-lab.md) covers 3D models, ROS 2 recordings, the synthetic example, CPU calibration, optional DFKI CUDA screening and saved replays.
+Select **Calibration** or run `make viser ARGS="--calibration-only"` to work offline. Choose **Create from model and bags** to assemble an input folder and review missing physical data. The [vehicle import guide](docx/vehicle-lab.md) covers ROS 2 bag checks, CPU calibration, optional CUDA screening and saved replays. The [six-motor example](docx/vehicle-lab.md#local-ardusub-and-viser) also supports local ArduSub control with the generated 3D model.
 
 ## Connect from a Mac over SSH
 
@@ -51,7 +51,7 @@ per-step deadlines even at an average 2 kHz. For experimental RTX execution,
 use `make viser DEVICE=cuda` or `make research DEVICE=cuda ARGS="--check"`.
 The station reports the execution device. CUDA uses Newton/MJWarp with
 resident thrust and hull loads. `GRAPH=0` selects plain kernel launches.
-The default remains CPU.
+The default remains CPU. Viser waits for a measured CUDA clock ratio of at least 0.8 before starting a maneuver. See [the timing and deadline results](docx/vehicle-lab.md#live-gpu-timing).
 See the [UT27 follow-up measurements](docx/validation/ut27-follow-up.md)
 for the depth refit, repeated closed-loop timing and remaining limits.
 Direct CUDA lost the flight-controller connection in the three
