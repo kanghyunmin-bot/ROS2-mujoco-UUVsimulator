@@ -14,6 +14,8 @@ def add_profile_args(
     thruster_perf_path: Path,
 ) -> None:
     parser.add_argument("--vehicle-manifest", help="Custom vehicle JSON motor mapping")
+    parser.add_argument("--sitl-mixer", choices=("vectored",), default=None,
+                        help="Explicitly validate a custom vehicle against the local ArduSub VECTORED mixer")
     parser.add_argument("--vehicle", choices=("bluerov2_standard", "custom"), default="bluerov2_standard")
     parser.add_argument(
         "--pwm-layout", choices=("standard", "dfki"), default="standard",

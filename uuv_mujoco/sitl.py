@@ -94,7 +94,7 @@ def simulation(ardupilot_root, *, sdk_port=14540, sim_port=9002, ros2=False,
     if not binary.is_file() or not defaults.is_file():
         raise FileNotFoundError(f"Expected {binary} and {defaults}")
     for arg in sim_args:
-        if arg.startswith(("--sitl", "--unpaced", "--ros2-mavros-compat", "--ros2-real-pkg-compat")):
+        if arg != "--sitl-mixer" and arg.startswith(("--sitl", "--unpaced", "--ros2-mavros-compat", "--ros2-real-pkg-compat")):
             raise ValueError(f"{arg} conflicts with the managed MAVSDK session")
     _ports(sdk_port, sim_port)
     if qgc and 14550 in (sim_port, sim_port + 1, sdk_port):

@@ -4,6 +4,16 @@ const $$ = sel => [...document.querySelectorAll(sel)];
 const show = (id, value) => $(id).textContent = value;
 const num = (x, d=2) => Number.isFinite(x) ? x.toFixed(d) : "—";
 const teal="#57e1d4", amber="#f6b664", blue="#79baff", muted="#819bad";
+const vehicle=JSON.parse(document.body.dataset.vehicle||"null");
+const sensorCount=vehicle?3:4;
+if(vehicle){
+  document.title="UUV-SIM · "+vehicle.name;
+  document.querySelector(".vehicle").textContent=vehicle.name;
+  document.querySelector(".calibration-link").hidden=true;
+  $("view3").hidden=$("scan").parentElement.hidden=$("sonar").hidden=true;
+  show("flatLabel","ATTITUDE · VELOCITY");
+  show("motorType",vehicle.channels.length+" thrusters");
+}
 let socket, state, received=-Infinity, manual=false, pending=false, paused=null;
 let seconds=10, cursor=null, raf=0, display3;
 function send(action, more={}) {
@@ -116,7 +126,7 @@ function testTab(test){
 $("manualTab").onclick=()=>testTab(false);
 $("testTab").onclick=()=>testTab(true);
 function switchView(is3D){
-  if(is3D===display3)return;
+  if(is3D===display3||is3D&&vehicle)return;
   display3=is3D;
   $("view3").classList.toggle("selected",is3D);$("view2").classList.toggle("selected",!is3D);
   $("views").hidden=!is3D;$("gauges").hidden=is3D;$("flatLabel").hidden=is3D;
@@ -131,17 +141,19 @@ function switchView(is3D){
   }else{
     $("scene").querySelector("iframe")?.remove();
   }
-  localStorage.setItem("uuv-view",is3D?"3":"2");drawSoon();
+  if(!vehicle)localStorage.setItem("uuv-view",is3D?"3":"2");
+  drawSoon();
 }
 $("view3").onclick=()=>switchView(true);
 $("view2").onclick=()=>switchView(false);
 $$("[data-camera]").forEach(b=>b.onclick=()=>send(b.dataset.camera));
 $("trail").onclick=()=>send("trail",{value:!state?.trail});
 
-const rows=["FR","FL","RR","RL","VR","VL"].map((label,i)=>{
+const rows=(vehicle?.channels||["FR","FL","RR","RL","VR","VL"]).map((label,i)=>{
   const row=document.createElement("div");row.className="row";
-  row.innerHTML="<span>T"+(i+1)+"<em>"+label+"</em></span><span class='track'><i></i></span><span>—</span><span>—</span>";
-  row.title=["Front right","Front left","Rear right","Rear left","Vertical right","Vertical left"][i];
+  row.innerHTML="<span>T"+(i+1)+"<em></em></span><span class='track'><i></i></span><span>—</span><span>—</span>";
+  row.querySelector("em").textContent=label;
+  row.title=vehicle?label:["Front right","Front left","Rear right","Rear left","Vertical right","Vertical left"][i];
   $("rows").append(row);return row;
 });
 function chip(id,word,tone=""){
@@ -161,6 +173,7 @@ function update(){
   show("arm",manual?"Center sticks":s.phase==="Arming"?"Arming…":"Start control");
   show("hint",!ok?"Connecting…":manual?"Release to center · Disarms after 30 s idle":
     s.phase==="Arming"?"Waiting for ArduSub":s.phase==="Disarming"?"Disarming…":
+    s.device==="cuda"&&!s.enabled&&s.armed===false?s.status:
     !ready&&!s.mine?"Another client has control":"Start control, then drag a stick");
   $("testTab").disabled=!ready&&!!s.manual;
   $("manualTab").disabled=!ready&&!s.manual&&ok;
@@ -172,7 +185,7 @@ function update(){
   show("lastResult",r?(r.passed?"Pass · ":"Check · ")+r.motion+" "+num(r.delta,3)+" "+r.unit:"Choose a direction to test it separately");
   const count=s.sensor_seq?.filter(v=>v!=null).length||0;
   chip("armStatus",!ok?"Offline":armed?"Armed":s.phase==="Warmup"?"Warming up":"Disarmed",armed?"warn":"");
-  chip("link",ok?"Zenoh "+count+"/4":"Connecting",ok&&count===4?"good":"warn");
+  chip("link",ok?"Zenoh "+count+"/"+sensorCount:"Connecting",ok&&count===sensorCount?"good":"warn");
   show("engine",(s.engine==="newton-mujoco"?"SolverMuJoCo":s.engine==="newton"?"Newton":"MuJoCo")+" · "+(s.device==="cuda"?"CUDA"+(s.cuda_graph?" Graph":" Plain"):"CPU"));
   show("time",s.sim!=null?new Date(s.sim/1e6).toISOString().substring(11,19):"--:--:--");
   show("rtf","RTF "+num(s.rtf,3));
@@ -344,5 +357,5 @@ function drawSoon(){
   });
 }
 window.addEventListener("resize",drawSoon);
-switchView(localStorage.getItem("uuv-view")!=="2");
+switchView(!vehicle&&localStorage.getItem("uuv-view")!=="2");
 values();update();connect();
