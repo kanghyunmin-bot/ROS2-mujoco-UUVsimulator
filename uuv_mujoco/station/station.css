@@ -7,6 +7,8 @@ header{height:clamp(56px,7.2vh,82px);gap:1.4vw}
 .brand{font-size:1.45rem;font-weight:750;letter-spacing:-.025em;gap:10px}
 .brand svg{width:36px;fill:none;stroke:var(--mint);stroke-width:2.8}
 .vehicle{padding-left:1.4vw;border-left:1px solid #395262;gap:10px;font-weight:600}
+.calibration-link{color:#afcbd8;text-decoration:none;border:1px solid #30495b;border-radius:6px;padding:6px 10px;font-size:.86rem}
+.calibration-link:hover,.calibration-link:focus-visible{color:var(--mint);border-color:var(--mint);outline:none}
 .spacer{flex:1}
 small,label,.source,.foot,.power,.chartHead{font-size:.86rem;color:#9fb5c8}
 small,.source,.chip,output,.stats b,.power b,.row,.chartHead b,.chartHead small,.foot,#rpy,#uv,#bearing{font-family:var(--mono);font-variant-numeric:tabular-nums}

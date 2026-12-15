@@ -9,6 +9,7 @@ import signal
 import time
 from urllib.parse import urlsplit
 
+from .calibration_jobs import VehicleJobs
 from .physics.engines import DEFAULT_ENGINE, ENGINES
 from .pilot import MOVES, Options, SCENE, bench
 from .viser_scene import PoolScene
@@ -84,8 +85,10 @@ def _request_servo_stream(sub):
 class Console:
     """Coordinate one operator and any number of observers on one SSH forward."""
 
-    def __init__(self, pilot, port):
+    def __init__(self, pilot, port, *, offline=False):
+        self.offline = offline
         self.pilot, self.port = pilot, port
+        self.vehicles = VehicleJobs()
         self.owner = None
         self.viewer = self.scene = None
         self.show_path = True
@@ -213,7 +216,10 @@ class Console:
     async def _handle(self, ws):
         from websockets.exceptions import ConnectionClosed
         try:
-            if urlsplit(ws.request.path).path == "/scene":
+            path = urlsplit(ws.request.path).path
+            if path == "/calibrate":
+                await self.vehicles.websocket(ws)
+            elif path == "/scene":
                 await self._render(ws)
             else:
                 await self._control(ws)
@@ -228,12 +234,20 @@ class Console:
             return ws.respond(403, "Localhost only")
         path = urlsplit(request.path).path
         if request.headers.get("Upgrade", "").lower() == "websocket":
-            if path in ("/control", "/scene") and request.headers.get("Origin") == f"http://{host}":
+            allowed = ("/calibrate",) if self.offline else (
+                "/calibrate", "/control", "/scene")
+            if path in allowed and request.headers.get("Origin") == f"http://{host}":
                 return None
             return ws.respond(403, "Local station only")
         if path == "/health":
             return ws.respond(200, "uuv-sim-station")
-        if path == "/scene":
+        if path == "/" and self.offline:
+            path = "/calibration"
+        if path in ("/calibration", "/calibration.js", "/calibration.css"):
+            mime = {"/calibration": "text/html", "/calibration.css": "text/css",
+                    "/calibration.js": "text/javascript"}[path]
+            data = (STATIC / ("calibration.html" if path == "/calibration" else path[1:])).read_bytes()
+        elif path == "/scene":
             import viser
             data = (Path(viser.__file__).parent / "client/build/index.html").read_bytes()
             mime = "text/html"
@@ -256,10 +270,13 @@ class Console:
                              select_subprotocol=protocol, compression=None, max_size=65536,
                              close_timeout=1, ping_timeout=10):
                 print(f"[station] http://127.0.0.1:{self.port}/", flush=True)
+                if self.offline:
+                    await asyncio.Future()
                 while True:
                     self.update()
                     await asyncio.sleep(.01)
         finally:
+            self.vehicles.stop()
             if self.viewer:
                 self.viewer.stop()
 
@@ -268,6 +285,7 @@ def main():
     """Start local SITL with a manual control station on the forwarded port."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--calibration-only", action="store_true", help="Serve offline builds without starting SITL")
     parser.add_argument("--engine", choices=ENGINES, default=DEFAULT_ENGINE)
     parser.add_argument("--profile", default="bluerov2_cfd")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
@@ -287,6 +305,9 @@ def main():
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, shutdown)
     try:
+        if args.calibration_only:
+            asyncio.run(Console(None, args.port, offline=True).run())
+            return
         with bench(options) as pilot:
             _request_servo_stream(pilot.sub)
             asyncio.run(Console(pilot, args.port).run())

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calibration · UUV-SIM</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/calibration.css">
+<script defer src="/calibration.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="UUV-SIM station">
+    <svg viewBox="0 0 45 32" aria-hidden="true"><path d="M1 4h7l7 7h15l7-7h7M2 13h7l7 7h13l7-7h7M15 28h15"/></svg>
+    <span>UUV-SIM</span>
+  </a>
+  <span class="top-divider"></span><span class="top-title">Vehicle calibration</span>
+  <span class="top-space"></span>
+  <span class="connection" id="connection" role="status"><i></i>Connecting</span>
+  <a class="back" href="/">← Station</a>
+</header>
+<main>
+  <div class="intro">
+    <div><div class="eyebrow">REAL2SIM WORKSPACE</div><h1>Build a calibrated vehicle</h1>
+    <p>Inspect your model and recorded trials, then compare simulation against measured motion.</p></div>
+    <div class="offline"><span class="status-dot"></span> LOCAL SIMULATION <span class="offline-detail">· Offline replay</span></div>
+  </div>
+  <div class="steps" aria-label="Calibration workflow">
+    <div class="step active" id="step-input"><span>01</span><b>Inspect inputs</b></div>
+    <div class="step" id="step-build"><span>02</span><b>Build &amp; calibrate</b></div>
+    <div class="step" id="step-review"><span>03</span><b>Review results</b></div>
+  </div>
+  <div class="layout">
+    <section class="panel setup">
+      <div class="section-head"><div><span class="kicker">01 / INPUT</span><h2>Vehicle and recordings</h2></div><span class="pill" id="input-state">Not inspected</span></div>
+      <p class="description">Enter a local input folder containing the model, vehicle settings and recorded ROS 2 trials.</p>
+      <form id="inspect-form">
+        <label for="source">Vehicle data folder</label>
+        <div class="input-action"><input id="source" type="text" placeholder="/home/user/vehicles/my-rov" autocomplete="off" required><button class="button secondary" id="inspect" type="submit">Inspect inputs</button></div>
+        <p class="hint">Use a local absolute path or a path relative to the project folder.</p>
+      </form>
+      <div class="diagnostic" id="diagnostic" role="status" aria-live="polite" hidden></div>
+      <div class="inspect-content" id="inspect-content" hidden>
+        <div class="summary-grid">
+          <div><span>Vehicle</span><b id="vehicle-name">—</b></div>
+          <div><span>Source</span><b id="source-kind">—</b></div>
+          <div><span>Model</span><b id="model">—</b></div>
+          <div><span>Trials</span><b id="trials">—</b></div>
+        </div>
+        <div class="preview-head"><h3>Geometry preview</h3><span>TOP VIEW · FLU</span></div>
+        <div class="preview">
+          <svg id="geometry" viewBox="0 0 420 164" role="img" aria-label="Vehicle bounds and thruster positions from above"></svg>
+          <div class="preview-caption" id="geometry-caption">Bounds unavailable</div>
+        </div>
+        <div class="inventory-grid">
+          <div><h3>Thrusters <span id="thruster-count">0</span></h3><div id="thrusters" class="inventory"></div></div>
+          <div><h3>Sensors <span id="sensor-count">0</span></h3><div id="sensors" class="inventory"></div></div>
+        </div>
+        <div class="topics-head"><h3>Recorded topics</h3><span id="bag-count"></span></div>
+        <div id="bags" class="bag-list"></div>
+        <details class="advanced">
+          <summary>Topic mapping and vehicle settings <span>EDIT JSON</span></summary>
+          <p>Use exact topic names. Settings override the input metadata for this build.</p>
+          <label for="mapping">Topic mapping</label>
+          <textarea id="mapping" rows="5" spellcheck="false" aria-describedby="mapping-help">{}</textarea>
+          <p class="hint" id="mapping-help">Roles include rc-out, pressure2, attitude, battery and velocity.</p>
+          <label for="overrides">Vehicle settings</label>
+          <textarea id="overrides" rows="7" spellcheck="false">{}</textarea>
+          <p class="hint">Review units, coordinate frames, thruster channels and sensor mounts before building.</p>
+          <button class="button secondary small" id="reinspect" type="button">Apply and inspect again</button>
+        </details>
+      </div>
+    </section>
+    <div class="right-column">
+      <section class="panel build">
+        <div class="section-head"><div><span class="kicker">02 / COMPUTE</span><h2>Build &amp; calibrate</h2></div><span class="pill" id="job-badge">Idle</span></div>
+        <p class="description">Fit a candidate using training trials and evaluate it on the assigned validation trials.</p>
+        <form id="build-form">
+          <label for="run-name">Run name</label>
+          <input id="run-name" type="text" placeholder="my-rov-01" autocomplete="off" pattern="[A-Za-z0-9][A-Za-z0-9_-]*" required>
+          <p class="hint">A unique name using letters, numbers, underscores or hyphens.</p>
+          <div class="options">
+            <div><label for="device">Compute device</label><select id="device"><option value="cpu">CPU</option><option value="cuda">CUDA · supported DFKI input</option></select></div>
+            <div><label for="jobs">CPU workers</label><input id="jobs" type="number" min="1" max="8" value="2"></div>
+            <div><label for="evaluations">Fit evaluations</label><input id="evaluations" type="number" min="1" max="100" value="35"></div>
+          </div>
+          <div class="button-row"><button class="button primary" id="build" type="submit" disabled>Build &amp; calibrate <span>↗</span></button><button class="button danger" id="stop" type="button" disabled>Stop</button></div>
+        </form>
+        <div class="job-log"><div class="log-title"><span>JOB OUTPUT</span><span id="job-name">Waiting for a job</span></div><pre id="log" aria-live="polite">Inspect inputs to get started.</pre></div>
+      </section>
+      <section class="panel results">
+        <div class="section-head"><div><span class="kicker">03 / RESULTS</span><h2>Saved runs</h2></div><button class="button ghost small" id="refresh" type="button">↻ Refresh</button></div>
+        <p class="description">Review the candidate before selecting it for offline replay.</p>
+        <label for="run-select">Run</label>
+        <div class="input-action"><select id="run-select" aria-label="Saved run"><option value="">No saved runs</option></select><button class="button secondary" id="open" type="button" disabled>View results</button></div>
+        <div class="active-row"><span>Active offline vehicle</span><b id="active">None</b></div>
+        <div class="button-row result-actions"><button class="button secondary" id="activate" type="button" disabled>Select vehicle</button><button class="button secondary" id="replay" type="button" disabled>Replay</button><button class="button ghost" id="rollback" type="button" disabled>Restore previous</button></div>
+        <div id="result" hidden>
+          <div class="result-title"><div><span class="kicker">COMPARISON</span><h3 id="result-title">Run</h3></div><span class="pill" id="review"></span></div>
+          <div class="metric-legend"><span><i class="swatch baseline"></i>Baseline</span><span><i class="swatch candidate"></i>Candidate</span></div>
+          <div id="metrics" class="metrics"></div>
+          <div id="notes" class="notes"></div>
+          <p id="result-path" class="hint path"></p>
+          <p id="result-trials" class="hint"></p>
+        </div>
+        <div id="result-empty" class="empty"><span>◎</span><p>No results selected yet</p><small>Completed calibrations will appear here.</small></div>
+      </section>
+    </div>
+  </div>
+  <footer><span>UUV-SIM · Real2Sim</span><span>Profiles are selected for offline replay.</span><span id="workspace"></span></footer>
+</main>
+</body>
+</html>
