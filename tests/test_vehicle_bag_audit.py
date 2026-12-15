@@ -52,3 +52,13 @@ def test_audit_uses_measured_voltage_range_not_extrapolation(tmp_path):
     result = vehicle_bag_audit.audit(bag, motor_count=6, velocity_frame='body_flu', curve=performance)
     assert result['thrust_voltage_range_v'] == [10., 14.]
     assert any('voltage' in b for b in result['blockers'])
+
+
+def test_no_matching_topics_produces_a_report(tmp_path):
+    bag = make_bag(tmp_path / 'bag')
+    result = vehicle_bag_audit.audit(
+        bag, motor_count=6, velocity_frame='body_flu', curve=curve(tmp_path),
+        mapping={role: '/absent' for role in vehicle_bag_audit.ROLE_TYPES},
+    )
+    assert not result['strict_import_eligible'] and not result['roles']
+    assert len(result['blockers']) == len(vehicle_bag_audit.ROLE_TYPES)

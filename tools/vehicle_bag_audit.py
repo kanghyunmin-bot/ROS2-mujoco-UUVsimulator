@@ -60,7 +60,10 @@ def audit(path, *, motor_count, velocity_frame, curve, mapping=None, max_gap_s=.
         frames, channels, errors = {}, {}, {}
         for role in roles:
             frames[role], channels[role], errors[role] = Counter(), Counter(), Counter()
-        for connection, ns, raw in reader.messages(connections=[c for c in reader.connections if c.id in selected]):
+        # An empty connection filter tells rosbags to read every topic.
+        connections = [c for c in reader.connections if c.id in selected]
+        messages = reader.messages(connections=connections) if connections else ()
+        for connection, ns, raw in messages:
             role = selected[connection.id]
             item = roles[role]
             msg = reader.deserialize(raw, connection.msgtype)
