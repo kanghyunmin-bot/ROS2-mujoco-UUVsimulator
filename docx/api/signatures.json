@@ -258,7 +258,7 @@
   "sitl.main": "()",
   "sitl.simulation": "@contextmanager (ardupilot_root, *, sdk_port=14540, sim_port=9002, ros2=False, qgc=False, sim_args=())",
   "viser_app.Console": "class()",
-  "viser_app.Console.__init__": "(self, pilot, port)",
+  "viser_app.Console.__init__": "(self, pilot, port, *, offline=False)",
   "viser_app.Console.command": "(self, client, msg)",
   "viser_app.Console.run": "async (self)",
   "viser_app.Console.update": "(self)",

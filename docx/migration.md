@@ -1,5 +1,12 @@
 # Migration guide
 
+## Offline vehicle calibration
+
+Existing calls to `viser_app.Console(pilot, port)` keep the live station behavior.
+The new keyword-only `offline=False` accepts `True` to serve calibration without a pilot.
+Use `make viser ARGS="--calibration-only"` for this mode. The [vehicle calibration guide](vehicle-lab.md)
+describes the optional import file and the existing version 1 package route.
+
 ## Optional CUDA execution
 
 The two trailing fields on `pilot.Options` are `device="cpu"` and

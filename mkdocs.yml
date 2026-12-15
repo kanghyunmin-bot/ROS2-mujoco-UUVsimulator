@@ -23,6 +23,7 @@ theme:
     - content.action.edit
 nav:
   - Getting started: index.md
+  - Vehicle calibration: vehicle-lab.md
   - Communication and validation: communication.md
   - Architecture and design decisions: architecture.md
   - Python API: api/python.md

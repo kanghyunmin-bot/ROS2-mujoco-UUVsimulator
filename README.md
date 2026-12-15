@@ -26,6 +26,10 @@ Choose **Instruments** to turn off the 3D stream and see attitude, horizontal ve
 
 [View the Viser pool alongside live instruments](docx/validation/station-3d.jpg)
 
+## Import a vehicle and calibrate it
+
+Select **Calibration** or run `make viser ARGS="--calibration-only"` to work offline. The [vehicle import guide](docx/vehicle-lab.md) covers 3D models, ROS 2 recordings, the synthetic example, CPU calibration, optional DFKI CUDA screening and saved replays.
+
 ## Connect from a Mac over SSH
 
 Viser listens on the Ubuntu loopback interface. Verify the server key on your first SSH connection, then run [UUV-SIM-Web.command](tools/UUV-SIM-Web.command) and enter the SSH target. To forward the port manually, substitute your username and hostname below.
