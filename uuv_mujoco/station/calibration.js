@@ -195,8 +195,7 @@ function renderInspection(data, preserveEdits) {
     $("overrides").value = JSON.stringify(data.settings || {}, null, 2);
   }
   const onboard = data.kind === "dfki";
-  $("device").querySelector('[value="cuda"]').disabled = !onboard;
-  if (!onboard) $("device").value = "cpu";
+
   $("evaluations").disabled = onboard;
   $("inspect-content").hidden = false;
   state.inspected = errors.length === 0;
@@ -216,6 +215,8 @@ function updateControls() {
   const running = state.status && state.status.job && state.status.job.state === "running";
   const selection = selectedRun();
   $("build").disabled = !state.inspected || !!running;
+  $("draft-create").disabled = !!running;
+  $("draft-stop").disabled = !running;
   $("inspect").disabled = !!running;
   $("reinspect").disabled = !!running;
   $("stop").disabled = !running;
@@ -229,6 +230,12 @@ function renderStatus(data) {
   state.status = data || {};
   const job = state.status.job;
   const running = job && job.state === "running";
+  if (job && job.action === "draft" && job.state === "completed" && job.source && state.lastDraft !== job.source) {
+    state.lastDraft = job.source;
+    $("source").value = job.source;
+    $("source").dispatchEvent(new Event("input"));
+    queueMicrotask(() => inspect(false));
+  }
   text("workspace", state.status.workspace);
   text("active", state.status.active || "None");
   text("job-name", job ? (job.name || "Job") + " · " + (job.action || "build") : "Waiting for a job");
@@ -284,7 +291,12 @@ function renderResult(data) {
   }
   if (!node.children.length) node.append(item("p", "hint", "No comparable metrics were reported."));
   const notes = ["Selected profile · " + data.selected];
-  if (data.device === "cuda") {
+  if (data.cuda_screen) {
+    const screen = data.cuda_screen;
+    notes.push(screen.motor_order.length + " motors · " + screen.candidates + " CUDA candidates · "
+      + screen.windows + " training windows");
+    notes.push(screen.limitation);
+  } else if (data.device === "cuda") {
     notes.push(data.worlds + " CUDA worlds · " + Math.round(data.gpu_vehicle_steps_per_s).toLocaleString("en-US")
       + " vehicle steps/s during screening · Final scores on CPU");
   }
@@ -323,6 +335,22 @@ async function inspect(preserveEdits = false) {
   }
 }
 
+$("draft-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  try {
+    const lines = id => $(id).value.split("\n").map(value => value.trim()).filter(Boolean);
+    const payload = {name: $("draft-name").value.trim(), model: $("draft-model").value.trim(),
+      train: lines("draft-train"), holdout: lines("draft-holdout"),
+      scale: $("draft-scale").value, frame: $("draft-frame").value,
+      template: $("draft-template").value.trim()};
+    renderStatus(await request("draft", payload));
+    notice("Creating the input folder. Progress and errors appear in Job Output.");
+  } catch (error) { notice(error.message, "error"); }
+});
+$("draft-stop").addEventListener("click", async () => {
+  try { renderStatus(await request("stop")); notice(""); }
+  catch (error) { notice(error.message, "error"); }
+});
 $("inspect-form").addEventListener("submit", event => { event.preventDefault(); inspect(false); });
 $("reinspect").addEventListener("click", () => inspect(true));
 $("source").addEventListener("input", () => {

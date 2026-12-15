@@ -56,3 +56,39 @@ def test_offline_station_disallows_control_and_cross_origin_jobs():
     req.path = "/calibrate"
     headers["Origin"] = "http://example.org"
     assert console._request(ws, req) == 403
+
+
+def test_draft_job_creates_inspectable_input_and_rejects_reuse(tmp_path):
+    from tools.vehicle_example import create
+
+    source = tmp_path / 'source'
+    create(source)
+    lab = VehicleJobs(tmp_path / 'workspace')
+    payload = dict(action='draft', name='sample', model=str(source / 'model/hull.stl'),
+                   train=[f'pulse={source / "bags/pulse"}'], holdout=[f'turn={source / "bags/turn"}'],
+                   template=str(source / 'import.json'))
+    try:
+        status = lab.handle(payload)
+        assert status['job']['state'] == 'running' and status['job']['action'] == 'draft'
+        with pytest.raises(ValueError, match='already running'):
+            lab.handle(payload)
+        lab.process.wait(timeout=30)
+        status = lab.handle(dict(action='status'))
+        assert status['job']['state'] == 'completed'
+        assert status['job']['source'] == str(lab.root / 'inputs/sample')
+        result = lab.handle(dict(action='inspect', source=status['job']['source']))
+        assert not result['errors'] and result['name'] == 'sample'
+        with pytest.raises(ValueError, match='already used'):
+            lab.handle(payload)
+    finally:
+        lab.stop()
+
+
+def test_draft_refuses_workspace_inputs_symlink(tmp_path):
+    root = tmp_path / 'runs'
+    root.mkdir()
+    (root / 'inputs').symlink_to(tmp_path, target_is_directory=True)
+    lab = VehicleJobs(root)
+    with pytest.raises(ValueError, match='symbolic'):
+        lab.handle(dict(action='draft', name='sample', model='missing.stl', train=[], holdout=[]))
+    assert not (tmp_path / 'sample').exists()

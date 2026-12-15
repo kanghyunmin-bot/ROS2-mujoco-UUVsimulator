@@ -34,6 +34,30 @@
     <section class="panel setup">
       <div class="section-head"><div><span class="kicker">01 / INPUT</span><h2>Vehicle and recordings</h2></div><span class="pill" id="input-state">Not inspected</span></div>
       <p class="description">Enter a local input folder containing the model, vehicle settings and recorded ROS 2 trials.</p>
+      <details class="draft-setup" id="draft-setup">
+        <summary>Create from model and bags <span>NEW INPUT</span></summary>
+        <p>Choose files on this computer. The new input folder will be copied into the local workspace.</p>
+        <form id="draft-form">
+          <label for="draft-name">Vehicle name</label>
+          <input id="draft-name" placeholder="my-rov" pattern="[A-Za-z0-9][A-Za-z0-9_-]*" maxlength="80" required>
+          <label for="draft-model">3D model path</label>
+          <input id="draft-model" placeholder="/home/user/vehicle/hull.stl" required>
+          <div class="draft-options">
+            <div><label for="draft-scale">Mesh scale in metres per unit</label><input id="draft-scale" type="number" min="0.000000001" step="any" placeholder="0.001 for millimetres"></div>
+            <div><label for="draft-frame">Body frame</label><select id="draft-frame"><option value="">Specify later</option><option value="FLU">Forward · Left · Up</option></select></div>
+          </div>
+          <p class="hint">Scale applies to STL and OBJ meshes. URDF and MJCF use their own units.</p>
+          <label for="draft-train">Training bags</label>
+          <textarea id="draft-train" rows="2" placeholder="pulse=/home/user/bags/pulse" required></textarea>
+          <label for="draft-holdout">Validation bags</label>
+          <textarea id="draft-holdout" rows="2" placeholder="turn=/home/user/bags/turn" required></textarea>
+          <p class="hint">Enter one NAME=PATH per line. Use separate recordings for training and validation.</p>
+          <label for="draft-template">Existing import.json template <span class="hint">optional</span></label>
+          <input id="draft-template" placeholder="/home/user/vehicle/import.json">
+          <p class="hint">Review mass, inertia, motor and sensor settings for the new vehicle. Missing values remain visible during inspection.</p>
+          <div class="button-row"><button class="button secondary" id="draft-create" type="submit">Create input folder</button><button class="button danger" id="draft-stop" type="button" disabled>Stop</button></div>
+        </form>
+      </details>
       <form id="inspect-form">
         <label for="source">Vehicle data folder</label>
         <div class="input-action"><input id="source" type="text" placeholder="/home/user/vehicles/my-rov" autocomplete="off" required><button class="button secondary" id="inspect" type="submit">Inspect inputs</button></div>
@@ -80,7 +104,7 @@
           <input id="run-name" type="text" placeholder="my-rov-01" autocomplete="off" pattern="[A-Za-z0-9][A-Za-z0-9_-]*" required>
           <p class="hint">A unique name using letters, numbers, underscores or hyphens.</p>
           <div class="options">
-            <div><label for="device">Compute device</label><select id="device"><option value="cpu">CPU</option><option value="cuda">CUDA · supported DFKI input</option></select></div>
+            <div><label for="device">Compute device</label><select id="device"><option value="cpu">CPU</option><option value="cuda">CUDA screening + CPU verification</option></select></div>
             <div><label for="jobs">CPU workers</label><input id="jobs" type="number" min="1" max="8" value="2"></div>
             <div><label for="evaluations">Fit evaluations</label><input id="evaluations" type="number" min="1" max="100" value="35"></div>
           </div>
