@@ -21,14 +21,15 @@
 <main>
  <section class="viewport card">
   <div class="bar">
-   <div class="tabs"><button id="view3" class="selected">3D pool</button><button id="view2">Instruments</button></div>
+   <div class="tabs"><button id="view2" class="selected">Instruments</button><button id="view3">Viser 3D</button></div>
+   <span id="nativeViewer" class="viewer-status" aria-live="polite" hidden>MuJoCo Viewer · starting</span>
    <div class="spacer"></div>
-   <div class="tools" id="views"><button data-camera="Orbit">Follow</button><button data-camera="Side">Side</button><button data-camera="Pool">Pool</button><button id="trail" aria-pressed="true">Trail</button></div>
-   <small id="flatLabel" hidden>ATTITUDE · VELOCITY · SCAN</small>
+   <div class="tools" id="views" hidden><button data-camera="Orbit">Follow</button><button data-camera="Side">Side</button><button data-camera="Pool">Pool</button><button id="trail" aria-pressed="true">Trail</button></div>
+   <small id="flatLabel">ATTITUDE · VELOCITY · SCAN</small>
   </div>
   <div class="scene" id="scene">
-   <div id="loading">Connecting to Viser…</div>
-   <div id="gauges" hidden>
+   <div id="loading" hidden>Connecting to Viser…</div>
+   <div id="gauges">
     <div><canvas id="att"></canvas><b>Attitude</b><span id="rpy">—</span><small>ArduSub · ATTITUDE</small></div>
     <div><canvas id="vel"></canvas><b>Horizontal velocity</b><span id="uv">—</span><small>DVL · F / R</small></div>
     <div><canvas id="scan"></canvas><b>Bearing</b><span id="bearing">—</span><small>Ping360 · Scan angle</small></div>

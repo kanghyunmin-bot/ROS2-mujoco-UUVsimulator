@@ -36,7 +36,10 @@ mkdir -p logs
 unset PYTHONPATH
 export UUV_STEP_TRACE="$dest/steps.bin"
 date -Is > start.txt
-"$p" -m uuv_mujoco.viser_app --engine "$engine" --profile "$profile" "${device_args[@]}" > station.log 2>&1 &
+# Keep the unattended benchmark display-free, including archived revisions before --viewer.
+view_args=()
+if [[ -f uuv_mujoco/station_viewer.py ]]; then view_args=(--viewer none); fi
+"$p" -m uuv_mujoco.viser_app --engine "$engine" --profile "$profile" "${device_args[@]}" "${view_args[@]}" > station.log 2>&1 &
 pid=$!
 echo "$pid" > station.pid
 finish() {

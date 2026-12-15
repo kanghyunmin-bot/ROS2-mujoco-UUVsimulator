@@ -1,4 +1,4 @@
-"""Exercise an isolated Viser SITL station and measure delivered Zenoh simulation time."""
+"""Exercise an isolated SITL control station and measure delivered Zenoh simulation time."""
 import argparse
 import json
 import math
@@ -236,8 +236,12 @@ def main():
     http = build_opener(ProxyHandler({}))
     with http.open(origin + '/health', timeout=3) as response:
         require(response.read() == b"uuv-sim-station", "Wrong server")
-    with http.open(origin + '/scene', timeout=3) as response:
-        require(b'<html' in response.read().lower(), "Missing Viser bundle")
+    with http.open(origin + '/', timeout=3) as response:
+        page = response.read()
+        require(b'/station.js' in page, "Missing station dashboard")
+    if b'data-viewer="viser"' in page:
+        with http.open(origin + '/scene', timeout=3) as response:
+            require(b'<html' in response.read().lower(), "Missing Viser bundle")
     clock = []
     delivery, errors = Delivery(), []
 
@@ -254,12 +258,12 @@ def main():
             if not errors:
                 errors.append(str(exc))
 
-    report = dict(engine=args.engine, device=args.device, cuda_graph=args.cuda_graph, source="Viser control WebSocket and local Zenoh clock")
+    report = dict(engine=args.engine, device=args.device, cuda_graph=args.cuda_graph, source="Station control WebSocket and local Zenoh clock")
     with client(args.zenoh_port) as session, session.declare_subscriber(PREFIX+("*" if args.sensors else "clock"), capture):
         with connect(f"ws://{host}/control", origin=origin, proxy=None, close_timeout=1) as ws:
             start = test(ws, args, report, clock)
         measure = report["timing"] = stats(clock, start)
-    report["control_metric"] = "Local send to first changed PWM on the sampled Viser panel, including UI and telemetry"
+    report["control_metric"] = "Local send to first changed PWM on the sampled station panel, including UI and telemetry"
     if args.sensors:
         report["sensors"] = delivery.report()
         report["sensor_metric"] = "Modeled simulation delay and separate local monotonic Zenoh put-to-callback delay when attached."

@@ -76,7 +76,7 @@ class CustomConsole(Console):
     """Serve the standard control station with truthful custom-vehicle labels."""
 
     def __init__(self, pilot, port, vehicle, names, *, scene=None):
-        super().__init__(pilot, port)
+        super().__init__(pilot, port, viewer_mode="none")
         self.scene_path = scene
         self.vehicle = vehicle
         self.names = names
@@ -88,7 +88,7 @@ class CustomConsole(Console):
         response = super()._request(ws, request)
         if path == "/" and response is not None and response.status_code == 200:
             data = escape(json.dumps(dict(name=self.vehicle, channels=self.names, pool=self.scene_path is not None)))
-            response.body = response.body.replace(b"<body>", f'<body data-vehicle="{data}">'.encode(), 1)
+            response.body = response.body.replace(b"<body ", f'<body data-vehicle="{data}" '.encode(), 1)
             del response.headers["Content-Length"]
             response.headers["Content-Length"] = str(len(response.body))
         return response

@@ -5,12 +5,14 @@ const show = (id, value) => $(id).textContent = value;
 const num = (x, d=2) => Number.isFinite(x) ? x.toFixed(d) : "—";
 const teal="#57e1d4", amber="#f6b664", blue="#79baff", muted="#819bad";
 const vehicle=JSON.parse(document.body.dataset.vehicle||"null");
-const sensorCount=vehicle?3:4, hasPool=!vehicle||vehicle.pool;
+const sensorCount=vehicle?3:4, hasPool=(!vehicle||vehicle.pool)&&document.body.dataset.viser!=="unavailable";
+const viewerMode=document.body.dataset.viewer||"none";
+$("nativeViewer").hidden=!!vehicle||viewerMode!=="mujoco";
+$("view3").hidden=!hasPool;
 if(vehicle){
   document.title="UUV-SIM · "+vehicle.name;
   document.querySelector(".vehicle").textContent=vehicle.name;
   document.querySelector(".calibration-link").hidden=true;
-  $("view3").hidden=!hasPool;
   $("scan").parentElement.hidden=$("sonar").hidden=true;
   show("flatLabel","ATTITUDE · VELOCITY");
   show("motorType",vehicle.channels.length+" thrusters");
@@ -142,7 +144,7 @@ function switchView(is3D){
   }else{
     $("scene").querySelector("iframe")?.remove();
   }
-  if(hasPool)localStorage.setItem("uuv-view",is3D?"3":"2");
+  if(vehicle&&hasPool)localStorage.setItem("uuv-view",is3D?"3":"2");
   drawSoon();
 }
 $("view3").onclick=()=>switchView(true);
@@ -164,6 +166,10 @@ const controls=$$("#moves button,#all");
 function update(){
   const fresh=performance.now()-received<500;
   const s=fresh?state:{};
+  const viewerText={starting:"starting",running:"open",closed:"closed",unavailable:"unavailable",off:"off"};
+  const viewerLabel="MuJoCo Viewer · "+(viewerText[s.native_viewer]||"waiting");
+  if($("nativeViewer").textContent!==viewerLabel)show("nativeViewer",viewerLabel);
+  $("nativeViewer").classList.toggle("viewer-ready",s.native_viewer==="running");
   const ok=!!s.online, armed=s.armed, ready=ok && s.enabled && s.phase==="Ready" && armed===false;
   if(s.mine || !ok || s.phase==="Ready")pending=false;
   const active=ok && s.mine && s.phase==="Manual" && armed;
@@ -358,5 +364,5 @@ function drawSoon(){
   });
 }
 window.addEventListener("resize",drawSoon);
-switchView(hasPool&&localStorage.getItem("uuv-view")!=="2");
+switchView(hasPool&&(vehicle?localStorage.getItem("uuv-view")!=="2":viewerMode==="viser"));
 values();update();connect();

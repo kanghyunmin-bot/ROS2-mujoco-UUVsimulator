@@ -1,7 +1,8 @@
-"""Loopback-only BlueROV2 control station with an optional embedded Viser view."""
+"""BlueROV2 web controls and instruments with a separate MuJoCo Viewer or optional Viser."""
 import argparse
 import asyncio
 from collections import deque
+from importlib.util import find_spec
 import json
 import math
 from pathlib import Path
@@ -12,10 +13,12 @@ from urllib.parse import urlsplit
 from .calibration_jobs import VehicleJobs
 from .physics.engines import DEFAULT_ENGINE, ENGINES
 from .pilot import MOVES, Options, SCENE, bench
+from .station_viewer import NativeViewer
 from .viser_scene import PoolScene
 
 STATIC = Path(__file__).with_name("station")
 SENSORS = ("imu", "bar30", "dvl", "ping360")
+VIEWER_MODES = ("mujoco", "viser", "none")
 
 
 def panel(pilot):
@@ -96,7 +99,12 @@ def _request_servo_stream(sub):
 class Console:
     """Coordinate one operator and any number of observers on one SSH forward."""
 
-    def __init__(self, pilot, port, *, offline=False):
+    def __init__(self, pilot, port, *, offline=False, viewer_mode="mujoco"):
+        if viewer_mode not in VIEWER_MODES:
+            raise ValueError("Invalid station viewer")
+        self.viewer_mode = viewer_mode
+        self.native = None
+        self.has_viser = not offline and find_spec("viser") is not None
         self.offline = offline
         self.pilot, self.port = pilot, port
         self.vehicles = VehicleJobs()
@@ -136,11 +144,13 @@ class Console:
             p.events.put(action)
 
     def update(self):
-        """Render only when requested and sample instrument values at 20 Hz."""
+        """Keep the local view live without a browser and sample instruments at 20 Hz."""
         p = self.pilot
         p.tick()
         if not p.busy:
             self.owner = None
+        if self.native is not None:
+            self.native.update(p.frame)
         if self.viewer and self.viewer.get_clients():
             self.scene.draw(p.frame)
             track = self.scene.track
@@ -169,6 +179,7 @@ class Console:
         row["view"] = self.scene.camera_mode if self.scene else "Orbit"
         row["trail"] = self.show_path
         row["scene"] = bool(self.viewer and self.viewer.get_clients())
+        row["native_viewer"] = self.native.status if self.native is not None else "off"
         self.screen = row
 
     async def _send(self, ws):
@@ -246,6 +257,8 @@ class Console:
         if host not in (f"127.0.0.1:{self.port}", f"localhost:{self.port}"):
             return ws.respond(403, "Localhost only")
         path = urlsplit(request.path).path
+        if path == "/scene" and not self.has_viser:
+            return ws.respond(404, "Viser is unavailable")
         if request.headers.get("Upgrade", "").lower() == "websocket":
             allowed = ("/calibrate",) if self.offline else (
                 "/calibrate", "/control", "/scene")
@@ -267,6 +280,9 @@ class Console:
         elif path in ("/", "/station.css", "/station.js"):
             mime = {"/":"text/html", "/station.css":"text/css", "/station.js":"text/javascript"}[path]
             data = (STATIC / (path[1:] or "index.html")).read_bytes()
+            if path == "/":
+                extra = "" if self.has_viser else ' data-viser="unavailable"'
+                data = data.replace(b"<body>", f'<body data-viewer="{self.viewer_mode}"{extra}>'.encode(), 1)
         else:
             return ws.respond(404, "Not found")
         headers = Headers({"Content-Type": mime+"; charset=utf-8", "Content-Length": str(len(data)),
@@ -285,10 +301,17 @@ class Console:
                 print(f"[station] http://127.0.0.1:{self.port}/", flush=True)
                 if self.offline:
                     await asyncio.Future()
+                if self.viewer_mode == "mujoco":
+                    self.native = NativeViewer(self.scene_path)
+                    self.native.start()
+                    if self.native.status == "unavailable":
+                        print("[station] No local viewer. Web instruments remain available.", flush=True)
                 while True:
                     self.update()
                     await asyncio.sleep(.01)
         finally:
+            if self.native is not None:
+                self.native.close()
             self.vehicles.stop()
             if self.viewer:
                 self.viewer.stop()
@@ -298,6 +321,9 @@ def main():
     """Start local SITL with a manual control station on the forwarded port."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--viewer", choices=VIEWER_MODES, default="mujoco",
+                        help="Start a separate MuJoCo window (default), open Viser in the browser, "
+                             "or use none for instruments without a local window")
     parser.add_argument("--calibration-only", action="store_true", help="Serve offline builds without starting SITL")
     parser.add_argument("--engine", choices=ENGINES, default=DEFAULT_ENGINE)
     parser.add_argument("--profile", default="bluerov2_cfd")
@@ -306,6 +332,8 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.port < 65535:
         parser.error("Choose a valid port below 65535")
+    if not args.calibration_only and args.viewer == "viser" and find_spec("viser") is None:
+        parser.error("Install the optional web 3D client with make viser-setup")
     from .physics.engines import _use_cuda_graph
     try:
         graph = _use_cuda_graph(args.engine, args.device, args.cuda_graph)
@@ -323,7 +351,7 @@ def main():
             return
         with bench(options) as pilot:
             _request_servo_stream(pilot.sub)
-            asyncio.run(Console(pilot, args.port).run())
+            asyncio.run(Console(pilot, args.port, viewer_mode=args.viewer).run())
     except KeyboardInterrupt:
         pass
 

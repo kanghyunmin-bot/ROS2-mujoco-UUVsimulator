@@ -16,7 +16,7 @@ export NO_MKDOCS_2_WARNING := 1
 
 help:
 	@echo 'make agent-install | agent-status | agent-check | agent-verify | agent-handoff | agent-watch MODE=status'
-	@echo 'make research-setup | research | transport-check | ros2-adapter | viser-setup | viser | blue | motion-check | web-setup | web'
+	@echo 'make research-setup | research | transport-check | ros2-adapter | blue-setup | blue | viser-setup | viser | motion-check | web-setup | web'
 	@echo 'make setup | run | sitl-setup | sitl | headless [ARGS="--steps 2000"] | test | test-jazzy | ros2-build | ros2'
 	@echo 'make docs-setup | docs | docs-serve | docs-check [BASE=origin/main] | docs-api | docs-snapshot VERSION=vX.Y.Z'
 
@@ -57,12 +57,15 @@ transport-check:
 ros2-adapter:
 	SIM_ENV=$(SIM_ENV) bash ros2/zenoh_adapter.bash $(ARGS)
 
-.PHONY: viser-setup viser blue motion-check
+.PHONY: blue-setup viser-setup viser blue motion-check
+blue-setup: research-setup
+	$(PYTHON) -m pip install -r requirements-station.txt
+
 viser-setup: research-setup
 	$(PYTHON) -m pip install -r requirements-viser.txt
 
 viser:
-	$(PYTHON) -m uuv_mujoco.viser_app $(DEVICE_FLAGS) $(ARGS)
+	$(PYTHON) -m uuv_mujoco.viser_app --viewer viser $(DEVICE_FLAGS) $(ARGS)
 
 blue:
 	$(PYTHON) -m uuv_mujoco.viser_app --profile bluerov2_cad $(DEVICE_FLAGS) $(ARGS)
