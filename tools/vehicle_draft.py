@@ -89,6 +89,32 @@ def _model_files(model):
     return sorted(files)
 
 
+def _bag_files(folder: Path) -> list[Path]:
+    """Use the same metadata and flat storage names as the ROS 2 directory reader."""
+    from ruamel.yaml import YAML
+    from ruamel.yaml.error import YAMLError
+
+    metadata = folder / "metadata.yaml"
+    if metadata.is_symlink():
+        raise ValueError("Bag metadata cannot be a symbolic link")
+    try:
+        info = YAML(typ="safe").load(metadata.read_text())["rosbag2_bagfile_information"]
+        paths = info["relative_file_paths"]
+    except (KeyError, TypeError, YAMLError) as exc:
+        raise ValueError("Invalid ROS 2 bag metadata") from exc
+    if not isinstance(paths, list) or not paths:
+        raise ValueError("Expected ROS 2 storage file names")
+    files = [metadata]
+    for entry in paths:
+        if not isinstance(entry, str) or not Path(entry).name:
+            raise ValueError("Invalid ROS 2 storage file name")
+        storage = folder / Path(entry).name
+        if storage.is_symlink() or not storage.is_file():
+            raise ValueError("Bag storage file is missing or a symbolic link")
+        files.append(storage)
+    return files
+
+
 def create(model, output, *, name, train=None, holdout=None, scale_m=None, frame=None, template=None):
     """Copy source inputs and write an inspectable draft and provenance report.
 
@@ -158,6 +184,7 @@ def create(model, output, *, name, train=None, holdout=None, scale_m=None, frame
 
     model_files = _model_files(model)
     # All paths are resolved and all ROS bag metadata is read before writing.
+    bag_files = {key: _bag_files(path) for key, path in bags.items() if path.is_dir()}
     bag_details = {key: inspect_bag(path) for key, path in bags.items()}
     candidates = {}
     for role in ROLE_TYPES:
@@ -188,7 +215,9 @@ def create(model, output, *, name, train=None, holdout=None, scale_m=None, frame
         for key, source in bags.items():
             target = output / "bags" / key
             if source.is_dir():
-                shutil.copytree(source, target)
+                target.mkdir()
+                for storage in bag_files[key]:
+                    shutil.copy2(storage, target / storage.name)
             else:
                 target = target.with_suffix(source.suffix)
                 shutil.copy2(source, target)

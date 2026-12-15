@@ -103,3 +103,21 @@ def test_mjcf_draft_copies_compiler_assets_and_includes_only(tmp_path):
     assert (tmp_path / 'out/model/mesh/hull.stl').is_file()
     assert (tmp_path / 'out/model/part.xml').is_file()
     assert not (tmp_path / 'out/model/private.txt').exists()
+
+
+def test_draft_copies_only_recorded_bag_files(tmp_path):
+    source = tmp_path / "example"
+    vehicle_example.create(source)
+    bag = source / "bags/pulse"
+    (bag / "unrelated.txt").write_text("local")
+    (bag / "other.db3").write_bytes(b"unrelated")
+    args = dict(name="draft", train={"pulse": bag}, holdout={"turn": source / "bags/turn"},
+                template=source / "import.json")
+    output = tmp_path / "draft"
+    model = source / "model/hull.stl"
+    assert vehicle_draft.create(model, output, **args)["ready"]
+    assert {f.name for f in (output / "bags/pulse").iterdir()} == {"metadata.yaml", "pulse.db3"}
+    (bag / "pulse.db3").rename(tmp_path / "outside.db3")
+    (bag / "pulse.db3").symlink_to(tmp_path / "outside.db3")
+    with pytest.raises(ValueError, match="symbolic"):
+        vehicle_draft.create(model, tmp_path / "second", **args)
