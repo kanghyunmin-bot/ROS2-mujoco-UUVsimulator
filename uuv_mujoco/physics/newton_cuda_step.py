@@ -189,6 +189,16 @@ class NewtonCudaStep:
         self.names = sorted(self.actuator.actuator_ids, key=self.actuator.actuator_ids.get)
         self.inputs = wp.empty(8, dtype=float, device="cpu", pinned=True)
         self.host = self.inputs.numpy()
+        # A single pinned transfer updates the six PWM targets, elapsed time and
+        # voltage atomically in stream order. Captures keep these device views.
+        self.device_inputs = wp.empty(8, dtype=float, device=p.device)
+        p.targets = self.device_inputs[:6].reshape((1, 6))
+        p.motor_dt = self.device_inputs[6:7]
+        previous_voltage = p.motors.voltage
+        p.motors.voltage = self.device_inputs[7:8]
+        p.targets.zero_()
+        p.motor_dt.fill_(-1.)
+        wp.copy(p.motors.voltage, previous_voltage)
         self.was_held = True
         self.motor_due = False
         self.upload_bytes = 0
@@ -225,9 +235,7 @@ class NewtonCudaStep:
         update_supply_voltage(a.perf_cfg, float(data.time))
         self.host[:6] = [a.target[name] for name in self.names]
         self.host[6:] = dt, a.perf_cfg["selected_voltage"]
-        wp.copy(p.targets, self.inputs, count=6)
-        wp.copy(p.motor_dt, self.inputs, src_offset=6, count=1)
-        wp.copy(p.motors.voltage, self.inputs, src_offset=7, count=1)
+        wp.copy(self.device_inputs, self.inputs)
         self.upload_bytes += 32
 
     def pause_inertia_history(self):

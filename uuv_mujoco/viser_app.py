@@ -65,6 +65,17 @@ def panel(pilot):
     )
 
 
+def _check_live_clock(row):
+    """Require a measured simulation clock before accepting a new live CUDA maneuver."""
+    if row["device"] != "cuda" or row["armed"] is not False or not row["enabled"]:
+        return
+    ratio = row["rtf"]
+    if ratio is None or not math.isfinite(ratio) or ratio < .8:
+        row["enabled"] = False
+        row["status"] = ("Waiting for the CUDA simulation clock" if ratio is None else
+                         "Slow CUDA clock. Check GPU load and enable CUDA Graph before starting control.")
+
+
 def _request_servo_stream(sub):
     # Request 20 Hz on the local simulated FCU so released sticks do not leave
     # the previous PWM visible until the next slow default status packet.
@@ -153,6 +164,7 @@ class Console:
                         for u,v in zip(first["sensor_seq"],row["sensor_seq"])]
         t0, t1 = first["sim"], row["sim"]
         row["rtf"] = (t1-t0)/1e9/dt if t0 is not None and t1 is not None and dt > .75 and t1 >= t0 else None
+        _check_live_clock(row)
         row["view"] = self.scene.camera_mode if self.scene else "Orbit"
         row["trail"] = self.show_path
         row["scene"] = bool(self.viewer and self.viewer.get_clients())
