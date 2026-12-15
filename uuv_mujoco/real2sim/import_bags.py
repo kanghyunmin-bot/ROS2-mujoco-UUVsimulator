@@ -104,7 +104,8 @@ def _hash_sources(path):
 
 
 def import_trial(path: Path, output: Path, *, mapping=None, motor_count=6, surface_pressure_pa,
-                 density_kg_m3, gravity_m_s2, velocity_frame, initial_depth_reference="pressure", max_gap_s=.25):
+                 density_kg_m3, gravity_m_s2, velocity_frame, initial_depth_reference="pressure", max_gap_s=.25,
+                 pressure_pos_m=None):
     """Write one aligned, physically specified recording for the package fitter."""
     path, output = Path(path).resolve(), Path(output).resolve()
     if output.exists():
@@ -120,14 +121,18 @@ def import_trial(path: Path, output: Path, *, mapping=None, motor_count=6, surfa
         raise ValueError("velocity_frame must be body_flu or body_frd")
     if initial_depth_reference != "pressure":
         raise ValueError("The pressure-derived initial depth requires a pressure sensor reference")
-    streams = {}
+    streams, timing = {}, {}
     with AnyReader([path], default_typestore=_store()) as reader:
         selected = _select_topics(reader, mapping or {})
         origin_ns = reader.start_time
         for role, connection in selected.items():
-            times, values = [], []
+            times, values, offsets, stamps = [], [], [], []
             for conn, ns, raw in reader.messages(connections=[connection]):
                 message = reader.deserialize(raw, conn.msgtype)
+                stamp = message.header.stamp
+                header_ns = int(stamp.sec) * 1_000_000_000 + int(stamp.nanosec)
+                stamps.append(header_ns)
+                offsets.append((ns - header_ns) * 1.e-9)
                 times.append((ns - origin_ns) * 1.e-9)
                 values.append(_values(role, message, motor_count, velocity_frame))
             if len(times) < 2:
@@ -136,6 +141,12 @@ def import_trial(path: Path, output: Path, *, mapping=None, motor_count=6, surfa
             if (not np.isfinite(t).all() or not np.isfinite(v).all() or np.any(np.diff(t) <= 0)
                     or np.any(np.diff(t) > max_gap_s + 1.e-9)):
                 raise ValueError(f"{role}: timestamps, values or maximum gap are invalid")
+            # Preserve the receive timeline, but never silently mix clock domains.
+            stamped = any(stamps)
+            if stamped and (np.any(np.diff(stamps) <= 0) or max(map(abs, offsets)) > max_gap_s + 1e-9):
+                raise ValueError(f"{role}: header time is unordered or too far from the bag clock")
+            timing[role] = dict(header_present=stamped, min_offset_s=min(offsets) if stamped else None,
+                                max_offset_s=max(offsets) if stamped else None)
             streams[role] = (t, v)
     start = max(t[0] for t, _ in streams.values())
     end = min(t[-1] for t, _ in streams.values())
@@ -152,13 +163,23 @@ def import_trial(path: Path, output: Path, *, mapping=None, motor_count=6, surfa
     velocity = interp("velocity")
     pressure = interp("pressure2")[:, 0]
     depth = (pressure - surface_pressure_pa) / (density_kg_m3 * gravity_m_s2)
+    if pressure_pos_m is not None:
+        mount = np.asarray(pressure_pos_m, dtype=float)
+        if mount.shape != (3,) or not np.isfinite(mount).all():
+            raise ValueError("Invalid pressure sensor position in FLU")
+        # Convert the mounting lever to FRD before rotating it into world NED.
+        lever_down = Rotation.from_euler("xyz", state[:, :3]).apply(mount * [1, -1, -1])[:, 2]
+        depth -= lever_down
+        initial_depth_reference = "base_link"
     if depth[0] <= 0:
         raise ValueError("Initial pressure-derived depth must be positive")
     voltage = interp("battery")[:, 0]
     real = np.column_stack((t, velocity[:, 0], velocity[:, 1], depth,
                             np.rad2deg(state[:, :3]), velocity[:, 2], state[:, 3:]))
     pwm_t, pwm = streams["rc-out"]
-    metadata = {"initial_depth_m": float(depth[0]), "initial_depth_reference": initial_depth_reference,
+    metadata = {"clock": "bag_receive", "header_timing": timing,
+                "initial_depth_m": float(depth[0]), "initial_depth_reference": initial_depth_reference,
+                "pressure_pos_m": pressure_pos_m,
                 "source": str(path), "source_files_sha256": _hash_sources(path),
                 "topics": {role: c.topic for role, c in selected.items()}, "origin_ns": int(origin_ns),
                 "velocity_frame": velocity_frame, "surface_pressure_pa": float(surface_pressure_pa),

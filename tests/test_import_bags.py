@@ -13,7 +13,7 @@ from real2sim_auto import validate_trial
 
 
 def make_bag(path, *, mcap=False, velocity=True, motors=6, variant=0, duplicate=False,
-             frame="base_link", velocity_id=None):
+             frame="base_link", velocity_id=None, header_delay=0, rolling=False):
     """Create a reusable five-second bag with known distinct motion."""
     store = _store()
     T = store.types
@@ -32,7 +32,7 @@ def make_bag(path, *, mcap=False, velocity=True, motors=6, variant=0, duplicate=
         for i in range(51):
             ns = 1_000_000_000 + i * 100_000_000
             t = i / 10
-            header = T["std_msgs/msg/Header"](T["builtin_interfaces/msg/Time"](*divmod(ns, 10**9)), frame)
+            header = T["std_msgs/msg/Header"](T["builtin_interfaces/msg/Time"](*divmod(ns - header_delay, 10**9)), frame)
             vec = T["geometry_msgs/msg/Vector3"]
             for role, connection in conns.items():
                 if role.startswith("velocity"):
@@ -47,7 +47,7 @@ def make_bag(path, *, mcap=False, velocity=True, motors=6, variant=0, duplicate=
                     message = _message(T, role, np.array([t, t, 15.5]), ns)
                 else:
                     # NED Euler is identically zero in the original input convention.
-                    message = _message(T, role, np.array([t, 0, 0, 0, .01, -.02, .03]), ns)
+                    message = _message(T, role, np.array([t, .1*t if rolling else 0, 0, 0, .01, -.02, .03]), ns)
                 writer.write(connection, ns, store.serialize_cdr(message, message.__msgtype__))
     return path
 
@@ -78,6 +78,24 @@ def test_genuine_bags_inspect_convert_and_validate(tmp_path, mcap):
     source_file = next(bag.glob("*.mcap" if mcap else "*.db3"))
     assert inspect_bag(source_file)["candidates"] == info["candidates"]
     validate_trial(out, 6, 3.1)
+
+
+def test_depth_is_scored_at_the_base_origin_during_roll(tmp_path):
+    src = make_bag(tmp_path / "roll", rolling=True)
+    meta = convert(src, tmp_path / "results", pressure_pos_m=[0, .2, .1])
+    rows = np.genfromtxt(tmp_path / "results/real.csv", names=True, delimiter=",")
+    np.testing.assert_allclose(rows["depth_m"], 1. + .2*np.sin(.1*rows["t_s"]) + .1*np.cos(.1*rows["t_s"]))
+    assert meta["initial_depth_m"] == pytest.approx(1.1)
+    assert meta["initial_depth_reference"] == "base_link"
+
+
+def test_delayed_and_incompatible_header_clocks(tmp_path):
+    source = make_bag(tmp_path / "delayed", header_delay=100_000_000)
+    result = convert(source, tmp_path / "converted")
+    assert result["header_timing"]["velocity"]["max_offset_s"] == pytest.approx(.1)
+    invalid = make_bag(tmp_path / "invalid", header_delay=3_000_000_000)
+    with pytest.raises(ValueError, match="header time"):
+        convert(invalid, tmp_path / "out")
 
 
 def test_missing_velocity_and_duplicate_topic_require_input(tmp_path):

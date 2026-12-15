@@ -179,6 +179,7 @@ def convert_trials(root, spec, target):
             folder = target / name
             import_trial(bag_path(root, spec, name), folder, mapping=spec["topics"],
                          motor_count=len(spec["thrusters"]), velocity_frame=spec["velocity_frame"],
+                         pressure_pos_m=spec["sensors"]["pressure"]["pos_m"],
                          **{key: spec["water"][key] for key in WATER})
             entry = validate_trial(folder, len(spec["thrusters"]), 3.1 if role == "train" else 1.)
             if entry["measured_sha256"] in seen:
