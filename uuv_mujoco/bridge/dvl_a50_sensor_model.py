@@ -240,14 +240,16 @@ class A50SensorModel:
 
     def __init__(self, config: A50SensorConfig | None = None) -> None:
         self.config = config or A50SensorConfig()
-        self._directions = np.asarray(beam_directions_frd(self.config), dtype=np.float64)
+        self._beam_axes = beam_directions_frd(self.config)
+        self._directions = np.asarray(self._beam_axes, dtype=np.float64)
+        self._designs: dict[tuple[Vector3, ...], np.ndarray | None] = {}
         self.reset()
 
     @property
     def directions_frd(self) -> tuple[Vector3, ...]:
         """Return the model's immutable beam geometry."""
 
-        return tuple(tuple(float(value) for value in row) for row in self._directions)
+        return self._beam_axes
 
     def reset(self, seed: int | None = None) -> None:
         """Reset the deterministic random sequence and sample counter."""
@@ -364,7 +366,7 @@ class A50SensorModel:
                     beam_id=beam_id,
                     azimuth_deg=float(self.config.beam_azimuths_deg[beam_id]),
                     tilt_deg=float(self.config.beam_tilt_deg),
-                    direction_frd=tuple(float(value) for value in direction),
+                    direction_frd=self._beam_axes[beam_id],
                     true_radial_velocity_mps=true_radial,
                     measured_radial_velocity_mps=measured_radial,
                     true_range_m=true_range,
@@ -541,8 +543,14 @@ class A50SensorModel:
         valid = [beam for beam in beams if beam.valid]
         if len(valid) < self.config.min_valid_beams:
             return None, None, math.inf
-        design = np.asarray([beam.direction_frd for beam in valid], dtype=np.float64)
-        if np.linalg.matrix_rank(design) < 3:
+        # Four fixed Janus axes give at most 16 valid subsets. Ranges, noise,
+        # confidence weights and the weighted solve still change every capture.
+        axes = tuple(beam.direction_frd for beam in valid)
+        if axes not in self._designs:
+            matrix = np.asarray(axes, dtype=np.float64)
+            self._designs[axes] = matrix if np.linalg.matrix_rank(matrix) == 3 else None
+        design = self._designs[axes]
+        if design is None:
             return None, None, math.inf
         radial = np.asarray(
             [beam.measured_radial_velocity_mps for beam in valid],

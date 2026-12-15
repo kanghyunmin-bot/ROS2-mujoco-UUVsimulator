@@ -452,12 +452,11 @@ def _apply_internal_capture(
     if last_capture is None or capture.capture_time_s > last_capture:
         bridge._dvl_sensor_last_capture_time_s = capture.capture_time_s
 
-    _advance_modeled_attitude(
+    rot_initial_from_current = _advance_modeled_attitude(
         bridge,
         payload.angular_velocity_dvl_frd_rad_s,
         dt_s,
     )
-    rot_initial_from_current = _modeled_attitude_rotation(bridge)
 
     measured_velocity = getattr(sample, "measured_velocity_frd_mps", None)
     velocity_valid = bool(getattr(sample, "velocity_valid", False))
@@ -596,8 +595,8 @@ def _advance_modeled_attitude(
     bridge: Any,
     angular_velocity_dvl_frd_rad_s: Vector3 | None,
     dt_s: float,
-) -> None:
-    """Integrate the A50 attitude from modeled angular rate and drift."""
+) -> np.ndarray:
+    """Integrate once and share the modeled rotation with dead reckoning."""
 
     if dt_s > 0.0 and angular_velocity_dvl_frd_rad_s is not None:
         angular_velocity = _vector3_array(
@@ -624,7 +623,9 @@ def _advance_modeled_attitude(
             * bridge._dvl_sensor_attitude_walk_rng.normal(size=3)
         )
 
-    bridge._dvl_sensor_current_attitude_rpy_deg = _modeled_attitude_rpy_deg(bridge)
+    measured = _modeled_attitude_rotation(bridge)
+    bridge._dvl_sensor_current_attitude_rpy_deg = _rotation_to_rpy_deg(measured)
+    return measured
 
 
 def _modeled_attitude_rotation(bridge: Any) -> np.ndarray:
@@ -971,6 +972,11 @@ def _vector3_array(value: Any, name: str) -> np.ndarray:
     return result.copy()
 
 
+# Match allclose(..., eye(3), atol=1e-5, rtol=1e-5) for the fixed target.
+_IDENTITY = np.eye(3)
+_ROTATION_TOLERANCE = 1.e-5 + 1.e-5 * _IDENTITY
+
+
 def _rotation_matrix(value: Any, name: str) -> np.ndarray:
     try:
         result = np.asarray(value, dtype=np.float64)
@@ -978,7 +984,7 @@ def _rotation_matrix(value: Any, name: str) -> np.ndarray:
         raise ValueError(f"{name} must be a 3x3 rotation matrix") from exc
     if result.shape != (3, 3) or not np.all(np.isfinite(result)):
         raise ValueError(f"{name} must be a finite 3x3 rotation matrix")
-    if not np.allclose(result.T @ result, np.eye(3), atol=1.0e-5):
+    if not (np.abs(result.T @ result - _IDENTITY) <= _ROTATION_TOLERANCE).all():
         raise ValueError(f"{name} must be orthonormal")
     if not math.isclose(float(np.linalg.det(result)), 1.0, abs_tol=1.0e-5):
         raise ValueError(f"{name} must be a proper rotation")

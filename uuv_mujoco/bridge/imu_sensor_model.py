@@ -244,30 +244,32 @@ class ImuSensorModel:
         cfg = self.config
         self._refresh_config_cache()
         arrays = self._config_arrays
+        # Draw in the original sequence to preserve seeded replay exactly.
+        noise = self._rng.normal(size=(7, 3))
 
         self._gyro_bias_instability = _gauss_markov_step(
             self._gyro_bias_instability,
             arrays["gyro_bias_instability_std_rad_s"],
             cfg.gyro_bias_correlation_time_s,
             dt_s,
-            self._rng.normal(size=3),
+            noise[0],
         )
         self._accel_bias_instability = _gauss_markov_step(
             self._accel_bias_instability,
             arrays["accel_bias_instability_std_mps2"],
             cfg.accel_bias_correlation_time_s,
             dt_s,
-            self._rng.normal(size=3),
+            noise[1],
         )
         self._gyro_random_walk += (
             arrays["gyro_random_walk_rad_s_per_sqrt_s"]
             * math.sqrt(dt_s)
-            * self._rng.normal(size=3)
+            * noise[2]
         )
         self._accel_random_walk += (
             arrays["accel_random_walk_mps2_per_sqrt_s"]
             * math.sqrt(dt_s)
-            * self._rng.normal(size=3)
+            * noise[3]
         )
 
         # Noise density is mapped through the configured sensor bandwidth,
@@ -290,12 +292,12 @@ class ImuSensorModel:
         gyro_unclipped = (
             arrays["gyro_scale_cross_axis_matrix"] @ gyro_truth
             + gyro_bias
-            + gyro_white_std * self._rng.normal(size=3)
+            + gyro_white_std * noise[4]
         )
         accel_unclipped = (
             arrays["accel_scale_cross_axis_matrix"] @ accel_truth
             + accel_bias
-            + accel_white_std * self._rng.normal(size=3)
+            + accel_white_std * noise[5]
         )
         gyro, gyro_saturated = _saturate_and_quantize(
             gyro_unclipped,
@@ -308,7 +310,7 @@ class ImuSensorModel:
             arrays["accel_quantization_mps2"],
         )
 
-        attitude_error = self._attitude_turn_on_bias + arrays["attitude_white_noise_std_rad"] * self._rng.normal(size=3)
+        attitude_error = self._attitude_turn_on_bias + arrays["attitude_white_noise_std_rad"] * noise[6]
         measured_quat = _quaternion_multiply(quat, _rotation_vector_quaternion(attitude_error))
         measured_quat /= np.linalg.norm(measured_quat)
 

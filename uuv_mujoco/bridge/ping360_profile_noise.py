@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 import math
 
 import numpy as np
@@ -33,13 +34,20 @@ def build_ping360_noise(
     return noise
 
 
+@lru_cache(maxsize=32)
+def _fade_weights(bins: int) -> np.ndarray:
+    weights = np.linspace(0.0, 1.0, bins, dtype=np.float64)
+    weights.setflags(write=False)
+    return weights
+
+
 def apply_nearfield_fade(noise: np.ndarray, *, settings: Ping360EffectiveSettings) -> None:
     fade_bins = min(
         int(noise.size),
         max(1, int(math.ceil(0.20 / max(settings.range_resolution_m, 1.0e-9)))),
     )
     if fade_bins > 1:
-        noise[:fade_bins] *= np.linspace(0.0, 1.0, fade_bins, dtype=np.float64)
+        noise[:fade_bins] *= _fade_weights(fade_bins)
 
 
 __all__ = ["apply_blind_zone", "apply_nearfield_fade", "build_ping360_noise"]

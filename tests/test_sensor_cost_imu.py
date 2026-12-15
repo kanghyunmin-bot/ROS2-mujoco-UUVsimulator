@@ -3,6 +3,7 @@ from dataclasses import asdict, replace
 import hashlib
 import json
 
+import numpy as np
 import pytest
 
 from bridge.imu_sensor_model import ImuSensorConfig, ImuSensorModel
@@ -37,6 +38,37 @@ def test_seeded_samples_match_frozen_reference():
         return value
     data = json.dumps(rounded(values()), sort_keys=True, separators=(",", ":"))
     assert hashlib.sha256(data.encode()).hexdigest() == "c2b35036a2115f7ad0b8168d34b6843831621da309ba282b0d01c5fb375a1049"
+
+
+def test_seeded_samples_and_rng_state_match_unbatched_reference():
+    """Check the exact original values and RNG state through irregular ticks and reset."""
+    config = ImuSensorConfig(seed=9876, nominal_rate_hz=400.)
+    model, reference = ImuSensorModel(config), ImuSensorModel(config)
+
+    class UnbatchedNormal:
+        def __init__(self, rng):
+            self.rng = rng
+
+        def normal(self, *, size):
+            assert size == (7, 3)
+            return np.stack([self.rng.normal(size=3) for _ in range(7)])
+
+    def check(stamp, quat, gyro, accel):
+        reference._rng = UnbatchedNormal(reference._rng)
+        sample = model.sample(quat, gyro, accel, sample_time_s=stamp)
+        assert sample == reference.sample(quat, gyro, accel, sample_time_s=stamp)
+        reference._rng = reference._rng.rng
+        assert model._rng.bit_generator.state == reference._rng.bit_generator.state
+        assert type(sample.orientation_wxyz) is tuple
+        assert all(type(value) is float for value in sample.orientation_wxyz)
+        assert all(type(value) is bool for value in sample.gyro_saturated)
+
+    for i, stamp in enumerate((0., .0025, .005, .005, .012, 1., 2.)):
+        check(stamp, (.7, .1, -.3, .2), (i*.13, -.23, .7), (i*.19, 8., -1.2))
+    model.reset(481)
+    reference.reset(481)
+    for stamp in (.1, .1025, .9):
+        check(stamp, (1., 0., 0., 0.), (.1, .2, .3), (0., 0., 9.81))
 
 
 def test_config_change_and_backwards_time_still_checked():
