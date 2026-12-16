@@ -71,6 +71,11 @@ def create_runner_step_setup(
     integrator = mujoco_module
     from physics.engines import _use_cuda_graph
     device = getattr(args, "device", "cpu")
+    mode = os.environ.get("UUV_SCHEDULE", "legacy")
+    worker = os.environ.get("UUV_PING_WORKER", "0")
+    if worker != "0":
+        from bridge.ping360_worker import worker_requested
+        worker_requested(worker, mode, device)
     graph = _use_cuda_graph(getattr(args, "engine", "mujoco"), device, getattr(args, "cuda_graph", None))
     if device == "cuda":
         if getattr(args, "ros2", False):
@@ -102,11 +107,13 @@ def create_runner_step_setup(
             raise ValueError("UUV_SITL_TICK_CLOCK requires the 2 kHz plant")
         integrator._tick_time = tick_time
         print("[physics] SITL clock on the 2 kHz tick grid", flush=True)
-    mode = os.environ.get("UUV_SCHEDULE", "legacy")
     if mode != "legacy":
         from sim.scheduling import attach
-        attach(mode, args, initial_setup.model, control_setup.ros_bridge_runtime.get(),
+        bridge = control_setup.ros_bridge_runtime.get()
+        attach(mode, args, initial_setup.model, bridge,
                plant_replay_direct_rcout, float(os.environ.get("SITL_SCHED_LOOP_RATE", "400")))
+        if worker == "1":
+            bridge.native_sensors._start_ping_worker(bridge)
     step_runtime = SimulationStepRuntime(
         mujoco=integrator,
         model=initial_setup.model,

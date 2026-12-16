@@ -9,6 +9,7 @@ import time
 import numpy as np
 
 from .ros2_publish_ping360_sample_cache import submerged_profile
+from .waterline import surface_at
 from .ping360_inbox import PingConfigInbox
 
 
@@ -51,6 +52,7 @@ class SensorPublisher:
     """Local TCP peer. No router, DDS, ROS installation or multicast required."""
 
     _overlap_ping = False
+    _ping_worker = None
 
     def __init__(self, owner, port):
         import zenoh
@@ -87,6 +89,15 @@ class SensorPublisher:
             self.session.close()
             raise
         print(f"[zenoh] tcp/127.0.0.1:{port} uuv/bluerov2/*", flush=True)
+
+    def _start_ping_worker(self, owner):
+        """Start the private scan pipeline once the static calendar has been validated."""
+        from .ping360_worker import PingWorker
+
+        if self._ping_worker is not None or owner._ping360 is None or self._overlap_ping:
+            raise ValueError("UUV_PING_WORKER requires a single enabled CPU Ping360")
+        self._ping_worker = PingWorker(owner.model, self._send_ping)
+        print("[zenoh] threaded Ping360 enabled", flush=True)
 
     def _send(self, stream, payload):
         payload["seq"] = self.count[stream]
@@ -126,6 +137,8 @@ class SensorPublisher:
     def _publish_frame(self, owner, state, data, general_due, ack):
         if general_due:
             clock = owner.simulation_clock
+            if self._ping_worker is not None:
+                self._ping_worker.boundary(clock.epoch, owner._ping360_config)
             self._send("clock", clock.packet())
             if clock.epoch != self._epoch or clock.sim_ns >= self._battery_due_ns:
                 self._epoch = clock.epoch
@@ -136,7 +149,10 @@ class SensorPublisher:
         for stream, payload in measurements(owner, state):
             self._send(stream, payload)
         if general_due and owner._ping360 is not None:
-            if (getattr(owner, "enable_sitl", False) and not owner._enable_ros
+            if self._ping_worker is not None:
+                pos = data.site_xpos[owner._ping360.site_id]
+                self._ping_worker.submit(data, pos[2] < surface_at(owner, pos, data.time))
+            elif (getattr(owner, "enable_sitl", False) and not owner._enable_ros
                     and (not owner._dvl_device_emulator_enabled or self._overlap_ping
                          or getattr(self, "_schedule_ping", False))
                     and data is owner.sensor_input.scene):
@@ -158,8 +174,11 @@ class SensorPublisher:
         if journal is not None:
             journal.ping = time.perf_counter() - started
         if sample is not None and sample.updated:
-            self._send("ping360", dict(capture_s=float(sample.sim_time_s),
-                       angle_grad=int(sample.angle_grad), profile=sample.profile.tolist()))
+            self._send_ping(sample)
+
+    def _send_ping(self, sample):
+        self._send("ping360", dict(capture_s=float(sample.sim_time_s),
+                   angle_grad=int(sample.angle_grad), profile=sample.profile.tolist()))
 
     def _flush_ping(self):
         """Consume the previous private scene before any update or clock rewind."""
@@ -169,7 +188,11 @@ class SensorPublisher:
 
     def close(self):
         """Finish any pending capture and close the local peer."""
-        self._flush_snapshot()
-        self._flush_ping()
-        self.session.close()
+        try:
+            if self._ping_worker is not None:
+                self._ping_worker.close()
+            self._flush_snapshot()
+            self._flush_ping()
+        finally:
+            self.session.close()
         print("[zenoh] sent", self.count, flush=True)

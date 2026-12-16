@@ -17,9 +17,15 @@ from .ros2_bridge_shutdown_steps import (
 
 def shutdown(self) -> None:
     native = getattr(self, "native_sensors", None)
-    if native is not None:
-        self.native_sensors = None
-        native.close()
+    try:
+        if native is not None:
+            self.native_sensors = None
+            native.close()
+    finally:
+        _close_transports(self)
+
+
+def _close_transports(self):
     close_stereo_image_renderers(self)
     close_dvl_device_emulator(self)
     stop_ros_spin_thread(self)
