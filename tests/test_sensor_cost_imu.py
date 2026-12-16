@@ -112,3 +112,58 @@ def test_clipping_and_quantization_preserve_shared_arrays():
     result, saturated = _saturate_and_quantize(values, limits, steps, None)
     np.testing.assert_array_equal(result, [0., -.5, 1.])
     np.testing.assert_array_equal(saturated, [False, False, True])
+
+
+def test_gyro_and_accel_retain_independent_bias_clocks_and_axes():
+    """Compare each row to a separate three-axis recurrence across clock changes."""
+    import math
+
+    config = ImuSensorConfig(
+        seed=341, nominal_rate_hz=400.,
+        gyro_bias_correlation_time_s=1.3, accel_bias_correlation_time_s=4.5,
+        gyro_quantization_rad_s=(0., .5, 0.), accel_quantization_mps2=(.125, 0., .25),
+        gyro_saturation_rad_s=(.4, 2., 3.), accel_saturation_mps2=(10., 12., 4.),
+    )
+    model = ImuSensorModel(config)
+    inputs = (np.array([.81, -.25, .6]), np.array([1., -2., 9.81]))
+    axes = ("gyro", "accel")
+    for seed in (341, 6122):
+        model.reset(seed)
+        rng = np.random.default_rng(seed)
+        turn_on = (rng.normal(0., config.gyro_turn_on_bias_std_rad_s),
+                   rng.normal(0., config.accel_turn_on_bias_std_mps2))
+        rng.normal(0., config.attitude_turn_on_bias_std_rad)
+        drift = [np.zeros(3), np.zeros(3)]
+        walk = [np.zeros(3), np.zeros(3)]
+        last = None
+        for j, stamp in enumerate((0., .0025, .0025, .05, .5, 1.)):
+            # Enter and leave the common time-constant path without a reset.
+            tau = 1.3 if 2 <= j <= 3 else 4.5
+            model.config = replace(config, accel_bias_correlation_time_s=tau)
+            actual = model.sample((1., 0., 0., 0.), *inputs, sample_time_s=stamp)
+            dt = 1 / 400 if last is None else max(stamp - last, 1e-12)
+            last = stamp
+            draws = [rng.normal(size=3) for _ in range(7)]
+            assert rng.bit_generator.state == model._rng.bit_generator.state
+            for row, (channel, unit, truth) in enumerate(zip(axes, ("rad_s", "mps2"), inputs)):
+                def field(name):
+                    return np.asarray(getattr(model.config, f"{channel}_{name}_{unit}"))
+
+                phi = math.exp(-dt / (1.3 if row == 0 else tau))
+                drift[row] = (phi * drift[row] + field("bias_instability_std")
+                              * math.sqrt(max(0., 1. - phi * phi)) * draws[row])
+                walk[row] += (np.asarray(getattr(config, f"{channel}_random_walk_{unit}_per_sqrt_s"))
+                              * math.sqrt(dt) * draws[2 + row])
+                bias = turn_on[row] + drift[row] + walk[row]
+                np.testing.assert_array_equal(getattr(actual, f"{channel}_bias_{unit}"), bias)
+                matrix = np.asarray(getattr(config, f"{channel}_scale_cross_axis_matrix")).reshape(3, 3)
+                white = np.asarray(getattr(config, f"{channel}_white_noise_density_{unit}_sqrt_hz"))
+                raw = matrix @ truth + bias + (white / math.sqrt(2 / 400)) * draws[4 + row]
+                limit = field("saturation")
+                expected = np.clip(raw, -limit, limit)
+                step = field("quantization")
+                mask = step > 0.
+                expected[mask] = np.rint(expected[mask] / step[mask]) * step[mask]
+                measured = (actual.angular_velocity_rad_s, actual.linear_acceleration_mps2)[row]
+                np.testing.assert_array_equal(measured, expected)
+                assert getattr(actual, f"{channel}_saturated") == tuple(abs(raw) > limit)

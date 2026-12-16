@@ -84,3 +84,25 @@ A separate 60 s window per configuration used the same read-only input package a
 | Ping360 | 5983 | 1.198 | 2.125 | 1.986 | 2.036 |
 
 Compared with A, E preserved the sequence sets, available capture and modeled arrival times, and actual send ticks of every observed IMU, Bar30, A50, battery and clock packet. All 5,983 Ping360 messages moved exactly three ticks and retained their capture timestamps. No missing or duplicate sequences were found in these windows. Receipt time still varied. The E probe had compute P99 of 0.477 ms, 0.829% overruns and 1.768% original misses. Probe measurements are excluded from the primary comparison.
+
+## 400 Hz sensor preparation
+
+On 17 December 2026 we compared the shared sensor code at `274a9b8` with a change to batch the gyroscope and accelerometer axes of a single capture. The two channels retain their own calibration, drift, saturation and quantization. The mount and quaternion operations use fewer temporary arrays. The 400 Hz feedback still runs on the current physics tick. The model keeps the original draw order, 50 Hz host IMU selection, timestamps and delivery queues.
+
+Use the CPU fixture above with the [serial fluid path](blue-standard-cpu-fluid.md), `UUV_SCHEDULE=phased`, both workers off and no spin reserve. For the four traced runs set `UUV_SCHEDULE_TRACE=1`. Run baseline, candidate, candidate, baseline. Pool the raw samples for each version over two 60 s windows after 14 s of warmup per run. Preparation is journal snapshot time minus its nested send interval on ticks with the FCU flag. The full tick includes physics and any waits.
+
+| Metric | Baseline | Candidate |
+| --- | ---: | ---: |
+| Mean preparation, 48,000 feedback ticks per version | 122.6 µs | 107.3 µs |
+| Preparation P99 | 252.3 µs | 167.5 µs |
+| Full feedback tick mean | 340.0 µs | 334.1 µs |
+| Full feedback tick P99 | 606.1 µs | 672.7 µs |
+| Feedback ticks over 500 µs | 1,093 | 1,375 |
+| All ticks over 500 µs out of 240,000 | 2,192 | 2,293 |
+| All finishes late on the original grid | 5,121 | 4,532 |
+
+Mean preparation decreased in all four feedback slots. Slot 10 had 813 and 31 wall-time overruns in the two candidate runs. The corresponding main-thread CPU counts were 83 and 31. The difference does not identify the source of the wait. This is a local reduction in preparation cost. Overall deadline compliance remains open.
+
+All four traced runs passed the ten functional checks. Of three extra runs per version with the task journal disabled, two per version passed. One baseline and one candidate recording each had one unmatched final MAVROS IMU stamp after the measurement window. The baseline also completed 119,999 ticks in the window. Both failures are retained and excluded from performance comparisons. All ten 14–74 s windows matched every recorded attitude stamp. The two passing untraced candidates ranged from 0.307% to 1.099% of ticks over budget.
+
+With identical inputs, 20,000 randomized cases agreed on mount quantities, every IMU field and generator state. A separate 30 s six-motor replay matched 60,000 recorded plant states, 12,000 FCU inputs, delivery ticks and encoded sensor payloads before network transport. These results cover simulation equivalence on the tested CPU. Local evidence key `sensor-274a9b8-pomPAn`.

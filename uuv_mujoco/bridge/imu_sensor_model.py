@@ -161,19 +161,20 @@ class ImuSensorModel:
         selected_seed = self.config.seed if seed is None else int(seed)
         self._rng = np.random.default_rng(selected_seed)
         cfg = self.config
-        self._gyro_turn_on_bias = self._rng.normal(
+        gyro_turn_on = self._rng.normal(
             0.0, np.asarray(cfg.gyro_turn_on_bias_std_rad_s, dtype=np.float64)
         )
-        self._accel_turn_on_bias = self._rng.normal(
+        accel_turn_on = self._rng.normal(
             0.0, np.asarray(cfg.accel_turn_on_bias_std_mps2, dtype=np.float64)
         )
         self._attitude_turn_on_bias = self._rng.normal(
             0.0, np.asarray(cfg.attitude_turn_on_bias_std_rad, dtype=np.float64)
         )
-        self._gyro_bias_instability = np.zeros(3, dtype=np.float64)
-        self._accel_bias_instability = np.zeros(3, dtype=np.float64)
-        self._gyro_random_walk = np.zeros(3, dtype=np.float64)
-        self._accel_random_walk = np.zeros(3, dtype=np.float64)
+        # First row is the gyro and second is the accelerometer. Batch axes
+        # of this capture only, never data from adjacent simulation times.
+        self._turn_on_bias = np.stack((gyro_turn_on, accel_turn_on))
+        self._bias_instability = np.zeros((2, 3), dtype=np.float64)
+        self._random_walk = np.zeros((2, 3), dtype=np.float64)
         self._last_sample_time_s: float | None = None
         self._start_sample_time_s: float | None = None
         self._sample_index = 0
@@ -183,41 +184,32 @@ class ImuSensorModel:
         cfg = self.config
         if cfg is self._cached_config:
             return
-        fields = (
-            "gyro_scale_cross_axis_matrix", "accel_scale_cross_axis_matrix",
-            "gyro_constant_bias_rad_s", "gyro_turn_on_bias_std_rad_s",
-            "gyro_bias_instability_std_rad_s", "gyro_random_walk_rad_s_per_sqrt_s",
-            "gyro_white_noise_density_rad_s_sqrt_hz", "gyro_saturation_rad_s", "gyro_quantization_rad_s",
-            "accel_constant_bias_mps2", "accel_turn_on_bias_std_mps2",
-            "accel_bias_instability_std_mps2", "accel_random_walk_mps2_per_sqrt_s",
-            "accel_white_noise_density_mps2_sqrt_hz", "accel_saturation_mps2", "accel_quantization_mps2",
-            "attitude_turn_on_bias_std_rad", "attitude_white_noise_std_rad",
-        )
-        arrays = {name: np.asarray(getattr(cfg, name), dtype=np.float64) for name in fields}
-        arrays["gyro_scale_cross_axis_matrix"] = arrays["gyro_scale_cross_axis_matrix"].reshape(3, 3)
-        arrays["accel_scale_cross_axis_matrix"] = arrays["accel_scale_cross_axis_matrix"].reshape(3, 3)
-        noise_period_s = 1.0 / cfg.nominal_rate_hz
-        arrays["gyro_white_std"] = arrays["gyro_white_noise_density_rad_s_sqrt_hz"] / math.sqrt(2.0 * noise_period_s)
-        arrays["accel_white_std"] = arrays["accel_white_noise_density_mps2_sqrt_hz"] / math.sqrt(2.0 * noise_period_s)
-        arrays["gyro_cov_base"] = (arrays["gyro_white_std"] ** 2
-                                   + arrays["gyro_turn_on_bias_std_rad_s"] ** 2
-                                   + arrays["gyro_bias_instability_std_rad_s"] ** 2)
-        arrays["accel_cov_base"] = (arrays["accel_white_std"] ** 2
-                                    + arrays["accel_turn_on_bias_std_mps2"] ** 2
-                                    + arrays["accel_bias_instability_std_mps2"] ** 2)
-        arrays["gyro_walk_variance"] = arrays["gyro_random_walk_rad_s_per_sqrt_s"] ** 2
-        arrays["accel_walk_variance"] = arrays["accel_random_walk_mps2_per_sqrt_s"] ** 2
-        arrays["gyro_quantization_variance"] = arrays["gyro_quantization_rad_s"] ** 2 / 12.0
-        arrays["accel_quantization_variance"] = arrays["accel_quantization_mps2"] ** 2 / 12.0
-        arrays["attitude_covariance"] = (arrays["attitude_turn_on_bias_std_rad"] ** 2
-                                         + arrays["attitude_white_noise_std_rad"] ** 2)
-        masks = []
-        for name in ("gyro_quantization_rad_s", "accel_quantization_mps2"):
-            mask = arrays[name] > 0.0
-            masks.append(None if np.all(mask) else mask)
-        self._quantization_masks = tuple(masks)
-        self._attitude_covariance = tuple(arrays["attitude_covariance"].tolist())
-        self._config_arrays = arrays
+
+        def pair(gyro: Vector3 | Matrix3, accel: Vector3 | Matrix3) -> np.ndarray:
+            return np.array((gyro, accel), dtype=np.float64)
+
+        self._scale = pair(
+            cfg.gyro_scale_cross_axis_matrix, cfg.accel_scale_cross_axis_matrix
+        ).reshape(2, 3, 3)
+        self._constant = pair(cfg.gyro_constant_bias_rad_s, cfg.accel_constant_bias_mps2)
+        self._instability_std = pair(cfg.gyro_bias_instability_std_rad_s, cfg.accel_bias_instability_std_mps2)
+        self._correlations = (float(cfg.gyro_bias_correlation_time_s), float(cfg.accel_bias_correlation_time_s))
+        self._walk_std = pair(cfg.gyro_random_walk_rad_s_per_sqrt_s, cfg.accel_random_walk_mps2_per_sqrt_s)
+        self._limits = pair(cfg.gyro_saturation_rad_s, cfg.accel_saturation_mps2)
+        self._quantum = pair(cfg.gyro_quantization_rad_s, cfg.accel_quantization_mps2)
+        mask = self._quantum > 0.0
+        self._quantization_mask = None if np.all(mask) else mask
+
+        # White noise follows configured bandwidth, even on delayed captures.
+        density = pair(cfg.gyro_white_noise_density_rad_s_sqrt_hz, cfg.accel_white_noise_density_mps2_sqrt_hz)
+        self._white_std = density / math.sqrt(2.0 * (1.0 / cfg.nominal_rate_hz))
+        turn_on_std = pair(cfg.gyro_turn_on_bias_std_rad_s, cfg.accel_turn_on_bias_std_mps2)
+        self._cov_base = self._white_std ** 2 + turn_on_std ** 2 + self._instability_std ** 2
+        self._walk_variance = self._walk_std ** 2
+        self._quantization_variance = self._quantum ** 2 / 12.0
+        self._attitude_white_std = np.asarray(cfg.attitude_white_noise_std_rad, dtype=np.float64)
+        attitude_variance = np.asarray(cfg.attitude_turn_on_bias_std_rad) ** 2 + self._attitude_white_std ** 2
+        self._attitude_covariance = tuple(attitude_variance.tolist())
         self._cached_config = cfg
 
     def sample(
@@ -245,107 +237,47 @@ class ImuSensorModel:
             self._start_sample_time_s = time_s
 
         quat = _normalized_quaternion(orientation_wxyz)
-        gyro_truth = np.asarray(_vector3(angular_velocity_rad_s, "angular_velocity_rad_s"))
-        accel_truth = np.asarray(_vector3(linear_acceleration_mps2, "linear_acceleration_mps2"))
-        cfg = self.config
+        truth = np.asarray((
+            _vector3(angular_velocity_rad_s, "angular_velocity_rad_s"),
+            _vector3(linear_acceleration_mps2, "linear_acceleration_mps2"),
+        ))
         self._refresh_config_cache()
-        arrays = self._config_arrays
-        # Draw in the original sequence to preserve seeded replay exactly.
+        # Preserve the original draw order and all per-axis operations.
         noise = self._rng.normal(size=(7, 3))
-
-        self._gyro_bias_instability = _gauss_markov_step(
-            self._gyro_bias_instability,
-            arrays["gyro_bias_instability_std_rad_s"],
-            cfg.gyro_bias_correlation_time_s,
-            dt_s,
-            noise[0],
+        self._bias_instability = _gauss_markov_step(
+            self._bias_instability, self._instability_std, self._correlations, dt_s, noise[:2],
         )
-        self._accel_bias_instability = _gauss_markov_step(
-            self._accel_bias_instability,
-            arrays["accel_bias_instability_std_mps2"],
-            cfg.accel_bias_correlation_time_s,
-            dt_s,
-            noise[1],
+        self._random_walk += self._walk_std * math.sqrt(dt_s) * noise[2:4]
+        bias = self._constant + self._turn_on_bias + self._bias_instability + self._random_walk
+        # Two independent 3x3 matrix-vector products. No mixing between sensors.
+        transformed = (self._scale @ truth[..., None])[..., 0]
+        unclipped = transformed + bias + self._white_std * noise[4:6]
+        measured, saturated = _saturate_and_quantize(
+            unclipped, self._limits, self._quantum, self._quantization_mask,
         )
-        self._gyro_random_walk += (
-            arrays["gyro_random_walk_rad_s_per_sqrt_s"]
-            * math.sqrt(dt_s)
-            * noise[2]
-        )
-        self._accel_random_walk += (
-            arrays["accel_random_walk_mps2_per_sqrt_s"]
-            * math.sqrt(dt_s)
-            * noise[3]
-        )
-
-        # Noise density is mapped through the configured sensor bandwidth,
-        # not the caller's update delay. A delayed bridge update must not
-        # silently turn the IMU into a lower-bandwidth device.
-        gyro_white_std = arrays["gyro_white_std"]
-        accel_white_std = arrays["accel_white_std"]
-        gyro_bias = (
-            arrays["gyro_constant_bias_rad_s"]
-            + self._gyro_turn_on_bias
-            + self._gyro_bias_instability
-            + self._gyro_random_walk
-        )
-        accel_bias = (
-            arrays["accel_constant_bias_mps2"]
-            + self._accel_turn_on_bias
-            + self._accel_bias_instability
-            + self._accel_random_walk
-        )
-        gyro_unclipped = (
-            arrays["gyro_scale_cross_axis_matrix"] @ gyro_truth
-            + gyro_bias
-            + gyro_white_std * noise[4]
-        )
-        accel_unclipped = (
-            arrays["accel_scale_cross_axis_matrix"] @ accel_truth
-            + accel_bias
-            + accel_white_std * noise[5]
-        )
-        gyro, gyro_saturated = _saturate_and_quantize(
-            gyro_unclipped,
-            arrays["gyro_saturation_rad_s"],
-            arrays["gyro_quantization_rad_s"],
-            self._quantization_masks[0],
-        )
-        accel, accel_saturated = _saturate_and_quantize(
-            accel_unclipped,
-            arrays["accel_saturation_mps2"],
-            arrays["accel_quantization_mps2"],
-            self._quantization_masks[1],
-        )
-
-        attitude_error = self._attitude_turn_on_bias + arrays["attitude_white_noise_std_rad"] * noise[6]
+        attitude_error = self._attitude_turn_on_bias + self._attitude_white_std * noise[6]
         measured_quat = _quaternion_multiply(quat, _rotation_vector_quaternion(attitude_error))
-        measured_quat /= np.linalg.norm(measured_quat)
+        measured_quat /= math.sqrt(measured_quat.dot(measured_quat))
 
         elapsed_s = time_s - float(self._start_sample_time_s)
-        gyro_covariance = (
-            arrays["gyro_cov_base"]
-            + arrays["gyro_walk_variance"] * elapsed_s
-            + arrays["gyro_quantization_variance"]
-        )
-        accel_covariance = (
-            arrays["accel_cov_base"]
-            + arrays["accel_walk_variance"] * elapsed_s
-            + arrays["accel_quantization_variance"]
-        )
+        covariance = self._cov_base + self._walk_variance * elapsed_s + self._quantization_variance
+        gyro, accel = measured.tolist()
+        gyro_bias, accel_bias = bias.tolist()
+        gyro_covariance, accel_covariance = covariance.tolist()
+        gyro_saturated, accel_saturated = saturated.tolist()
         sample = ImuSensorSample(
             sample_index=self._sample_index,
             sample_time_s=time_s,
             orientation_wxyz=tuple(measured_quat.tolist()),
-            angular_velocity_rad_s=tuple(gyro.tolist()),
-            linear_acceleration_mps2=tuple(accel.tolist()),
-            gyro_bias_rad_s=tuple(gyro_bias.tolist()),
-            accel_bias_mps2=tuple(accel_bias.tolist()),
+            angular_velocity_rad_s=tuple(gyro),
+            linear_acceleration_mps2=tuple(accel),
+            gyro_bias_rad_s=tuple(gyro_bias),
+            accel_bias_mps2=tuple(accel_bias),
             orientation_covariance_diag_rad2=self._attitude_covariance,
-            angular_velocity_covariance_diag_rad2_s2=tuple(gyro_covariance.tolist()),
-            linear_acceleration_covariance_diag_m2_s4=tuple(accel_covariance.tolist()),
-            gyro_saturated=tuple(gyro_saturated.tolist()),
-            accel_saturated=tuple(accel_saturated.tolist()),
+            angular_velocity_covariance_diag_rad2_s2=tuple(gyro_covariance),
+            linear_acceleration_covariance_diag_m2_s4=tuple(accel_covariance),
+            gyro_saturated=tuple(gyro_saturated),
+            accel_saturated=tuple(accel_saturated),
         )
         self._sample_index += 1
         return sample
@@ -356,7 +288,7 @@ def _normalized_quaternion(values: Sequence[float]) -> np.ndarray:
     if len(components) != 4 or not all(map(math.isfinite, components)):
         raise ValueError("orientation_wxyz must contain four finite values")
     quat = np.asarray(components, dtype=np.float64)
-    norm = float(np.linalg.norm(quat))
+    norm = math.sqrt(quat.dot(quat))
     if norm <= 1.0e-12:
         raise ValueError("orientation_wxyz must have non-zero norm")
     return quat / norm
@@ -365,12 +297,19 @@ def _normalized_quaternion(values: Sequence[float]) -> np.ndarray:
 def _gauss_markov_step(
     previous: np.ndarray,
     stationary_std: np.ndarray,
-    correlation_time_s: float,
+    correlations: tuple[float, float],
     dt_s: float,
     normal: np.ndarray,
 ) -> np.ndarray:
-    phi = math.exp(-dt_s / float(correlation_time_s))
-    return phi * previous + stationary_std * math.sqrt(max(0.0, 1.0 - phi * phi)) * normal
+    gyro_tau, accel_tau = correlations
+    phi = math.exp(-dt_s / gyro_tau)
+    gain = math.sqrt(max(0.0, 1.0 - phi * phi))
+    if gyro_tau != accel_tau:
+        # Distinct correlation times require a separate factor for each row.
+        other = math.exp(-dt_s / accel_tau)
+        phi = np.array([[phi], [other]])
+        gain = np.array([[gain], [math.sqrt(max(0.0, 1.0 - other * other))]])
+    return phi * previous + stationary_std * gain * normal
 
 
 def _saturate_and_quantize(
@@ -394,7 +333,7 @@ def _saturate_and_quantize(
 
 
 def _rotation_vector_quaternion(rotation_vector: np.ndarray) -> np.ndarray:
-    angle = float(np.linalg.norm(rotation_vector))
+    angle = math.sqrt(rotation_vector.dot(rotation_vector))
     if angle <= 1.0e-15:
         return np.array((1.0, 0.0, 0.0, 0.0), dtype=np.float64)
     half_angle = 0.5 * angle
@@ -403,8 +342,8 @@ def _rotation_vector_quaternion(rotation_vector: np.ndarray) -> np.ndarray:
 
 
 def _quaternion_multiply(left: np.ndarray, right: np.ndarray) -> np.ndarray:
-    lw, lx, ly, lz = left
-    rw, rx, ry, rz = right
+    lw, lx, ly, lz = left.tolist()
+    rw, rx, ry, rz = right.tolist()
     return np.array(
         (
             lw * rw - lx * rx - ly * ry - lz * rz,

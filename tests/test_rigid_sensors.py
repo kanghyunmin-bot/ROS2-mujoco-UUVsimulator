@@ -149,3 +149,28 @@ def test_converted_solver_advances_once_and_preserves_six_actuators_and_bottom_c
         np.testing.assert_allclose(data.qvel[:6], ref.qvel[:6], atol=1e-5)
         if case == 7:
             assert step.solver.mj_data.ncon > 0 and data.ncon > 0
+
+
+def test_nonunit_mount_rotation_and_private_inputs():
+    from bridge.rigid_sensors import BodyMotion, SensorMounts
+    from bridge.ros2_math_quat import quat_wxyz_to_rotmat
+
+    q = np.array([.7, -.1, .4, .3])
+    q *= 1.000002 / np.linalg.norm(q)
+    omega = np.array([.8, -.7, .2])
+    alpha = np.array([.25, .1, -.6])
+    g = np.array([0., 0., -9.81])
+    offset = np.array([.25, -.05, .15])
+    velocity = np.array([.91, .12, -.16])
+    motion = BodyMotion(.125, np.zeros(3), q, velocity, omega, np.zeros(3), alpha, g)
+    expected = quat_wxyz_to_rotmat(tuple(q))
+    observed = SensorMounts(offset, -offset, offset).observe(motion)
+    np.testing.assert_array_equal(observed.rotation, expected)
+    np.testing.assert_array_equal(observed.specific_force_body, expected.T @ (-g) + (
+        np.cross(alpha, offset) + np.cross(omega, np.cross(omega, offset))))
+    np.testing.assert_array_equal(observed.dvl_velocity_body, expected.T @ velocity + np.cross(omega, -offset))
+    np.testing.assert_array_equal(observed.bar_velocity_enu, velocity + expected @ np.cross(omega, offset))
+    q[:] = omega[:] = 0.
+    assert not observed.motion.quaternion_wxyz.flags.writeable
+    assert observed.omega_body.tolist() == [.8, -.7, .2]
+    np.testing.assert_array_equal(observed.rotation, expected)

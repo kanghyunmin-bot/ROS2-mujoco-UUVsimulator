@@ -8,7 +8,10 @@ from .ros2_math_quat import quat_wxyz_to_rotmat
 
 
 def _cross(a, b):
-    return np.array((a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]))
+    # Scalar arithmetic avoids repeated NumPy indexing for a single 3-vector.
+    ax, ay, az = a.tolist()
+    bx, by, bz = b.tolist() if isinstance(b, np.ndarray) else b
+    return np.array((ay*bz - az*by, az*bx - ax*bz, ax*by - ay*bx))
 
 
 @dataclass(frozen=True, slots=True)

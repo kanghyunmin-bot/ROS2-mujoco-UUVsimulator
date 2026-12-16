@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 
 def quat_wxyz_to_rotmat(quat: np.ndarray) -> np.ndarray:
-    w, x, y, z = quat
-    norm = float(np.linalg.norm([w, x, y, z]))
+    # The rigid mount already owns a contiguous four-double snapshot.
+    if (type(quat) is np.ndarray and quat.dtype == np.float64
+            and quat.shape == (4,) and quat.flags.c_contiguous):
+        w, x, y, z = quat.tolist()
+        norm = math.sqrt(quat.dot(quat))
+    else:
+        w, x, y, z = quat
+        norm = float(np.linalg.norm([w, x, y, z]))
     if norm <= 1e-12:
         return np.eye(3, dtype=np.float64)
     w, x, y, z = w / norm, x / norm, y / norm, z / norm
@@ -49,7 +57,7 @@ def rotmat_to_quat_wxyz(rot: np.ndarray) -> np.ndarray:
         y = (matrix[1, 2] + matrix[2, 1]) / scale
         z = 0.25 * scale
     quat = np.array([w, x, y, z], dtype=np.float64)
-    norm = float(np.linalg.norm(quat))
+    norm = math.sqrt(quat.dot(quat))
     return quat / max(norm, 1e-12)
 
 
