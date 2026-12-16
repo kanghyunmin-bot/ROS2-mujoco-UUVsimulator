@@ -17,12 +17,18 @@ from .ros2_bridge_shutdown_steps import (
 
 def shutdown(self) -> None:
     native = getattr(self, "native_sensors", None)
+    worker = getattr(self, "_dvl_worker", None)
     try:
-        if native is not None:
-            self.native_sensors = None
-            native.close()
+        if worker is not None:
+            self._dvl_worker = None
+            worker.close()
     finally:
-        _close_transports(self)
+        try:
+            if native is not None:
+                self.native_sensors = None
+                native.close()
+        finally:
+            _close_transports(self)
 
 
 def _close_transports(self):

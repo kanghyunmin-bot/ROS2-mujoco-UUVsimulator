@@ -119,7 +119,7 @@ def create_runner_step_setup(
         if worker == "1":
             bridge.native_sensors._start_ping_worker(bridge)
         if dvl_worker == "1":
-            bridge.native_sensors._dvl_worker = DvlWorker()
+            bridge._dvl_worker = DvlWorker()
             print("[dvl] threaded A50 beams and velocity enabled", flush=True)
     step_runtime = SimulationStepRuntime(
         mujoco=integrator,

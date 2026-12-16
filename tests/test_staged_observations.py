@@ -47,7 +47,7 @@ def _run(simulator, staged, device=None, *, graph=None, mode=None, sparse=False,
         owner._dvl_device_emulator = device
     if dvl:
         from bridge.dvl_worker import DvlWorker
-        wire._dvl_worker = DvlWorker()
+        owner._dvl_worker = worker = DvlWorker()
     build = owner._build_and_send_sitl_sensor_snapshot
 
     def capture(data):
@@ -89,9 +89,10 @@ def _run(simulator, staged, device=None, *, graph=None, mode=None, sparse=False,
     finally:
         owner.shutdown()
     if dvl:
-        assert not wire._dvl_worker.thread.is_alive()
-        assert wire._dvl_worker.completed > 1
-        assert wire._dvl_worker.measured > 0
+        assert owner._dvl_worker is None
+        assert not worker.thread.is_alive()
+        assert worker.completed > 1
+        assert worker.measured > 0
     assert wire._pending_snapshot is None and wire._pending_ping is None
     assert {k for k, _ in sent} >= {"imu", "bar30", "dvl", "ping360", "battery", "clock"}
     if device is not None:

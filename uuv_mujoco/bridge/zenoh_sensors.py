@@ -53,7 +53,6 @@ class SensorPublisher:
 
     _overlap_ping = False
     _ping_worker = None
-    _dvl_worker = None
 
     def __init__(self, owner, port):
         import zenoh
@@ -190,12 +189,8 @@ class SensorPublisher:
     def close(self):
         """Finish any pending capture and close the local peer."""
         try:
-            try:
-                if self._dvl_worker is not None:
-                    self._dvl_worker.close()
-            finally:
-                if self._ping_worker is not None:
-                    self._ping_worker.close()
+            if self._ping_worker is not None:
+                self._ping_worker.close()
             self._flush_snapshot()
             self._flush_ping()
         finally:

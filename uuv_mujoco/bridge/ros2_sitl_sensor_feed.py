@@ -24,7 +24,7 @@ def build_and_send_sitl_sensor_snapshot(self, data: mujoco.MjData) -> Ros2Sensor
         return None
 
     imu_dvl = build_imu_dvl_state(self, data, base, inputs)
-    worker = getattr(getattr(self, "native_sensors", None), "_dvl_worker", None)
+    worker = getattr(self, "_dvl_worker", None)
     if worker is not None:
         worker.begin_tick(self, data, imu_dvl.dvl_vel_body_bmj)
     vertical = build_bar30_vertical_state(self, data, base, inputs)

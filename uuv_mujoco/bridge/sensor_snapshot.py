@@ -61,7 +61,7 @@ def publish_snapshot(owner, data, sim_t, snapshot, *, general_due=True):
             if due:
                 journal.mask |= journal.A50
             started = time.perf_counter()
-        worker = getattr(native, "_dvl_worker", None)
+        worker = getattr(owner, "_dvl_worker", None)
         if worker is not None and worker.pending:
             geometry = source.scene
             if not due or geometry.time != sim_t:

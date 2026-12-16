@@ -62,3 +62,9 @@ Run `python -m pytest -q tests/test_dvl_worker.py tests/test_staged_observations
 The same fixed-input Standard CAD fixture ran against the original revision and the final candidate with the worker off and on. Recorded release times, native packet contents, three velocity reports and two position reports matched exactly, including a reset and gyro command. This check compares simulator outputs before network transmission.
 
 An independent 60 s CPU web station run enabled the DVL worker alone. The station recorded 697 DVL packets across the observation period, no sensor sequence gaps or decode errors, neutral outputs on all six motors and a disarmed final state. The measurement window reached 2,000 Hz and RTF 1.000, with 0.440 ms compute P99, 0.725% over budget and 1.578% late from the original release. This is a functional check under a different workload.
+
+## Runtime ownership correction
+
+The matched measurements above preceded a lifecycle correction. The initial integration looked up the worker on the native publisher. A publisher test double could therefore appear to have an active worker even on the non-SITL path. The sensor runtime now creates, owns and stops its DVL worker independently of the publisher. The existing non-SITL test and the fixed-input comparison passed again without changing that regression test.
+
+A separate repeat with both workers enabled after the correction passed all ten checks, observed 600 DVL messages without duplicate or backward stamps and reached 2,000 Hz and RTF 1.000. Its compute P99 was 0.591 ms with 1.886% over budget and 4.148% late from the original release. The producer waited on 854 of 860 queries over the full recording. This repeat is excluded from the earlier paired figures.
