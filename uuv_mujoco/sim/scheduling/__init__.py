@@ -38,16 +38,19 @@ def compile_cycle(tasks, tick_hz):
 
 class Calendar:
     """The first completed plant state anchors each simulation epoch."""
-    FCU, GENERAL = 1, 2
+    FCU, GENERAL, ACOUSTIC, MODEL, DELIVER = 1, 2, 4, 8, 16
 
     def __init__(self, mode="static"):
-        if mode not in ("shadow", "static", "split"):
-            raise ValueError("UUV_SCHEDULE must be legacy, shadow, static or split")
+        if mode not in ("shadow", "static", "split", "phased"):
+            raise ValueError("UUV_SCHEDULE must be legacy, shadow, static, split or phased")
         self.shadow = mode == "shadow"
         self.split_ping = mode == "split"
         rows = compile_cycle((Task("physics", 2000), Task("fcu", 400, ("physics",)),
                               Task("general", 100, ("fcu",))), 2000)
         self.slots = tuple(int("fcu" in row) | (int("general" in row) << 1) for row in rows)
+        if mode == "phased":
+            # Reserve idle ticks between the general capture and the next FCU release.
+            self.slots = (self.slots[0], self.ACOUSTIC, self.MODEL, self.DELIVER, *self.slots[4:])
         self.last = None
         self.epoch = self.index = 0
 
@@ -82,6 +85,12 @@ def attach(mode, args, model, bridge, replay, loop_hz):
             or bridge.sensor_dt != .01 or getattr(native, "_stage_native", False)):
         raise ValueError("Scheduling requires BlueROV2 Standard Newton SITL, Zenoh, "
                          "2000/400/100 Hz and unstaged observers")
+    if mode == "phased":
+        if (getattr(args, "device", "cpu") != "cpu" or getattr(bridge, "_enable_ros", False)
+                or getattr(bridge, "sensor_input", None) is None):
+            raise ValueError("Phased observations require a native CPU sensor snapshot")
+        from bridge.observation_phases import ObservationPhases
+        bridge._observation_phases = ObservationPhases(bridge, native)
     bridge.schedule = schedule
     native._schedule_ping = schedule.split_ping
     print(f"[schedule] {mode} ticks={len(schedule.slots)}", flush=True)

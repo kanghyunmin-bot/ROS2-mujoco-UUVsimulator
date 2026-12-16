@@ -134,18 +134,21 @@ class SensorPublisher:
         _advance_a50(owner, geometry, stamp, state, due)
         self._publish_frame(owner, state, geometry, general_due, ack)
 
+    def _publish_header(self, owner, ack):
+        clock = owner.simulation_clock
+        if self._ping_worker is not None:
+            self._ping_worker.boundary(clock.epoch, owner._ping360_config)
+        self._send("clock", clock.packet())
+        if clock.epoch != self._epoch or clock.sim_ns >= self._battery_due_ns:
+            self._epoch = clock.epoch
+            self._battery_due_ns = clock.sim_ns + 1_000_000_000
+            self._send("battery", {**clock.packet(), **owner.battery_state})
+        if ack is not None:
+            self._send("ack/ping360", {**clock.packet(), **ack})
+
     def _publish_frame(self, owner, state, data, general_due, ack):
         if general_due:
-            clock = owner.simulation_clock
-            if self._ping_worker is not None:
-                self._ping_worker.boundary(clock.epoch, owner._ping360_config)
-            self._send("clock", clock.packet())
-            if clock.epoch != self._epoch or clock.sim_ns >= self._battery_due_ns:
-                self._epoch = clock.epoch
-                self._battery_due_ns = clock.sim_ns + 1_000_000_000
-                self._send("battery", {**clock.packet(), **owner.battery_state})
-            if ack is not None:
-                self._send("ack/ping360", {**clock.packet(), **ack})
+            self._publish_header(owner, ack)
         for stream, payload in measurements(owner, state):
             self._send(stream, payload)
         if general_due and owner._ping360 is not None:
@@ -163,7 +166,7 @@ class SensorPublisher:
             else:
                 self._ping(owner, data, float(data.time))
 
-    def _ping(self, owner, data, stamp):
+    def _sample_ping(self, owner, data, stamp):
         if data.time != stamp:
             raise RuntimeError("Ping360 capture geometry was overwritten")
         journal = getattr(owner, "job_trace", None)
@@ -173,6 +176,10 @@ class SensorPublisher:
         sample = submerged_profile(owner, data, stamp)
         if journal is not None:
             journal.ping = time.perf_counter() - started
+        return sample
+
+    def _ping(self, owner, data, stamp):
+        sample = self._sample_ping(owner, data, stamp)
         if sample is not None and sample.updated:
             self._send_ping(sample)
 

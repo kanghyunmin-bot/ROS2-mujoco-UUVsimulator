@@ -24,7 +24,13 @@ def publish(self, data) -> None:
             self.last_pub_t = -1.0
             last = -1.0
         if schedule is not None:
+            epoch = schedule.epoch
             mask = schedule.slot(sim_t)
+            phases = getattr(self, "_observation_phases", None)
+            if phases is not None:
+                if schedule.epoch != epoch:
+                    phases.drain()
+                phases.run(mask)
         if schedule is None or schedule.shadow:
             period = 1.0 / float(os.environ.get("SITL_SCHED_LOOP_RATE", "400"))
             due = last < 0.0 or sim_t + 1e-9 >= last + period

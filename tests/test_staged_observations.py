@@ -24,10 +24,13 @@ def _run(simulator, staged, device=None, *, graph=None, mode=None, sparse=False,
     wire.session = SimpleNamespace(close=lambda: None)
     owner.native_sensors = wire
     owner.enable_sitl = True
-    if mode in ("shadow", "static", "split"):
+    if mode in ("shadow", "static", "split", "phased"):
         from sim.scheduling import Calendar
         owner.schedule = Calendar(mode)
         wire._schedule_ping = owner.schedule.split_ping
+        if mode == "phased":
+            from bridge.observation_phases import ObservationPhases
+            owner._observation_phases = ObservationPhases(owner, wire)
     if graph is not None:
         import mujoco
         driver = sim.steps.step_runtime.mujoco
@@ -204,6 +207,7 @@ def test_scheduled_cpu_sonar_preserves_device_stream_and_capture_times(simulator
     assert run("shadow") == baseline
     assert run("static") == baseline
     assert run("split") == baseline
+    assert run("phased") == baseline
 
 
 def test_sparse_staged_capture_is_flushed_before_reusing_geometry(simulator):
@@ -211,16 +215,17 @@ def test_sparse_staged_capture_is_flushed_before_reusing_geometry(simulator):
 
 @pytest.mark.parametrize("tcp", [True, False])
 def test_a50_worker_matches_static_including_commands_pause_and_rewind(simulator, tcp):
-    def run(enabled):
+    def run(enabled, mode="static"):
         reports = []
         device = SimpleNamespace(
             dead_reckoning_reset_count=0, gyro_calibration_count=0, stop=lambda: None,
             publish_velocity=lambda sample, dt: reports.append(("velocity", sample, dt)),
             publish_position=lambda packet, **kw: reports.append(("position", packet, kw)),
         ) if tcp else None
-        output = _run(simulator, False, device, mode="static", dvl=enabled, commands=tcp)
+        output = _run(simulator, False, device, mode=mode, dvl=enabled, commands=tcp)
         if tcp:
             assert {r[0] for r in reports} == {"position", "velocity"}
         return output, reports
 
     assert run(True) == run(False)
+    assert run(False, "phased") == run(False)

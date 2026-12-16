@@ -146,3 +146,34 @@ def test_journal_preserves_completed_work_on_error_and_skips_incomplete_step(tmp
     stats = summarize(path)
     assert stats["ticks"] == stats["jobs"]["fcu"]["ticks"] == 1
     assert stats["phases"]["sync"]["p50_p99_us"] == pytest.approx([210., 210.])
+
+
+@pytest.mark.parametrize("offset", [0., 1.])
+def test_phased_slots_preserve_fcu_and_observation_epochs(offset):
+    plan = Calendar("phased")
+    for i in range(40):
+        stamp = offset + i * .0005
+        bits = plan.slot(stamp)
+        assert bool(bits & plan.FCU) == (i % 5 == 0)
+        assert bool(bits & plan.GENERAL) == (i % 20 == 0)
+        assert bool(bits & plan.ACOUSTIC) == (i % 20 == 1)
+        assert bool(bits & plan.MODEL) == (i % 20 == 2)
+        assert bool(bits & plan.DELIVER) == (i % 20 == 3)
+        assert plan.slot(stamp) == 0
+    assert plan.slot(0.) == plan.FCU | plan.GENERAL
+
+
+def test_phased_rejects_cuda_and_staging():
+    from types import SimpleNamespace
+    from sim.scheduling import attach
+
+    args = SimpleNamespace(sitl=True, engine="newton-mujoco", zenoh=True, device="cuda",
+                           profile="bluerov2_cad", thruster_loop_hz=100)
+    model = SimpleNamespace(nu=6, opt=SimpleNamespace(timestep=.0005))
+    bridge = SimpleNamespace(native_sensors=SimpleNamespace(), sensor_dt=.01)
+    with pytest.raises(ValueError, match="CPU"):
+        attach("phased", args, model, bridge, False, 400)
+    args.device = "cpu"
+    bridge.native_sensors._stage_native = True
+    with pytest.raises(ValueError, match="unstaged"):
+        attach("phased", args, model, bridge, False, 400)

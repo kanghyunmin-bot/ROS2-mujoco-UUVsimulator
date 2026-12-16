@@ -19,6 +19,10 @@ def shutdown(self) -> None:
     native = getattr(self, "native_sensors", None)
     worker = getattr(self, "_dvl_worker", None)
     try:
+        phases = getattr(self, "_observation_phases", None)
+        if phases is not None:
+            self._observation_phases = None
+            phases.drain()
         if worker is not None:
             self._dvl_worker = None
             worker.close()

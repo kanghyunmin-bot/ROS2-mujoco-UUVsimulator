@@ -54,6 +54,9 @@ def force_next_publish(self) -> None:
 
 def reset_odometry(self, *, scene_reset: bool = False) -> None:
     """Reset pose origins and discard queued velocity when restoring the scene."""
+    phases = getattr(self, "_observation_phases", None)
+    if phases is not None:
+        phases.drain()
     self._odom_pos = np.zeros(3, dtype=np.float64)
     self._last_odom_time = -1.0
     reset_dvl_device_emulator_dead_reckoning(self, scene_reset=scene_reset)

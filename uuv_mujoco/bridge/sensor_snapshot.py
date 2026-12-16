@@ -22,13 +22,13 @@ class _A50Input(NamedTuple):
     prepared_velocity: A50SensorSample | None = None
 
 
-def _advance_a50(owner, geometry, sim_t, snapshot, due, worker=None):
+def _advance_a50(owner, geometry, sim_t, snapshot, due, worker=None, *, beams=None):
     """Advance the device clocks at FCU cadence without building ROS messages."""
     velocity = ranges = incidence = sample = None
     if due:
         if worker is None:
             velocity = owner._dvl_body_frd_to_dvl_frd @ (owner._bmj_to_frd @ snapshot.dvl_vel_body_bmj)
-            ranges, incidence = dvl_beam_geometry_from_mujoco(owner, geometry)
+            ranges, incidence = beams if beams is not None else dvl_beam_geometry_from_mujoco(owner, geometry)
         else:
             (ranges, incidence), velocity, sample = worker.collect(sim_t)
     # Pending deliveries must drain even on ticks with no new beams.
@@ -80,6 +80,10 @@ def publish_snapshot(owner, data, sim_t, snapshot, *, general_due=True):
             from .ros2_publish_state import _forward_dvl_device_deliveries
 
             synchronize_dvl_device_commands(owner, sim_t=sim_t, rot_world_body=snapshot.base_rot_enu)
+        phases = getattr(owner, "_observation_phases", None)
+        if general_due and phases is not None:
+            phases.capture(snapshot, geometry, sim_t, due)
+            return
         _advance_a50(owner, geometry, sim_t, snapshot, due, worker)
         if device:
             _forward_dvl_device_deliveries(owner)

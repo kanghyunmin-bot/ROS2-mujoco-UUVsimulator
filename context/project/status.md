@@ -8,6 +8,8 @@ Follow the [execution plan](blue-steps-1-8.md). The journal below supersedes the
 
 ## Scheduling follow-up
 
+16 December 2026. The optional [phased CPU calendar](../../docx/validation/blue-standard-phased.md) separates the 100 Hz capture, acoustic queries, A50 model and output on four ticks before the next feedback release. Two baseline and two final phased Humble runs from `96b2ed3` showed 5.560% and 1.088% aggregate compute overruns. The phased calendar sends Ping360 three ticks after capture. The adapter probe matched the original send ticks of all observed IMU, Bar30 and A50 packets. Ping360 receipt P99 from the feedback tick rose from 1.198 to 2.036 ms. Original-deadline misses remained above 1%. Keep the existing defaults. Physical integration and paper validation remain deferred. Evidence key `phased-96b2ed3-ZcnurR`.
+
 16 December 2026. The optional [A50 DVL worker](../../docx/validation/blue-standard-dvl-worker.md) extends static CPU scheduling at baseline `6317c8c`. The plant waited on almost every regular sample. Keep both sensor workers off by default. Same-tick measurements and all ten Humble functional checks passed in the matched runs, but the deadline targets remain open. Evidence key `dvl-6317c8c-m38hdC`.
 
 16 December 2026. The optional [Ping360 worker](../../docx/validation/blue-standard-threading.md) reduced CPU Humble over-budget steps in two matched 60 s pairs. Both worker runs exceeded the per-tick limits. Keep the Ping360 worker disabled by default. This earlier trial kept A50 on the plant path. Evidence key `worker-ec18ac6-Ttk9B5`. No changes to physics, rates, OS policy or CUDA.
