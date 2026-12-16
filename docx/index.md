@@ -4,6 +4,7 @@ Trace thruster commands, sensor measurements and depth conversions on the BlueRO
 
 | Task | Start here |
 | --- | --- |
+| Install and reproduce the Standard station and application checks | [Standard release notes](validation/blue-standard-release.md) |
 | Run without ROS 2, connect optional components or check clocks, batteries and commands | [Communication and validation](communication.md) |
 | Generate a vehicle from geometry and ROS 2 recordings, fit it and compare errors | [Vehicle calibration](vehicle-lab.md) |
 | Check thrust by voltage and PWM or deceleration on reversal | [T200 and sensor API](api/python.md) |

@@ -12,6 +12,9 @@ from .ros2_publish_ping360_sample_cache import submerged_profile
 from .ping360_inbox import PingConfigInbox
 
 
+_encode = json.JSONEncoder(allow_nan=False, separators=(",", ":")).encode
+
+
 class _Observation(NamedTuple):
     gyro_bmj: np.ndarray
     dvl_vel_body_bmj: np.ndarray
@@ -87,7 +90,7 @@ class SensorPublisher:
 
     def _send(self, stream, payload):
         payload["seq"] = self.count[stream]
-        raw = json.dumps(payload, allow_nan=False, separators=(",", ":")).encode()
+        raw = _encode(payload).encode()
         # A local monotonic timestamp travels outside the public sensor schema.
         self.pub[stream].put(raw, attachment=struct.pack("!Q", time.monotonic_ns()))
         self.count[stream] += 1

@@ -5,10 +5,13 @@ from __future__ import annotations
 import json
 
 
+_encode = json.JSONEncoder(separators=(",", ":")).encode
+
+
 def encode_sitl_json_payload(payload: dict[str, object]) -> bytes:
     # ArduSub-4.1.2's lightweight JSON parser expects vector values to start
     # immediately after the colon, e.g. "gyro":[...].
-    return (json.dumps(payload, separators=(",", ":")) + "\n").encode("utf-8")
+    return (_encode(payload) + "\n").encode("utf-8")
 
 
 def current_sitl_json_target(self):

@@ -182,6 +182,8 @@ class NewtonCudaStep:
 
     resident_cuda = True
 
+    _tick_time = None
+
     def __init__(self, module, model, data, scene, physics, *, graph, source=None):
         started = time.perf_counter()
         self.mj, self.model, self.graph = module, model, graph
@@ -291,6 +293,8 @@ class NewtonCudaStep:
         data.xfrc_applied[1] = view[19:25]
         data.ctrl[:] = view[25:31]
         data.time += p.dt
+        if self._tick_time is not None:
+            data.time = self._tick_time(data.time)
         self.sample_time = data.time
         self.wrench.last_buoy_force[2] = p.hull.lift * view[43]
         if self.motor_due:

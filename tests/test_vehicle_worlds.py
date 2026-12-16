@@ -78,3 +78,22 @@ def test_per_world_current_does_not_change_other_worlds():
     np.testing.assert_allclose(position[0], position[1], rtol=0, atol=1.e-6)
     np.testing.assert_allclose(velocity[0], velocity[1], rtol=0, atol=1.e-6)
     assert abs(float(velocity[2, 0] - velocity[0, 0])) > 1.e-5
+
+
+def test_cad_shared_schedule_matches_cpu_and_separate_reset(tmp_path):
+    from tools.vehicle_worlds import run
+    from tools.vehicle_worlds_cpu import run as cpu_run
+    from tools.blue_world_check import compare
+
+    config = dict(worlds=3, seed=731, graph_steps=5, profile="bluerov2_cad")
+    result = run(tmp_path / "all", steps=43, **config)
+    assert result["contact_points"] == [0]*3
+    cpu = cpu_run(tmp_path / "cpu", 3, 43, 731, 0., tmp_path / "all", profile="bluerov2_cad")
+    assert cpu["command_sha256"] == result["command_sha256"]
+    assert all(x["position_error_m"] < .01 for x in cpu["endpoint_comparison"])
+    run(tmp_path / "reset", steps=43, reset_world=1, reset_step=21, **config)
+    run(tmp_path / "fresh", steps=22, **config)
+    results = compare(tmp_path / "all", tmp_path / "reset", fresh=tmp_path / "fresh")
+    assert all(r["within_limits"] for r in results)
+    with pytest.raises(ValueError, match="fresh reference"):
+        compare(tmp_path / "all", tmp_path / "reset")

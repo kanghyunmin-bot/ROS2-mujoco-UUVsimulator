@@ -71,6 +71,7 @@ def _session_options(sim_args, ros2):
     device_parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     device_parser.add_argument("--cuda-graph", action=argparse.BooleanOptionalAction, default=None)
     selected, _ = device_parser.parse_known_args(forwarded)
+    options.engine = selected.engine
     options.device = selected.device
     options.cuda_graph = _use_cuda_graph(selected.engine, selected.device, selected.cuda_graph)
     return options, forwarded
@@ -131,7 +132,8 @@ def simulation(ardupilot_root, *, sdk_port=14540, sim_port=9002, ros2=False,
                     UUV_LOCAL_RENDER=str(int(render))))
         child.close()
         cleanup.callback(_stop, sim, group=True)
-        connection = connect_ardusub(sdk_port, timeout=60.) if options.device == "cuda" else connect_ardusub(sdk_port)
+        # A cold CPU import can also exceed the standalone 10 s link timeout.
+        connection = connect_ardusub(sdk_port, timeout=60.) if options.engine == "newton-mujoco" else connect_ardusub(sdk_port)
         sub = cleanup.enter_context(connection)
         sub._plant_socket = parent
         if fcu.poll() is not None or sim.poll() is not None:

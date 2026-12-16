@@ -277,5 +277,6 @@
   "viser_scene.PoolScene.draw": "(self, frame)",
   "viser_scene.PoolScene.focus": "(self, client)",
   "viser_scene.PoolScene.view": "(self, mode)",
+  "viser_scene.compact_mesh": "(vertices, faces)",
   "zenoh_vehicle.vehicle_link": "@contextmanager (sub, port, *, manual=False)"
 }

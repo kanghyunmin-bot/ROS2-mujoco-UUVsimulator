@@ -47,3 +47,34 @@ def test_legacy_diagonal_observations_do_not_count_as_complete_covariance_checks
     assert result["topics"]["/odometry/filtered"]["count"] == 3
     assert result["full_covariance_checked"] == 2
     assert result["invalid_odometry"] == 1
+
+
+def test_dvl_loss_requires_invalid_reports_and_valid_twist_recovery():
+    from tools.blue_package_report import bottom_lock
+
+    driver = [[t, "dvl_link", [0., 0., 0.], valid]
+              for t, valid in [(1, True), (2, False), (3, False), (4, True)]]
+    twists = [r[:3] for r in driver]
+    assert bottom_lock(driver, twists[::3])["recovered"] == 1
+    assert bottom_lock(driver, twists)["invalid_twists"] == 2
+    assert bottom_lock(driver[:-1], twists[:1])["recovered"] == 0
+    assert bottom_lock(driver, twists[:1])["recovered"] == 0
+    assert bottom_lock([], [])["losses"] == 0
+
+
+def test_clock_epochs_and_fcu_stamps_remain_distinct():
+    from tools.blue_package_report import clock_epochs, fused_stamps
+
+    ticks = [[x * 1_000_000] for x in (0, 10, 10, 30, 0, 10, 25)]
+    epochs = clock_epochs(ticks)
+    assert len(epochs) == 2
+    assert epochs[0]["duplicate"] == epochs[0]["missing"] == epochs[0]["zero"] == 1
+    assert epochs[1]["off_grid"] == 1
+    attitude = [[1, 30, 10, 0], [2, 30, 30, 0]]
+    imu = [[10_000_000, "imu", [1]], [10_000_000, "imu", [2]]]
+    result = fused_stamps(imu, attitude)
+    assert result["changed_at_same_stamp"] == 1
+    assert result["source_duplicate"] == 0
+    assert result["unmatched_fused"] == 1
+    assert result["unmatched_source"] == 1
+    assert fused_stamps(imu, [])["unmatched_fused"] is None

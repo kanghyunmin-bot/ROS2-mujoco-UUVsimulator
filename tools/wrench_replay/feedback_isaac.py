@@ -3,6 +3,9 @@ import argparse
 from pathlib import Path
 import sys
 import time
+
+_entry = time.monotonic_ns()
+import feedback_timing as trace
 from feedback_common import read, wrench
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -136,6 +139,8 @@ try:
         frame_rows = []
         first_frame = last_frame = None
         first_physics_step = sm.get_num_physics_steps()
+    samples = trace.begin()
+    trace.mark(samples)
     start = time.perf_counter()
     for i in range(n):
         transform = body.get_transforms()
@@ -159,7 +164,9 @@ try:
         states[i, 0] = sm.get_simulation_time()-initial
         states[i, 1:8] = body.get_transforms()[0]
         states[i, 8:] = body.get_velocities()[0]
+        trace.mark(samples)
     elapsed = time.perf_counter() - start
+    trace.finish(samples, output, _entry)
     print("ISAAC_REPLAY", n, "steps in", elapsed, "s", states[-1], flush=True)
     np.testing.assert_allclose(states[:, 0], dt*np.arange(1, n+1), rtol=0., atol=1.e-7)
     if render_dir is not None:

@@ -69,9 +69,16 @@ def message_rows(topic, message, last_clock_ns=0):
 
 
 def main():
+    observe()
+
+
+def observe(*, stimulus=None):
+    """Record observations. Only the separate local SITL harness supplies a stimulus."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--duration", type=float, required=True, help="Observation duration in wall seconds")
     parser.add_argument("--output", type=Path, required=True, help="New JSON output file")
+    parser.add_argument("--trace", action="store_true",
+                        help="Also record receipt times, FCU attitude clocks and Ping360 metadata")
     args = parser.parse_args()
     if not math.isfinite(args.duration) or args.duration <= 0:
         parser.error("duration must be finite and positive")
@@ -96,24 +103,47 @@ def main():
                "/dvl/twist": TwistWithCovarianceStamped, "/depth/pose": PoseWithCovarianceStamped,
                "/odometry/filtered": Odometry, "/tf_static": TFMessage, "/mavros/state": State,
                "/mavros/rc/out": RCOut, "/mavros/rc/override": OverrideRCIn}
+    if args.trace:
+        from mavros_msgs.msg import Mavlink
+        from std_msgs.msg import String
+        streams.update({"/uas1/mavlink_source": Mavlink, "/uuv/ping360/echo": String})
+    arrivals = defaultdict(list)
     rows = defaultdict(list)
     rclpy.init(args=[])
     node = rclpy.create_node("compatibility_observer")
     subscriptions = []
     try:
+        drive = stimulus(node) if stimulus is not None else None
+
         def receive(topic, message):
             clock = rows["/clock"][-1][0] if rows["/clock"] else 0
+            if args.trace:
+                now = time.monotonic_ns()
+                if topic == "/uas1/mavlink_source":
+                    if message.msgid in (30, 31) and message.payload64:
+                        rows[topic].append([now, int(message.msgid), int(message.payload64[0]) & 0xffffffff, clock])
+                    return
+                if topic == "/uuv/ping360/echo":
+                    ping = json.loads(message.data)
+                    rows[topic].append([round(ping["capture_s"] * 1e9), ping["seq"],
+                                        ping["angle_grad"], len(ping["profile"])])
+                    return
+                arrivals[topic].append(now)
             rows[topic].extend(message_rows(topic, message, clock))
 
         for topic, message_type in streams.items():
             qos = (QoSProfile(depth=50, durability=DurabilityPolicy.TRANSIENT_LOCAL,
                               reliability=ReliabilityPolicy.RELIABLE)
                    if topic == "/tf_static" else qos_profile_sensor_data)
+            if args.trace and topic != "/tf_static":
+                qos = QoSProfile(depth=100, reliability=ReliabilityPolicy.BEST_EFFORT)
             subscriptions.append(node.create_subscription(message_type, topic,
                                                           lambda message, key=topic: receive(key, message), qos))
         end = time.monotonic() + args.duration
         while time.monotonic() < end:
             rclpy.spin_once(node, timeout_sec=min(.1, max(0., end - time.monotonic())))
+            if drive is not None:
+                drive(rows)
         publishers = {key: node.get_publishers_info_by_topic(key) for key in streams}
         data = {key: rows[key] for key in streams}
         try:
@@ -128,6 +158,8 @@ def main():
                       qos={key: [str(x.qos_profile) for x in value] for key, value in publishers.items()},
                       ekf=ekf,
                       timestamp_notes={"/mavros/rc/override": "latest observed /clock, or zero before /clock"})
+        if args.trace:
+            result["receipt_ns"] = arrivals
         with args.output.open("x", encoding="utf-8") as output:
             json.dump(result, output)
     finally:

@@ -71,8 +71,10 @@ def test_readiness_uses_real_cuda_marker_and_graph():
             _check_physics_ready(text, "newton-mujoco", "cuda", False)
 
 
-@pytest.mark.parametrize("device,timeout", [("cpu", None), ("cuda", 60.)])
-def test_only_cuda_extends_firmware_heartbeat_startup(tmp_path, monkeypatch, device, timeout):
+@pytest.mark.parametrize("device,engine,timeout", [
+    ("cpu", "mujoco", None), ("cpu", "newton-mujoco", 60.), ("cuda", "newton-mujoco", 60.),
+])
+def test_newton_solver_allows_cold_firmware_startup(tmp_path, monkeypatch, device, engine, timeout):
     from unittest.mock import Mock
     from uuv_mujoco import sitl
 
@@ -88,7 +90,7 @@ def test_only_cuda_extends_firmware_heartbeat_startup(tmp_path, monkeypatch, dev
     connect = Mock(side_effect=TimeoutError)
     monkeypatch.setattr(sitl, "connect_ardusub", connect)
     with pytest.raises(TimeoutError):
-        with sitl.simulation(tmp_path, sim_args=["--engine", "newton-mujoco", "--device", device]):
+        with sitl.simulation(tmp_path, sim_args=["--engine", engine, "--device", device]):
             pytest.fail("Connection must fail in this fixture")
     if timeout is None:
         connect.assert_called_once_with(14540)

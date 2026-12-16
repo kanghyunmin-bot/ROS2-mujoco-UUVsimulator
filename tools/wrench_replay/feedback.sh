@@ -19,7 +19,7 @@ stonefish)
     (cd "$dest" && timeout 30s ./stonefish loads.txt stonefish.txt)
     ;;
 gazebo)
-    docker run --rm --pull=never --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+    docker run --rm --pull=never --network none -e UUV_FEEDBACK_TIMING --user "$(id -u):$(id -g)" -e HOME=/tmp \
         -v "$src:/probe:ro" -v "$dest:/results" local/bluerov2-gazebo:jazzy \
         python3 /probe/feedback_gazebo.py /results/loads.txt /results/gazebo.txt
     ;;

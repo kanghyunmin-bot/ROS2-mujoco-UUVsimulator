@@ -23,7 +23,8 @@ class NativeViewer:
         self._socket = None
         self._process = None
         self._status = "closed"
-        self._last_sent = 0.
+        self._next_send = 0.
+        self._last_stamp = None
 
     def start(self):
         """Start the renderer in a child process, if a display is available."""
@@ -49,6 +50,7 @@ class NativeViewer:
             return
         finally:
             child.close()
+        self._last_stamp = None
         self._socket = parent
         self._status = "starting"
 
@@ -75,15 +77,18 @@ class NativeViewer:
         return self._status
 
     def update(self, frame):
-        """Send at most 30 frames per second, dropping frames on congestion."""
+        """Pace at 30 Hz, dropping repeated poses and frames blocked by congestion."""
         if frame is None or self.status != "running":
             return
         now = time.monotonic()
-        if now - self._last_sent < 1. / 30.:
+        if now < self._next_send or frame[0] == self._last_stamp:
             return
-        self._last_sent = now
+        # Allow one early station poll for a fresh 25 Hz pose. Keep a 30 Hz
+        # long-run ceiling without banking credits while the window is idle.
+        self._next_send = max(self._next_send + 1. / 30., now + .025)
         try:
             self._socket.send(np.asarray(frame, dtype="<f8").tobytes())
+            self._last_stamp = frame[0]
         except OSError:
             # A busy or disconnected renderer must never interrupt pilot input.
             pass
@@ -136,7 +141,8 @@ def _run(scene, connection):
         connection.send(b"R")
         connection.setblocking(False)
         while viewer.is_running():
-            ready, _, _ = select.select([connection], [], [], 1. / 30.)
+            # A normal 25 Hz producer wakes select. Poll less often only when idle.
+            ready, _, _ = select.select([connection], [], [], .08)
             latest = None
             if ready:
                 for _ in range(256):

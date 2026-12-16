@@ -25,8 +25,8 @@ Matrix3 = tuple[float, float, float, float, float, float, float, float, float]
 
 
 def _vector3(values: Sequence[float], name: str, *, nonnegative: bool = False) -> Vector3:
-    result = tuple(float(value) for value in values)
-    if len(result) != 3 or not all(math.isfinite(value) for value in result):
+    result = tuple(map(float, values))
+    if len(result) != 3 or not all(map(math.isfinite, result)):
         raise ValueError(f"{name} must contain three finite values")
     if nonnegative and any(value < 0.0 for value in result):
         raise ValueError(f"{name} must contain non-negative values")
@@ -352,9 +352,10 @@ class ImuSensorModel:
 
 
 def _normalized_quaternion(values: Sequence[float]) -> np.ndarray:
-    quat = np.asarray(tuple(float(value) for value in values), dtype=np.float64)
-    if quat.shape != (4,) or not np.all(np.isfinite(quat)):
+    components = tuple(map(float, values))
+    if len(components) != 4 or not all(map(math.isfinite, components)):
         raise ValueError("orientation_wxyz must contain four finite values")
+    quat = np.asarray(components, dtype=np.float64)
     norm = float(np.linalg.norm(quat))
     if norm <= 1.0e-12:
         raise ValueError("orientation_wxyz must have non-zero norm")
@@ -379,9 +380,14 @@ def _saturate_and_quantize(
     nonzero: np.ndarray | None,
 ) -> tuple[np.ndarray, np.ndarray]:
     saturated = np.abs(values) > saturation
-    result = np.clip(values, -saturation, saturation)
+    # Reuse only the local clipped buffer. The model configuration and
+    # caller's input can be shared by successive captures.
+    result = np.maximum(values, -saturation)
+    np.minimum(result, saturation, out=result)
     if nonzero is None:
-        result = np.round(result / quantum) * quantum
+        result /= quantum
+        np.rint(result, out=result)
+        result *= quantum
     else:
         result[nonzero] = np.round(result[nonzero] / quantum[nonzero]) * quantum[nonzero]
     return result, saturated

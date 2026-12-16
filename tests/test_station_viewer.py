@@ -98,3 +98,51 @@ def test_status_tracks_window_ready_close_and_failed_start():
     process.returncode = 1
     assert viewer.status == 'unavailable'
     viewer.close()
+
+
+def test_sender_does_not_repeat_poses_or_starve_a_new_sample(monkeypatch):
+    import socket
+    from uuv_mujoco import station_viewer
+
+    t = iter([1., 1.018, 1.04, 1.08, 1.12])
+    monkeypatch.setattr(station_viewer.time, "monotonic", lambda: next(t))
+    viewer = NativeViewer(Path("scene.xml"))
+    viewer._status = "running"
+    a, b = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+    with a, b:
+        a.setblocking(False)
+        b.setblocking(False)
+        viewer._socket = a
+        for stamp in (5., 5., 5., 5.04, 0.):
+            viewer.update(np.array([stamp]))
+        delivered = []
+        while True:
+            try:
+                delivered.append(np.frombuffer(b.recv(32), dtype="<f8")[0])
+            except BlockingIOError:
+                break
+        assert delivered == [5., 5.04, 0.]
+
+
+def test_sender_absorbs_polling_jitter_without_bursting(monkeypatch):
+    from uuv_mujoco import station_viewer
+    import socket
+
+    viewer = NativeViewer(Path("scene.xml"))
+    viewer._status = "running"
+    a, b = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+    with a, b:
+        a.setblocking(False)
+        b.setblocking(False)
+        viewer._socket = a
+        clock = iter([1., 1.031, 1.08, 1.081])
+        monkeypatch.setattr(station_viewer.time, "monotonic", lambda: next(clock))
+        for t in (0., .04, .08, .12):
+            viewer.update(np.array([t]))
+        delivered = []
+        while True:
+            try:
+                delivered.append(np.frombuffer(b.recv(32), dtype="<f8")[0])
+            except BlockingIOError:
+                break
+        assert delivered == [0., .04, .08]

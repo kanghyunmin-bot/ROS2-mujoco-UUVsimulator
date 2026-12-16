@@ -19,28 +19,11 @@ import time
 
 import mujoco
 import numpy as np
-import warp as wp
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "uuv_mujoco"))
 from tools.vehicle_trial import load_plant, runtime_options  # noqa: E402
-from tools.vehicle_worlds import _commands  # noqa: E402
-
-
-def seeded_inputs(worlds, steps, seed):
-    """Generate commands on Warp CPU with the GPU batch's RNG and tick contract."""
-    rng = np.random.default_rng(seed)
-    seeds = rng.integers(1, 2**31 - 1, size=worlds, dtype=np.int32)
-    ticks = wp.zeros(worlds, dtype=int, device="cpu")
-    seed_array = wp.array(seeds, dtype=int, device="cpu")
-    targets = wp.zeros((worlds, 6), dtype=float, device="cpu")
-    motor_dt = wp.full(worlds, value=-1., dtype=float, device="cpu")
-    commands = []
-    for tick in range(0, steps, 20):
-        ticks.assign(np.full(worlds, tick, np.int32))
-        wp.launch(_commands, worlds, device="cpu", inputs=[ticks, seed_array, targets, motor_dt])
-        commands.append(targets.numpy().copy())
-    return seeds, np.asarray(commands, dtype=np.float32)
+from tools.vehicle_worlds import PROFILES, input_identity, seeded_inputs  # noqa: E402
 
 
 def world_currents(worlds, seed, spread):
@@ -57,11 +40,11 @@ def integration_tick(model, data, hydro):
     mujoco.mj_fwdVelocity(model, data)
 
 
-def cpu_world(commands, current, steps, setup_log):
+def cpu_world(commands, current, steps, setup_log, profile=PROFILES[0]):
     """Run a complete single world without transport, rendering or sensors."""
     with redirect_stdout(setup_log):
         _, initial, _, setup, _, _ = load_plant([
-            "--engine", "mujoco", "--headless", "--profile", "bluerov2_cfd",
+            "--engine", "mujoco", "--headless", "--profile", profile,
             "--thruster-loop-hz", "100", *runtime_options("cycle")])
     model, data = initial.model, initial.data
     physics = setup.physics
@@ -87,12 +70,15 @@ def cpu_world(commands, current, steps, setup_log):
     base_current = current_config.base_velocity_world_mps.copy()
     actuator.current_velocity_sampler = lambda position, timestamp: base_current
     started = time.perf_counter()
+    contact_points = 0
     for tick in range(steps):
         if tick % 20 == 0:
             for name, value in zip(order, commands[tick // 20], strict=True):
                 actuator.target[name] = float(value)
             actuator.update_forces(.01, base_id=base)
         integration_tick(model, data, hydro)
+        if profile == "bluerov2_cad":
+            contact_points += int(data.ncon)
     elapsed = time.perf_counter() - started
     if not np.isclose(data.time, steps * model.opt.timestep, atol=1.e-9, rtol=0.):
         raise RuntimeError("CPU simulation time did not advance by the requested number of steps")
@@ -111,6 +97,7 @@ def cpu_world(commands, current, steps, setup_log):
     if any(not np.isfinite(value).all() for value in (result["position"], quaternion, com_velocity,
                                                        angular_world, rpm, force, target)):
         raise RuntimeError("CPU reference produced a nonfinite state")
+    result.update(contact_points=contact_points, wall_with_endpoint_s=time.perf_counter()-started)
     return result, elapsed
 
 
@@ -180,7 +167,7 @@ def compare_worlds(cpu_rows, gpu_dir, expected_metadata):
     return results
 
 
-def run(output, worlds, steps, seed, current_spread, gpu_dir=None):
+def run(output, worlds, steps, seed, current_spread, gpu_dir=None, profile=PROFILES[0]):
     if worlds < 1 or steps < 1 or not np.isfinite(current_spread) or current_spread < 0.:
         raise ValueError("Expected positive worlds/steps and nonnegative finite current spread")
     output.mkdir(parents=True, exist_ok=False)
@@ -188,10 +175,11 @@ def run(output, worlds, steps, seed, current_spread, gpu_dir=None):
     seeds, commands = seeded_inputs(worlds, steps, seed)
     currents = world_currents(worlds, seed, current_spread)
     command_setup_s = time.perf_counter() - started
+    identity = input_identity(profile, commands) if profile == "bluerov2_cad" else {}
     rows, simulation_wall_s = [], 0.
     with (output / "setup.log").open("w") as log:
         for world in range(worlds):
-            result, duration = cpu_world(commands[:, world, :], currents[world], steps, log)
+            result, duration = cpu_world(commands[:, world, :], currents[world], steps, log, profile)
             result["seed"] = int(seeds[world])
             rows.append(result)
             simulation_wall_s += duration
@@ -210,15 +198,15 @@ def run(output, worlds, steps, seed, current_spread, gpu_dir=None):
     comparison = None
     if gpu_dir is not None:
         match = dict(commit=git("rev-parse", "HEAD"), versions=software_versions, worlds=worlds, steps=steps, seed=seed, current_spread_mps=current_spread,
-                     profile="bluerov2_cfd", physics_dt_s=.0005, motor_update_ticks=20, motor_dt_s=.01)
-        comparison = compare_worlds(rows, gpu_dir, match)
+                     profile=profile, physics_dt_s=.0005, motor_update_ticks=20, motor_dt_s=.01)
+        comparison = compare_worlds(rows, gpu_dir, {**match, **identity})
         with (output / "comparison.csv").open("w", newline="") as file:
             writer = csv.DictWriter(file, fieldnames=list(comparison[0]))
             writer.writeheader()
             writer.writerows(comparison)
     report = dict(created_utc=datetime.now(timezone.utc).isoformat(), commit=git("rev-parse", "HEAD"),
                   working_tree=git("status", "--short"), versions=software_versions,
-                  engine="native MuJoCo CPU", profile="bluerov2_cfd", worlds=worlds, steps=steps, seed=seed,
+                  engine="native MuJoCo CPU", profile=profile, worlds=worlds, steps=steps, seed=seed,
                   physics_dt_s=.0005, motor_dt_s=.01, motor_update_ticks=20, warmup_physics_steps=2,
                   current_spread_mps=current_spread, command_setup_s=command_setup_s,
                   summed_world_simulation_wall_s=simulation_wall_s,
@@ -229,12 +217,20 @@ def run(output, worlds, steps, seed, current_spread, gpu_dir=None):
                           "Simulation setup and two warmup steps are excluded from physics timing.",
                           "Endpoint errors do not replace trajectory RMSE or establish physical accuracy.",
                           "Only free-water, no-reset matches are supported. GPU contact count is not exported."])
+    if identity:
+        inclusive = sum(row["wall_with_endpoint_s"] for row in rows)
+        report.update(**identity, contact_points=[row["contact_points"] for row in rows],
+                      wall_with_endpoints_s=inclusive, vehicle_steps_with_endpoints_s=worlds*steps/inclusive,
+                      limits=["Serial native physics without SITL, sensors or rendering.",
+                              "Both inputs precomputed. Inclusive timings end after endpoint extraction.",
+                              "Contact totals count points over all ticks. Endpoints are not trajectory errors."])
     (output / "result.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     return report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", choices=PROFILES, default=PROFILES[0])
     parser.add_argument("--worlds", type=int, default=32)
     parser.add_argument("--steps", type=int, default=2000)
     parser.add_argument("--seed", type=int, default=731)
@@ -242,7 +238,7 @@ def main():
     parser.add_argument("--gpu-dir", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    result = run(args.output, args.worlds, args.steps, args.seed, args.current_spread, args.gpu_dir)
+    result = run(args.output, args.worlds, args.steps, args.seed, args.current_spread, args.gpu_dir, args.profile)
     print(json.dumps({"worlds": result["worlds"], "aggregate_vehicle_steps_s": result["aggregate_vehicle_steps_s"]}))
 
 

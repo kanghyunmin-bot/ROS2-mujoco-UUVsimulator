@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+from statistics import median
 from typing import Collection, Sequence
 
 import numpy as np
@@ -577,7 +578,9 @@ class A50SensorModel:
         ]
         if not vertical_ranges:
             return None
-        return float(np.median(np.asarray(vertical_ranges, dtype=np.float64)))
+        # At most four scalar beam ranges. Avoid allocating an array and
+        # running a general partition for this tiny sample.
+        return float(median(vertical_ranges))
 
 
 __all__ = [

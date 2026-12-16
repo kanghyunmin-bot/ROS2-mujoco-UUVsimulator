@@ -1,0 +1,1178 @@
+{
+  "base": "76362a8214a80e732360fa8303c4fb921f9b7c71",
+  "pwm_sha256": "bb5eac25873ee7722ed32543c720fd52ec441ee91919b3fb821d1eb1e3e5b1e7",
+  "seconds": 60,
+  "app_warmup_s": 14,
+  "profile": "bluerov2_cad",
+  "engine": "newton-mujoco",
+  "firmware": "6271e15b",
+  "display": "none",
+  "staged": false,
+  "spin_us": 0,
+  "live": {
+    "station-cpu-before": {
+      "revision": "76362a8214a80e732360fa8303c4fb921f9b7c71",
+      "engine": "newton-mujoco",
+      "profile": "bluerov2_cad",
+      "staged": false,
+      "device": "cpu",
+      "cuda_graph": false,
+      "duration_s": 60.0,
+      "completed": 120000,
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "compute_ms": {
+        "p50": 0.1512375001766486,
+        "p95": 0.43195845023546997,
+        "p99": 0.6184106098316965,
+        "p99_9": 0.9406086108370003
+      },
+      "max_compute_ms": 1.4503610000247136,
+      "over_budget_pct": 1.9491666666666667,
+      "late_finish_pct": 4.979166666666667,
+      "max_lateness_ms": 1.6311420118763635,
+      "deadline_pass": false,
+      "quality": {
+        "clock_and_sensor_gaps": {
+          "clock": 0,
+          "imu": 0,
+          "bar30": 0,
+          "dvl": 0,
+          "ping360": 0
+        },
+        "no_decode_errors": true,
+        "clock_messages": 6214,
+        "sensor_packets": {
+          "imu": 3494,
+          "bar30": 699,
+          "dvl": 699,
+          "ping360": 6968
+        },
+        "pwm_changes": 454,
+        "neutral_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "disarmed": true,
+        "passed": true
+      },
+      "sensors": {
+        "imu": {
+          "transport_samples": 3494,
+          "transport_median_ms": 0.0747489998502715,
+          "transport_p99_ms": 0.144078999710473,
+          "packets": 3494,
+          "discontinuities": 0,
+          "modeled_median_ms": 2.4927135353003393,
+          "modeled_max_ms": 5.686761440234278
+        },
+        "bar30": {
+          "transport_samples": 699,
+          "transport_median_ms": 0.07440899980792892,
+          "transport_p99_ms": 0.1384989996040531,
+          "packets": 699,
+          "discontinuities": 0,
+          "modeled_median_ms": 13.170628790916794,
+          "modeled_max_ms": 19.34375108091757
+        },
+        "dvl": {
+          "transport_samples": 699,
+          "transport_median_ms": 0.07688399955441128,
+          "transport_p99_ms": 0.1436279999325052,
+          "packets": 699,
+          "discontinuities": 0,
+          "modeled_median_ms": 6.103675468814629,
+          "modeled_max_ms": 15.913440300749926
+        },
+        "ping360": {
+          "transport_samples": 6968,
+          "transport_median_ms": 0.07119299993973982,
+          "transport_p99_ms": 0.11959399989791564,
+          "packets": 6968,
+          "discontinuities": 0,
+          "modeled_median_ms": null,
+          "modeled_max_ms": null
+        }
+      },
+      "trace_sha256": "523fb50ea9e46e91c470565fd97bd9f0213c8da92a64492cc592113e70758c22",
+      "source_manifest_sha256": "0ea61956db4a2435ab56eb9a029651723e7401b37c8634a12df083387b2c778b",
+      "timing_pass": false
+    },
+    "app-cpu-before": {
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "completed": 120000,
+      "compute_ms": {
+        "p50": 0.15541100015070697,
+        "p95": 0.5977085000040457,
+        "p99": 0.839783000214991,
+        "p99_9": 1.2360788821470285
+      },
+      "max_compute_ms": 3.5000779998881626,
+      "max_lateness_ms": 3.053751488652779,
+      "over_budget_pct": 6.160833333333334,
+      "late_finish_pct": 9.966666666666667,
+      "trace_sha256": "a75ab1ed1e6f93181fba0a37879e2dd8fd7bc7a68c09b96c58d5568a40a3cf8c",
+      "source_manifest_sha256": "0ea61956db4a2435ab56eb9a029651723e7401b37c8634a12df083387b2c778b",
+      "quality": {
+        "invalid_odometry": 0,
+        "unmatched_twists": 0,
+        "last_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "clock_gaps": 0,
+        "driver_lag_ms": [
+          0.0,
+          30.0,
+          50.0,
+          50.0,
+          60.0
+        ],
+        "timestamps": {
+          "/clock": {},
+          "/dvl/data": {},
+          "/dvl/twist": {},
+          "/bar30/fluid_pressure": {},
+          "/depth/pose": {},
+          "/mavros/imu/data": {
+            "duplicate": 135
+          },
+          "/odometry/filtered": {},
+          "/mavros/state": {
+            "duplicate": 1
+          },
+          "/mavros/rc/out": {}
+        },
+        "interruption": {
+          "start_s": 35.9605,
+          "gap_s": 4.84,
+          "observed_pwm": 96,
+          "observed_states": 5,
+          "active_output_seen": true,
+          "neutral_s": 3.06,
+          "disarmed_s": 3.7300000000000004
+        },
+        "last_state": [
+          76690500000,
+          "",
+          true,
+          false,
+          "MANUAL",
+          3
+        ],
+        "ekf_hz": 29.502762430939228,
+        "response_checks": 5,
+        "imu_duplicates": 135
+      },
+      "timing_pass": false
+    },
+    "station-cpu-after": {
+      "revision": "76362a8214a80e732360fa8303c4fb921f9b7c71",
+      "engine": "newton-mujoco",
+      "profile": "bluerov2_cad",
+      "staged": false,
+      "device": "cpu",
+      "cuda_graph": false,
+      "duration_s": 60.0,
+      "completed": 120000,
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "compute_ms": {
+        "p50": 0.14556600035575684,
+        "p95": 0.4263554999624829,
+        "p99": 0.6055312000262341,
+        "p99_9": 0.915568830982026
+      },
+      "max_compute_ms": 1.8084640000779473,
+      "over_budget_pct": 1.67,
+      "late_finish_pct": 4.434166666666667,
+      "max_lateness_ms": 1.3607261426950572,
+      "deadline_pass": false,
+      "quality": {
+        "clock_and_sensor_gaps": {
+          "clock": 0,
+          "imu": 0,
+          "bar30": 0,
+          "dvl": 0,
+          "ping360": 0
+        },
+        "no_decode_errors": true,
+        "clock_messages": 6216,
+        "sensor_packets": {
+          "imu": 3493,
+          "bar30": 699,
+          "dvl": 699,
+          "ping360": 6967
+        },
+        "pwm_changes": 456,
+        "neutral_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "disarmed": true,
+        "passed": true
+      },
+      "sensors": {
+        "imu": {
+          "transport_samples": 3493,
+          "transport_median_ms": 0.07774499999868567,
+          "transport_p99_ms": 0.14228499958335306,
+          "packets": 3493,
+          "discontinuities": 0,
+          "modeled_median_ms": 2.4932364939118656,
+          "modeled_max_ms": 5.686761440234278
+        },
+        "bar30": {
+          "transport_samples": 699,
+          "transport_median_ms": 0.07882699947003857,
+          "transport_p99_ms": 0.16149099974427372,
+          "packets": 699,
+          "discontinuities": 0,
+          "modeled_median_ms": 13.170628790916794,
+          "modeled_max_ms": 19.34375108091757
+        },
+        "dvl": {
+          "transport_samples": 699,
+          "transport_median_ms": 0.07997899956535548,
+          "transport_p99_ms": 0.1571929997226107,
+          "packets": 699,
+          "discontinuities": 0,
+          "modeled_median_ms": 6.103675468814629,
+          "modeled_max_ms": 15.913440300749926
+        },
+        "ping360": {
+          "transport_samples": 6967,
+          "transport_median_ms": 0.07587199979752768,
+          "transport_p99_ms": 0.11003499957951135,
+          "packets": 6967,
+          "discontinuities": 0,
+          "modeled_median_ms": null,
+          "modeled_max_ms": null
+        }
+      },
+      "trace_sha256": "5c20f831802326a2f5677a748be30f371a2928c356fe1a6ce3793a9868b6a9c6",
+      "source_manifest_sha256": "bbe693209c86fe218f94d41841fe517035bd3fff8eb5b0fce576091bbf74e5c3",
+      "timing_pass": false
+    },
+    "app-cpu-after": {
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "completed": 120000,
+      "compute_ms": {
+        "p50": 0.154852499917979,
+        "p95": 0.5711564497687504,
+        "p99": 0.8514186499178319,
+        "p99_9": 1.2541168653815635
+      },
+      "max_compute_ms": 2.0736069991471595,
+      "max_lateness_ms": 1.694348013290437,
+      "over_budget_pct": 6.023333333333333,
+      "late_finish_pct": 9.919166666666667,
+      "trace_sha256": "8b31a3dfb2a47a64a596579b791baa34f62adbc5193dc41aa416225d93464c55",
+      "source_manifest_sha256": "bbe693209c86fe218f94d41841fe517035bd3fff8eb5b0fce576091bbf74e5c3",
+      "quality": {
+        "invalid_odometry": 0,
+        "unmatched_twists": 0,
+        "last_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "clock_gaps": 0,
+        "driver_lag_ms": [
+          0.0,
+          30.0,
+          50.0,
+          50.0,
+          50.0
+        ],
+        "timestamps": {
+          "/clock": {},
+          "/dvl/data": {},
+          "/dvl/twist": {},
+          "/bar30/fluid_pressure": {},
+          "/depth/pose": {},
+          "/mavros/imu/data": {
+            "duplicate": 147
+          },
+          "/odometry/filtered": {},
+          "/mavros/state": {
+            "duplicate": 1
+          },
+          "/mavros/rc/out": {}
+        },
+        "interruption": {
+          "start_s": 35.9605,
+          "gap_s": 4.84,
+          "observed_pwm": 97,
+          "observed_states": 5,
+          "active_output_seen": true,
+          "neutral_s": 3.0500000000000003,
+          "disarmed_s": 3.54
+        },
+        "last_state": [
+          75500500000,
+          "",
+          true,
+          false,
+          "MANUAL",
+          3
+        ],
+        "ekf_hz": 29.460847240051347,
+        "response_checks": 5,
+        "imu_duplicates": 147
+      },
+      "timing_pass": false
+    },
+    "station-cuda-before": {
+      "revision": "76362a8214a80e732360fa8303c4fb921f9b7c71",
+      "engine": "newton-mujoco",
+      "profile": "bluerov2_cad",
+      "staged": false,
+      "device": "cuda",
+      "cuda_graph": true,
+      "duration_s": 60.0,
+      "completed": 120000,
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "compute_ms": {
+        "p50": 0.3321709996271238,
+        "p95": 0.6020854996449997,
+        "p99": 0.757166599869378,
+        "p99_9": 1.1334297932299127
+      },
+      "max_compute_ms": 1.95373099995777,
+      "over_budget_pct": 15.025833333333333,
+      "late_finish_pct": 29.171666666666667,
+      "max_lateness_ms": 1.513307413108123,
+      "deadline_pass": false,
+      "quality": {
+        "clock_and_sensor_gaps": {
+          "clock": 0,
+          "imu": 0,
+          "bar30": 0,
+          "dvl": 0,
+          "ping360": 0
+        },
+        "no_decode_errors": true,
+        "clock_messages": 6213,
+        "sensor_packets": {
+          "imu": 3489,
+          "bar30": 698,
+          "dvl": 698,
+          "ping360": 6960
+        },
+        "pwm_changes": 459,
+        "neutral_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "disarmed": true,
+        "passed": true
+      },
+      "sensors": {
+        "imu": {
+          "transport_samples": 3489,
+          "transport_median_ms": 0.07394899967039237,
+          "transport_p99_ms": 0.137777999498212,
+          "packets": 3489,
+          "discontinuities": 0,
+          "modeled_median_ms": 2.4932364939118656,
+          "modeled_max_ms": 5.686761440234278
+        },
+        "bar30": {
+          "transport_samples": 698,
+          "transport_median_ms": 0.07466449983439816,
+          "transport_p99_ms": 0.16635999963909853,
+          "packets": 698,
+          "discontinuities": 0,
+          "modeled_median_ms": 13.160660496073007,
+          "modeled_max_ms": 19.34375108091757
+        },
+        "dvl": {
+          "transport_samples": 698,
+          "transport_median_ms": 0.07022599993433687,
+          "transport_p99_ms": 0.2109039996867068,
+          "packets": 698,
+          "discontinuities": 0,
+          "modeled_median_ms": 6.094364112737338,
+          "modeled_max_ms": 15.913440300749926
+        },
+        "ping360": {
+          "transport_samples": 6960,
+          "transport_median_ms": 0.06818749989179196,
+          "transport_p99_ms": 0.10471599989614333,
+          "packets": 6960,
+          "discontinuities": 0,
+          "modeled_median_ms": null,
+          "modeled_max_ms": null
+        }
+      },
+      "trace_sha256": "c30282c203183987126ac1dec8304b1fa5e20d94f05373f9c0c9384705b2b6b2",
+      "source_manifest_sha256": "0ea61956db4a2435ab56eb9a029651723e7401b37c8634a12df083387b2c778b",
+      "timing_pass": false
+    },
+    "app-cuda-before": {
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "completed": 120000,
+      "compute_ms": {
+        "p50": 0.33926350010915485,
+        "p95": 0.6152189999056645,
+        "p99": 0.8488086098077454,
+        "p99_9": 1.1364834827654977
+      },
+      "max_compute_ms": 2.5212380000994017,
+      "max_lateness_ms": 2.0736709562806936,
+      "over_budget_pct": 16.320833333333333,
+      "late_finish_pct": 32.284166666666664,
+      "trace_sha256": "d3a5301ecee23676cee0ceabdd7ee3697af2e61f3f32ffa55c04c13509336c9e",
+      "source_manifest_sha256": "0ea61956db4a2435ab56eb9a029651723e7401b37c8634a12df083387b2c778b",
+      "quality": {
+        "invalid_odometry": 0,
+        "unmatched_twists": 0,
+        "last_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "clock_gaps": 0,
+        "driver_lag_ms": [
+          0.0,
+          30.0,
+          50.0,
+          50.0,
+          60.0
+        ],
+        "timestamps": {
+          "/clock": {},
+          "/dvl/data": {},
+          "/dvl/twist": {},
+          "/bar30/fluid_pressure": {},
+          "/depth/pose": {},
+          "/mavros/imu/data": {
+            "duplicate": 47
+          },
+          "/odometry/filtered": {},
+          "/mavros/state": {},
+          "/mavros/rc/out": {}
+        },
+        "interruption": {
+          "start_s": 35.9605,
+          "gap_s": 4.84,
+          "observed_pwm": 97,
+          "observed_states": 5,
+          "active_output_seen": true,
+          "neutral_s": 3.0100000000000002,
+          "disarmed_s": 3.79
+        },
+        "last_state": [
+          75750500000,
+          "",
+          true,
+          false,
+          "MANUAL",
+          3
+        ],
+        "ekf_hz": 29.202828672452586,
+        "response_checks": 5,
+        "imu_duplicates": 47
+      },
+      "timing_pass": false
+    },
+    "station-cuda-after": {
+      "revision": "76362a8214a80e732360fa8303c4fb921f9b7c71",
+      "engine": "newton-mujoco",
+      "profile": "bluerov2_cad",
+      "staged": false,
+      "device": "cuda",
+      "cuda_graph": true,
+      "duration_s": 60.0,
+      "completed": 120000,
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "compute_ms": {
+        "p50": 0.3311169998596597,
+        "p95": 0.5735999998478292,
+        "p99": 0.6642197096516608,
+        "p99_9": 1.0438281921028867
+      },
+      "max_compute_ms": 1.9217250001020147,
+      "over_budget_pct": 11.133333333333333,
+      "late_finish_pct": 23.263333333333332,
+      "max_lateness_ms": 1.5833763092014124,
+      "deadline_pass": false,
+      "quality": {
+        "clock_and_sensor_gaps": {
+          "clock": 0,
+          "imu": 0,
+          "bar30": 0,
+          "dvl": 0,
+          "ping360": 0
+        },
+        "no_decode_errors": true,
+        "clock_messages": 6215,
+        "sensor_packets": {
+          "imu": 3481,
+          "bar30": 696,
+          "dvl": 696,
+          "ping360": 6943
+        },
+        "pwm_changes": 454,
+        "neutral_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "disarmed": true,
+        "passed": true
+      },
+      "sensors": {
+        "imu": {
+          "transport_samples": 3481,
+          "transport_median_ms": 0.0832759997138055,
+          "transport_p99_ms": 0.14991899979577283,
+          "packets": 3481,
+          "discontinuities": 0,
+          "modeled_median_ms": 2.4932364939118656,
+          "modeled_max_ms": 5.686761440234278
+        },
+        "bar30": {
+          "transport_samples": 696,
+          "transport_median_ms": 0.08350099983545078,
+          "transport_p99_ms": 0.16102999961731257,
+          "packets": 696,
+          "discontinuities": 0,
+          "modeled_median_ms": 13.160660496073007,
+          "modeled_max_ms": 19.34375108091757
+        },
+        "dvl": {
+          "transport_samples": 696,
+          "transport_median_ms": 0.08403199967688124,
+          "transport_p99_ms": 0.1619919999029662,
+          "packets": 696,
+          "discontinuities": 0,
+          "modeled_median_ms": 6.079313476012871,
+          "modeled_max_ms": 15.913440300749926
+        },
+        "ping360": {
+          "transport_samples": 6943,
+          "transport_median_ms": 0.07594199951199698,
+          "transport_p99_ms": 0.11228999983359245,
+          "packets": 6943,
+          "discontinuities": 0,
+          "modeled_median_ms": null,
+          "modeled_max_ms": null
+        }
+      },
+      "trace_sha256": "905eeb70fc05aedc44ef11796b7d92dcb8e8bf05cf3a30536a7901bf79640427",
+      "source_manifest_sha256": "bbe693209c86fe218f94d41841fe517035bd3fff8eb5b0fce576091bbf74e5c3",
+      "timing_pass": false
+    },
+    "app-cuda-after": {
+      "hz": 2000.0,
+      "rtf": 1.0,
+      "completed": 120000,
+      "compute_ms": {
+        "p50": 0.3408059997127566,
+        "p95": 0.6108399998083767,
+        "p99": 0.8114155000566817,
+        "p99_9": 1.1207710989324386
+      },
+      "max_compute_ms": 3.472327000054065,
+      "max_lateness_ms": 3.2771026650261774,
+      "over_budget_pct": 15.740833333333333,
+      "late_finish_pct": 33.6525,
+      "trace_sha256": "6831fc901d79f2c3732ed3342ff9058a53e9bc8f6fb5966483e51ad1e03ac047",
+      "source_manifest_sha256": "bbe693209c86fe218f94d41841fe517035bd3fff8eb5b0fce576091bbf74e5c3",
+      "quality": {
+        "invalid_odometry": 0,
+        "unmatched_twists": 0,
+        "last_pwm": [
+          1500,
+          1500,
+          1500,
+          1500,
+          1500,
+          1500
+        ],
+        "clock_gaps": 0,
+        "driver_lag_ms": [
+          0.0,
+          30.0,
+          50.0,
+          50.0,
+          60.0
+        ],
+        "timestamps": {
+          "/clock": {},
+          "/dvl/data": {},
+          "/dvl/twist": {},
+          "/bar30/fluid_pressure": {},
+          "/depth/pose": {},
+          "/mavros/imu/data": {
+            "duplicate": 145
+          },
+          "/odometry/filtered": {},
+          "/mavros/state": {
+            "duplicate": 1
+          },
+          "/mavros/rc/out": {}
+        },
+        "interruption": {
+          "start_s": 35.9605,
+          "gap_s": 4.84,
+          "observed_pwm": 97,
+          "observed_states": 5,
+          "active_output_seen": true,
+          "neutral_s": 3.0300000000000002,
+          "disarmed_s": 3.8000000000000003
+        },
+        "last_state": [
+          75760500000,
+          "",
+          true,
+          false,
+          "MANUAL",
+          3
+        ],
+        "ekf_hz": 29.51952434517114,
+        "response_checks": 5,
+        "imu_duplicates": 145
+      },
+      "timing_pass": false
+    }
+  },
+  "fixed_pwm": {
+    "before": {
+      "position_m": 0.0029944337450274697,
+      "depth_m": 0.0013654858688733956,
+      "attitude_rad": 0.0009731055908323427,
+      "velocity_mps": 0.0015914710883744325,
+      "angular_rate_rad_s": 0.008324504891205037,
+      "kinetic_j": 0.0019352293773040104,
+      "contact_mismatches": 155,
+      "seconds": 30.0,
+      "smooth": false,
+      "passes": null
+    },
+    "after": {
+      "position_m": 0.0029944337450274697,
+      "depth_m": 0.0013654858688733956,
+      "attitude_rad": 0.0009731055908323427,
+      "velocity_mps": 0.0015914710883744325,
+      "angular_rate_rad_s": 0.008324504891205037,
+      "kinetic_j": 0.0019352293773040104,
+      "contact_mismatches": 155,
+      "seconds": 30.0,
+      "smooth": false,
+      "passes": null
+    },
+    "cpu_change": {
+      "position_m": 0.0,
+      "depth_m": 0.0,
+      "attitude_rad": 6.5429503917992555e-09,
+      "velocity_mps": 0.0,
+      "angular_rate_rad_s": 0.0,
+      "kinetic_j": 0.0,
+      "contact_mismatches": 0
+    },
+    "cuda_change": {
+      "position_m": 1.791816836289647e-20,
+      "depth_m": 0.0,
+      "attitude_rad": 2.164518691053085e-08,
+      "velocity_mps": 1.1330759220506876e-20,
+      "angular_rate_rad_s": 4.104746187666528e-19,
+      "kinetic_j": 0.0,
+      "contact_mismatches": 0
+    }
+  },
+  "instrumented": {
+    "cpu": {
+      "inclusive_us": {
+        "battery.update_battery": {
+          "samples": 1250,
+          "p50": 12.964500000000001,
+          "p99": 24.7027
+        },
+        "dvl_a50_sensor_model._solve_velocity": {
+          "samples": 125,
+          "p50": 60.102000000000004,
+          "p99": 93.20048000000001
+        },
+        "dvl_a50_sensor_model.sample": {
+          "samples": 125,
+          "p50": 157.284,
+          "p99": 243.65312000000003
+        },
+        "free_joint_input.capture": {
+          "samples": 5000,
+          "p50": 28.003,
+          "p99": 45.76110000000011
+        },
+        "free_joint_input.geometry": {
+          "samples": 1250,
+          "p50": 8.977,
+          "p99": 22.126109999999997
+        },
+        "imu_sensor_model._normalized_quaternion": {
+          "samples": 5000,
+          "p50": 5.0,
+          "p99": 10.550290000000007
+        },
+        "imu_sensor_model._saturate_and_quantize": {
+          "samples": 10000,
+          "p50": 4.508,
+          "p99": 11.051300000000007
+        },
+        "imu_sensor_model.sample": {
+          "samples": 5000,
+          "p50": 42.379,
+          "p99": 82.39542000000024
+        },
+        "newton_mujoco_step._state_cache_valid": {
+          "samples": 50000,
+          "p50": 5.0600000000000005,
+          "p99": 9.077
+        },
+        "newton_mujoco_step.mj_step": {
+          "samples": 25000,
+          "p50": 53.234500000000004,
+          "p99": 103.02470999999957
+        },
+        "physics_step_guard.step_with_reset_guard": {
+          "samples": 25000,
+          "p50": 63.058,
+          "p99": 121.31690999999985
+        },
+        "ping360_profile.scan_profile": {
+          "samples": 1247,
+          "p50": 83.81700000000001,
+          "p99": 169.62854
+        },
+        "plant_link.draw": {
+          "samples": 5000,
+          "p50": 0.4,
+          "p99": 13.255100000000002
+        },
+        "plant_link.poll": {
+          "samples": 5000,
+          "p50": 2.254,
+          "p99": 4.789100000000002
+        },
+        "ros2_bridge_publish.publish": {
+          "samples": 25000,
+          "p50": 1.954,
+          "p99": 364.49401999999935
+        },
+        "ros2_dvl_beam_geometry.dvl_beam_geometry_from_mujoco": {
+          "samples": 125,
+          "p50": 66.043,
+          "p99": 106.81372000000005
+        },
+        "ros2_dvl_sensor_runtime._apply_internal_capture": {
+          "samples": 125,
+          "p50": 63.469,
+          "p99": 94.51496000000009
+        },
+        "ros2_dvl_sensor_runtime._capture_payload": {
+          "samples": 125,
+          "p50": 195.284,
+          "p99": 312.2442800000001
+        },
+        "ros2_dvl_sensor_runtime.advance_dvl_sensor_runtime": {
+          "samples": 5000,
+          "p50": 3.406,
+          "p99": 298.67081000000013
+        },
+        "ros2_imu_bar30_sensor_runtime._advance_bar30": {
+          "samples": 5000,
+          "p50": 6.2620000000000005,
+          "p99": 30.207100000000004
+        },
+        "ros2_imu_bar30_sensor_runtime._advance_imu": {
+          "samples": 5000,
+          "p50": 64.471,
+          "p99": 130.87581000000003
+        },
+        "ros2_imu_bar30_sensor_runtime.advance_imu_bar30_sensor_runtime": {
+          "samples": 5000,
+          "p50": 72.606,
+          "p99": 146.42601000000008
+        },
+        "ros2_sitl_sensor_feed.build_and_send_sitl_sensor_snapshot": {
+          "samples": 5000,
+          "p50": 181.008,
+          "p99": 354.1464500000005
+        },
+        "ros2_sitl_sensor_kinematics.build_base_kinematic_state": {
+          "samples": 5000,
+          "p50": 2.004,
+          "p99": 6.953200000000004
+        },
+        "ros2_sitl_sensor_transport.send_sitl_sensor_state": {
+          "samples": 5000,
+          "p50": 49.702,
+          "p99": 104.36533000000044
+        },
+        "ros2_sitl_sensor_vectors.build_imu_dvl_state": {
+          "samples": 5000,
+          "p50": 11.151,
+          "p99": 25.44890000000002
+        },
+        "ros2_sitl_sensor_vertical.build_bar30_vertical_state": {
+          "samples": 5000,
+          "p50": 11.041,
+          "p99": 24.61690000000002
+        },
+        "sensor_snapshot._advance_a50": {
+          "samples": 5000,
+          "p50": 4.939,
+          "p99": 368.83170000000007
+        },
+        "sensor_snapshot.publish_snapshot": {
+          "samples": 5000,
+          "p50": 10.735,
+          "p99": 433.8663300000004
+        },
+        "simulation_step_physics.apply_common_step_physics": {
+          "samples": 25000,
+          "p50": 119.373,
+          "p99": 223.78719999999998
+        },
+        "simulation_step_raw_pwm._apply_raw_pwm_control_inputs": {
+          "samples": 25000,
+          "p50": 2.124,
+          "p99": 4.1670099999999985
+        },
+        "simulation_step_runtime.run_step": {
+          "samples": 25000,
+          "p50": 150.27550000000002,
+          "p99": 622.7846799999934
+        },
+        "sitl_json_sender_io.send_sitl_json_bytes": {
+          "samples": 5000,
+          "p50": 25.838,
+          "p99": 54.449820000000194
+        },
+        "sitl_json_servo_endpoint._poll_servo_endpoint": {
+          "samples": 26250,
+          "p50": 3.146,
+          "p99": 48.33019999999997
+        },
+        "zenoh_sensors._ping": {
+          "samples": 1250,
+          "p50": 192.013,
+          "p99": 451.18172
+        },
+        "zenoh_sensors._publish_frame": {
+          "samples": 5000,
+          "p50": 1.212,
+          "p99": 44.76550000000004
+        },
+        "zenoh_sensors._send": {
+          "samples": 3385,
+          "p50": 25.899,
+          "p99": 55.4388
+        }
+      },
+      "capture_to_callback_ms": {
+        "0": {
+          "imu": {
+            "samples": 825,
+            "p50": 2.820923999934166,
+            "p99": 5.69668855976488
+          },
+          "dvl": {
+            "samples": 165,
+            "p50": 7.639446999746724,
+            "p99": 12.679261319844954
+          },
+          "bar30": {
+            "samples": 165,
+            "p50": 15.15944099992339,
+            "p99": 20.29720851980528
+          }
+        },
+        "1": {
+          "imu": {
+            "samples": 826,
+            "p50": 3.156023999736135,
+            "p99": 5.871148749633903
+          },
+          "dvl": {
+            "samples": 166,
+            "p50": 8.063597499813113,
+            "p99": 13.127040249764832
+          },
+          "bar30": {
+            "samples": 166,
+            "p50": 15.535074999661447,
+            "p99": 20.581277249721097
+          }
+        }
+      }
+    },
+    "cuda": {
+      "inclusive_us": {
+        "battery.update_battery": {
+          "samples": 1250,
+          "p50": 16.556,
+          "p99": 29.322809999999997
+        },
+        "diagnostic.sync": {
+          "samples": 25000,
+          "p50": 240.709,
+          "p99": 259.084
+        },
+        "dvl_a50_sensor_model._solve_velocity": {
+          "samples": 125,
+          "p50": 61.234,
+          "p99": 95.14744000000003
+        },
+        "dvl_a50_sensor_model.sample": {
+          "samples": 125,
+          "p50": 158.826,
+          "p99": 232.75960000000006
+        },
+        "free_joint_input.capture": {
+          "samples": 5000,
+          "p50": 22.592,
+          "p99": 34.435690000000015
+        },
+        "free_joint_input.geometry": {
+          "samples": 1250,
+          "p50": 8.1355,
+          "p99": 18.74781999999999
+        },
+        "imu_sensor_model._normalized_quaternion": {
+          "samples": 5000,
+          "p50": 5.05,
+          "p99": 6.522400000000009
+        },
+        "imu_sensor_model._saturate_and_quantize": {
+          "samples": 10000,
+          "p50": 4.508,
+          "p99": 7.644400000000009
+        },
+        "imu_sensor_model.sample": {
+          "samples": 5000,
+          "p50": 44.072,
+          "p99": 61.48020000000012
+        },
+        "newton_cuda_step.advance": {
+          "samples": 25000,
+          "p50": 24.967,
+          "p99": 40.195
+        },
+        "newton_cuda_step.mj_step": {
+          "samples": 25000,
+          "p50": 284.01,
+          "p99": 307.40439999999995
+        },
+        "newton_cuda_step.prepare": {
+          "samples": 25000,
+          "p50": 0.311,
+          "p99": 31.198
+        },
+        "physics_step_guard.step_with_reset_guard": {
+          "samples": 25000,
+          "p50": 294.219,
+          "p99": 324.50689999999986
+        },
+        "ping360_profile.scan_profile": {
+          "samples": 1247,
+          "p50": 87.964,
+          "p99": 171.11494
+        },
+        "plant_link.draw": {
+          "samples": 5000,
+          "p50": 0.371,
+          "p99": 14.969600000000035
+        },
+        "plant_link.poll": {
+          "samples": 5000,
+          "p50": 2.044,
+          "p99": 3.737100000000002
+        },
+        "ros2_bridge_publish.publish": {
+          "samples": 25000,
+          "p50": 1.7830000000000001,
+          "p99": 302.3153099999998
+        },
+        "ros2_dvl_beam_geometry.dvl_beam_geometry_from_mujoco": {
+          "samples": 125,
+          "p50": 69.51,
+          "p99": 102.15280000000003
+        },
+        "ros2_dvl_sensor_runtime._apply_internal_capture": {
+          "samples": 125,
+          "p50": 63.89,
+          "p99": 79.39332
+        },
+        "ros2_dvl_sensor_runtime._capture_payload": {
+          "samples": 125,
+          "p50": 197.568,
+          "p99": 284.18532000000005
+        },
+        "ros2_dvl_sensor_runtime.advance_dvl_sensor_runtime": {
+          "samples": 5000,
+          "p50": 3.447,
+          "p99": 301.4248100000001
+        },
+        "ros2_imu_bar30_sensor_runtime._advance_bar30": {
+          "samples": 5000,
+          "p50": 6.212,
+          "p99": 30.49740000000001
+        },
+        "ros2_imu_bar30_sensor_runtime._advance_imu": {
+          "samples": 5000,
+          "p50": 64.1,
+          "p99": 98.97113000000016
+        },
+        "ros2_imu_bar30_sensor_runtime.advance_imu_bar30_sensor_runtime": {
+          "samples": 5000,
+          "p50": 71.83950000000002,
+          "p99": 116.91860000000003
+        },
+        "ros2_sitl_sensor_feed.build_and_send_sitl_sensor_snapshot": {
+          "samples": 5000,
+          "p50": 173.679,
+          "p99": 272.61791000000017
+        },
+        "ros2_sitl_sensor_kinematics.build_base_kinematic_state": {
+          "samples": 5000,
+          "p50": 1.8840000000000001,
+          "p99": 4.198200000000004
+        },
+        "ros2_sitl_sensor_transport.send_sitl_sensor_state": {
+          "samples": 5000,
+          "p50": 48.45,
+          "p99": 76.55330000000001
+        },
+        "ros2_sitl_sensor_vectors.build_imu_dvl_state": {
+          "samples": 5000,
+          "p50": 10.81,
+          "p99": 17.644000000000023
+        },
+        "ros2_sitl_sensor_vertical.build_bar30_vertical_state": {
+          "samples": 5000,
+          "p50": 11.291,
+          "p99": 19.827300000000008
+        },
+        "sensor_snapshot._advance_a50": {
+          "samples": 5000,
+          "p50": 4.98,
+          "p99": 374.63211000000007
+        },
+        "sensor_snapshot.publish_snapshot": {
+          "samples": 5000,
+          "p50": 9.859,
+          "p99": 439.80731000000014
+        },
+        "simulation_step_physics.apply_common_step_physics": {
+          "samples": 25000,
+          "p50": 305.63,
+          "p99": 361.93629999999996
+        },
+        "simulation_step_raw_pwm._apply_raw_pwm_control_inputs": {
+          "samples": 25000,
+          "p50": 1.964,
+          "p99": 3.076
+        },
+        "simulation_step_runtime.run_step": {
+          "samples": 25000,
+          "p50": 334.6395,
+          "p99": 680.0292999999999
+        },
+        "sitl_json_sender_io.send_sitl_json_bytes": {
+          "samples": 5000,
+          "p50": 24.626,
+          "p99": 41.17921000000005
+        },
+        "sitl_json_servo_endpoint._poll_servo_endpoint": {
+          "samples": 26250,
+          "p50": 2.755,
+          "p99": 43.68680999999995
+        },
+        "zenoh_sensors._ping": {
+          "samples": 1250,
+          "p50": 191.708,
+          "p99": 387.36423999999994
+        },
+        "zenoh_sensors._publish_frame": {
+          "samples": 5000,
+          "p50": 1.072,
+          "p99": 42.28980000000002
+        },
+        "zenoh_sensors._send": {
+          "samples": 3385,
+          "p50": 24.305,
+          "p99": 50.67939999999999
+        }
+      },
+      "capture_to_callback_ms": {
+        "0": {
+          "imu": {
+            "samples": 838,
+            "p50": 2.8932144998634612,
+            "p99": 5.369263529632917
+          },
+          "dvl": {
+            "samples": 168,
+            "p50": 7.72057149970351,
+            "p99": 12.790492469712262
+          },
+          "bar30": {
+            "samples": 168,
+            "p50": 15.188746499688932,
+            "p99": 20.269917869823075
+          }
+        },
+        "1": {
+          "imu": {
+            "samples": 832,
+            "p50": 3.2410469998467306,
+            "p99": 5.731376679887033
+          },
+          "dvl": {
+            "samples": 167,
+            "p50": 8.04852800001754,
+            "p99": 13.216249259612596
+          },
+          "bar30": {
+            "samples": 167,
+            "p50": 15.519366999797057,
+            "p99": 20.67325403986615
+          }
+        }
+      }
+    }
+  }
+}

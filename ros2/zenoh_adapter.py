@@ -2,6 +2,8 @@
 
 import argparse
 from collections import deque
+from contextlib import nullcontext
+import time
 import json
 import math
 import os
@@ -91,7 +93,7 @@ def _messages(key, p, rotation, *, package_pressure=False):
         yield topic, String(data=json.dumps({f: p[f] for f in fields}, allow_nan=False))
 
 
-def _serve(node, session, clock, *, package_pressure=False):
+def _serve(node, session, clock, *, package_pressure=False, clock_trace=None):
     import rclpy
     from rclpy.qos import QoSProfile, ReliabilityPolicy
     from geometry_msgs.msg import TwistStamped
@@ -128,10 +130,14 @@ def _serve(node, session, clock, *, package_pressure=False):
 
     def drain():
         for _ in range(len(pending)):
-            key, raw = pending.popleft()
+            key, raw, received_ns = pending.popleft()
             try:
-                for topic, msg in _messages(key, json.loads(raw), rotation, package_pressure=package_pressure):
+                packet = json.loads(raw)
+                for topic, msg in _messages(key, packet, rotation, package_pressure=package_pressure):
                     pubs[topic].publish(msg)
+                    if received_ns is not None:
+                        clock_trace.write(f"{packet['epoch']},{packet['seq']},{packet['sim_ns']},"
+                                          f"{received_ns},{time.monotonic_ns()}\n")
             except (ValueError, TypeError, KeyError, OverflowError, AssertionError, RecursionError):
                 node.get_logger().warning(f"Invalid {key} packet", throttle_duration_sec=5.)
 
@@ -140,7 +146,8 @@ def _serve(node, session, clock, *, package_pressure=False):
     def receive(sample):
         key = str(sample.key_expr).rsplit("/", 1)[-1]
         if key in {"imu", "bar30", "dvl", "battery", "ping360", "vehicle"} or (clock and key == "clock"):
-            pending.append((key, sample.payload.to_bytes()))
+            receipt = time.monotonic_ns() if clock_trace is not None and key == "clock" else None
+            pending.append((key, sample.payload.to_bytes(), receipt))
             wake.trigger()
 
     with session.declare_subscriber("uuv/bluerov2/*", receive):
@@ -154,7 +161,10 @@ def main():
     parser.add_argument("--no-clock", action="store_true", help="Leave /clock to another source")
     parser.add_argument("--package-pressure", action="store_true",
                         help="Also publish stamped absolute Bar30 pressure on /bar30/fluid_pressure")
+    parser.add_argument("--clock-trace", help="New CSV of clock receipt and ROS publication on the same host")
     args = parser.parse_args()
+    if args.clock_trace and args.no_clock:
+        parser.error("--clock-trace requires clock publication")
     if not 1 <= args.zenoh_port <= 65535:
         parser.error("invalid Zenoh port")
 
@@ -178,8 +188,11 @@ def main():
         rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
         node = rclpy.create_node("uuv_zenoh_adapter")
         try:
-            with zenoh.open(cfg) as session:
-                _serve(node, session, not args.no_clock, package_pressure=args.package_pressure)
+            trace = open(args.clock_trace, "x", encoding="ascii") if args.clock_trace else nullcontext()
+            with trace as output, zenoh.open(cfg) as session:
+                if output is not None:
+                    output.write("epoch,seq,sim_ns,received_ns,published_ns\n")
+                _serve(node, session, not args.no_clock, package_pressure=args.package_pressure, clock_trace=output)
         except (KeyboardInterrupt, ExternalShutdownException):
             pass
         finally:

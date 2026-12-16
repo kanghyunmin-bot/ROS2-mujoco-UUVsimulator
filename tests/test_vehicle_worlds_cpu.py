@@ -97,3 +97,13 @@ def test_reject_partial_endpoint_state(tmp_path):
         writer.writerow(record)
     with pytest.raises(ValueError, match="Incomplete GPU"):
         compare_worlds([row()], tmp_path, {"worlds": 1})
+
+
+def test_cad_world_records_full_input_identity(tmp_path):
+    from tools.vehicle_worlds_cpu import run
+
+    report = run(tmp_path / "cad", 1, 40, 731, 0., profile="bluerov2_cad")
+    assert report["profile"] == "bluerov2_cad"
+    assert len(report["command_sha256"]) == 64
+    assert report["contact_points"] == [0]
+    assert report["wall_with_endpoints_s"] >= report["summed_world_simulation_wall_s"]

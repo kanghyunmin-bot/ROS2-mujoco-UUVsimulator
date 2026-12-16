@@ -43,12 +43,31 @@ def check_frame(values):
         raise ValueError(f"Expected Vectored frame 1 and motors 1-6 in order, got {values['FRAME_CONFIG']}, {motors}")
 
 
+def check_standard_sitl(values):
+    """Check the specific local outage fixture independently of output functions."""
+    check_frame(values)
+    expected = {"AHRS_ORIENTATION": 0, "SIM_RC_FAIL": 1}
+    for channel in range(1, 7):
+        expected[f"MOT_{channel}_DIRECTION"] = 1
+        expected[f"SERVO{channel}_REVERSED"] = 0
+    for key, required in expected.items():
+        actual = values.get(key)
+        if type(actual) not in (float, int) or actual != required:
+            raise ValueError(f"Expected {key}={required} in Standard SITL, got {actual!r}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("parameters", type=Path)
+    parser.add_argument("--standard-outage", action="store_true",
+                        help="Also require the local six-motor direction, mount and radio-loss fixture")
     args = parser.parse_args()
     try:
-        check_frame(read_params(args.parameters))
+        check = check_standard_sitl if args.standard_outage else check_frame
+        check(read_params(args.parameters))
     except (OSError, ValueError) as error:
         parser.error(str(error))
-    print("Vectored frame 1, six motor outputs in order. Direction and hardware are unverified.")
+    if args.standard_outage:
+        print("Standard SITL mapping, directions, mount and simulated radio settings verified.")
+    else:
+        print("Vectored frame 1, six motor outputs in order. Direction and hardware are unverified.")

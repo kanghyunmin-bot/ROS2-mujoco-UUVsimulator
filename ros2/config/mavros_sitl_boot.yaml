@@ -1,0 +1,6 @@
+# Optional local 4.8 SITL launch override. Load after mavros_sim_time.yaml.
+/**/time:
+  ros__parameters:
+    timesync_mode: PASSTHROUGH
+    timesync_rate: 0.0
+    system_time_rate: 0.0

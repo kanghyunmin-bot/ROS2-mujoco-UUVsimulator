@@ -24,6 +24,13 @@ theme:
 nav:
   - Getting started: index.md
   - BlueROV2 CAD profile: validation/bluerov2-cad.md
+  - Standard qualification:
+      - Installation and release notes: validation/blue-standard-release.md
+      - Timing and application checks: validation/blue-standard-timing.md
+      - Calibration: validation/blue-standard-calibration.md
+      - Display: validation/blue-standard-display.md
+      - Numerical checks: validation/blue-standard-worlds.md
+      - Platform replay: validation/blue-standard-platforms.md
   - Vehicle calibration: vehicle-lab.md
   - Communication and validation: communication.md
   - Architecture and design decisions: architecture.md

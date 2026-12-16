@@ -95,6 +95,13 @@ def create_runner_step_setup(
             raise ValueError("Use the Zenoh ROS adapter with newton-mujoco")
         from physics.newton_mujoco_step import NewtonMuJoCoStep
         integrator = NewtonMuJoCoStep(mujoco_module, initial_setup.model, args.scene)
+    if (args.sitl and not plant_replay_direct_rcout and getattr(args, "engine", None) == "newton-mujoco"
+            and os.environ.get("UUV_SITL_TICK_CLOCK") == "1"):
+        from physics.sitl_clock import tick_time
+        if initial_setup.model.opt.timestep != .0005:
+            raise ValueError("UUV_SITL_TICK_CLOCK requires the 2 kHz plant")
+        integrator._tick_time = tick_time
+        print("[physics] SITL clock on the 2 kHz tick grid", flush=True)
     step_runtime = SimulationStepRuntime(
         mujoco=integrator,
         model=initial_setup.model,

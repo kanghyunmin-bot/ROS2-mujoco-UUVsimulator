@@ -1,7 +1,11 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const $$ = sel => [...document.querySelectorAll(sel)];
-const show = (id, value) => $(id).textContent = value;
+const setText = (node, value) => {
+  const text=String(value);
+  if(node.textContent!==text)node.textContent=text;
+};
+const show = (id, value) => setText($(id),value);
 const num = (x, d=2) => Number.isFinite(x) ? x.toFixed(d) : "—";
 const teal="#57e1d4", amber="#f6b664", blue="#79baff", muted="#819bad";
 const vehicle=JSON.parse(document.body.dataset.vehicle||"null");
@@ -160,7 +164,9 @@ const rows=(vehicle?.channels||["FR","FL","RR","RL","VR","VL"]).map((label,i)=>{
   $("rows").append(row);return row;
 });
 function chip(id,word,tone=""){
-  $(id).className="chip "+tone;show(id,word);
+  const node=$(id), style="chip "+tone;
+  if(node.className!==style)node.className=style;
+  setText(node,word);
 }
 const controls=$$("#moves button,#all");
 function update(){
@@ -208,8 +214,8 @@ function update(){
     const f=s.force?.[i], width=Math.min(Math.abs(f||0)/scale*50,50);
     const bar=row.querySelector("i"),tone=!f?muted:f<0?amber:teal;
     bar.style.left=(f<0?50-width:50)+"%";bar.style.width=width+"%";bar.style.color=tone;
-    row.children[2].style.color=tone;row.children[2].textContent=num(f);
-    row.children[3].textContent=s.pwm?.[i]??"—";
+    row.children[2].style.color=tone;setText(row.children[2],num(f));
+    setText(row.children[3],s.pwm?.[i]??"—");
   });
   $$("[data-camera]").forEach(b=>b.classList.toggle("selected",s.view===b.dataset.camera));
   $("trail").setAttribute("aria-pressed",String(!!s.trail));
@@ -286,10 +292,16 @@ function plot(chart,k,s,t){
   const [c,total,h]=context(canvas),w=total-54;
   if(w<10||h<10)return;
   const i=select.selectedIndex+1, unit=signals[i-1][1];
-  const samples=(paused?paused.data[k]:chart.samples).filter(row=>row[0]>t-seconds && row[0]<=t+.01);
-  const values=samples.map(r=>r[i]).filter(Number.isFinite);
+  const samples=paused?paused.data[k]:chart.samples;
+  const start=t-seconds,end=t+.01;
+  let lo=Infinity,hi=-Infinity;
+  for(const row of samples){
+    if(row[0]>start && row[0]<=end && Number.isFinite(row[i])){
+      lo=Math.min(lo,row[i]);hi=Math.max(hi,row[i]);
+    }
+  }
+  if(lo===Infinity)lo=hi=0;
   const range=unit==="kPa" ? .05 : unit==="m/s" ? .05 : unit==="°/s" ? 1 : .1;
-  let lo=values.length?Math.min(...values):0, hi=values.length?Math.max(...values):0;
   if(unit==="m/s"||unit==="°/s"){lo=Math.min(lo,0);hi=Math.max(hi,0)}
   const mid=(lo+hi)/2,half=Math.max((hi-lo)*.61,range);
   lo=mid-half;hi=mid+half;
@@ -303,6 +315,7 @@ function plot(chart,k,s,t){
   let prev=null,point=null;
   c.beginPath();
   for(const row of samples){
+    if(!(row[0]>start && row[0]<=end))continue;
     if(!Number.isFinite(row[i])){prev=null;continue}
     if(!prev||row[0]-prev[0]>.24)c.moveTo(x(row[0]),y(row[i]));
     else c.lineTo(x(row[0]),y(row[i]));
@@ -314,8 +327,8 @@ function plot(chart,k,s,t){
   const valid=point&&Math.abs(point[0]-at)<.16&&(paused||s.sensor_seq?.[index]!=null)&&(cursor!=null||paused||Number.isFinite(signals[i-1][2](s)));
   if(valid)circle(c,x(point[0]),y(point[i]),3,color,true);
   chart.value.style.color=color;
-  chart.value.textContent=(valid?num(point[i],unit==="m/s"?3:2):"—")+" "+unit;
-  chart.rate.textContent=paused?"Paused":num(s.rates?.[index],1)+" Hz";
+  setText(chart.value,(valid?num(point[i],unit==="m/s"?3:2):"—")+" "+unit);
+  setText(chart.rate,paused?"Paused":num(s.rates?.[index],1)+" Hz");
 }
 function gauges(s){
   if(display3)return;

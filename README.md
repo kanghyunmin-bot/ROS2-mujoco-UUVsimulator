@@ -2,6 +2,8 @@
 
 Run a six-thruster BlueROV2 Standard using Newton 1.9.0 SolverMuJoCo on CPU with MuJoCo 4.1.0. The default scene is an empty 10 × 5 × 5 m pool. Each thruster uses the T200 model. ROS 2 and ArduSub SITL are optional.
 
+See [Standard setup, release notes and qualification limits](docx/validation/blue-standard-release.md) for the tested configurations.
+
 For repository checks, Git hooks, local validation records and selective tests, see the [automation guide](context/project/automation.md). Run `make agent-status` to inspect this checkout.
 
 ## Pilot BlueROV2 with MuJoCo Viewer and web instruments

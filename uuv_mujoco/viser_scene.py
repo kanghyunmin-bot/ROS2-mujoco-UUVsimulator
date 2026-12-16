@@ -1,9 +1,26 @@
 """Render the active MJCF's mesh bodies in a separate Viser scene."""
 
 from collections import deque
+import os
 
 import mujoco as mj
 import numpy as np
+
+
+def compact_mesh(vertices, faces):
+    """Cluster one visual mesh in 2 mm cells, preserving separate parts and colors."""
+    keys = np.rint(vertices / .002).astype(np.int32)
+    _, indices, counts = np.unique(keys, axis=0, return_inverse=True, return_counts=True)
+    indices = indices.reshape(-1)
+    centers = np.column_stack([np.bincount(indices, weights=axis) / counts for axis in vertices.T])
+    triangles = indices[faces]
+    i, j, k = triangles.T
+    triangles = triangles[(i != j) & (i != k) & (j != k)]
+    if not len(triangles):
+        return vertices, faces
+    # Front and back faces use the same double-sided material.
+    _, first = np.unique(np.sort(triangles, axis=1), axis=0, return_index=True)
+    return centers.astype(vertices.dtype), triangles[np.sort(first)].astype(faces.dtype)
 
 
 class PoolScene:
@@ -26,6 +43,8 @@ class PoolScene:
         s.set_background_image(np.repeat(gradient[:, None, :], 32, axis=1), format="png")
         s.configure_environment_map("studio", environment_intensity=1.15)
         s.add_light_directional("/Lights/Key", position=(1, -2, 4), intensity=1.65)
+        compact = os.environ.get("UUV_VISER_COMPACT") == "1"
+        original = displayed = 0
         for i in range(m.ngeom):
             g = m.geom(i)
             body = int(g.bodyid[0])
@@ -41,9 +60,16 @@ class PoolScene:
                 self.handles[body] = s.add_frame(parent, show_axes=False,
                     position=self.data.xpos[body].copy(), wxyz=self.data.xquat[body].copy())
             v, f = m.mesh_vertadr[idx], m.mesh_faceadr[idx]
-            s.add_mesh_simple(parent+f"/mesh-{i}", m.mesh_vert[v:v+m.mesh_vertnum[idx]].copy(),
-                m.mesh_face[f:f+m.mesh_facenum[idx]].copy(), color=tuple((rgba[:3]*255).astype(int).tolist()),
+            vertices = m.mesh_vert[v:v+m.mesh_vertnum[idx]].copy()
+            faces = m.mesh_face[f:f+m.mesh_facenum[idx]].copy()
+            original += len(faces)
+            if compact:
+                vertices, faces = compact_mesh(vertices, faces)
+            displayed += len(faces)
+            s.add_mesh_simple(parent+f"/mesh-{i}", vertices, faces, color=tuple((rgba[:3]*255).astype(int).tolist()),
                 position=g.pos.copy(), wxyz=g.quat.copy(), side="double")
+        if compact:
+            print(f"[viser] Compact visual mesh: {displayed} of {original} triangles", flush=True)
         if not self.handles:
             raise RuntimeError("MJCF contains no visible vehicle meshes")
         floor = m.geom("pool_floor")

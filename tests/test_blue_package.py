@@ -49,3 +49,19 @@ def test_isolate_json_servo_socket(monkeypatch, local, expected):
     if local:
         with pytest.raises(ValueError, match="loopback"):
             config.initialize_json_servo_transport(state, sitl_ip="192.0.2.1", sitl_port=15802, sitl_send_port=15803)
+
+
+def test_sitl_directions_are_independent_of_channel_assignment():
+    from tools.blue_package import check_standard_sitl
+
+    values = dict(standard(), AHRS_ORIENTATION=0, SIM_RC_FAIL=1)
+    for i in range(1, 7):
+        values[f"MOT_{i}_DIRECTION"] = 1
+        values[f"SERVO{i}_REVERSED"] = 0
+    check_standard_sitl(values)
+    for key in ("MOT_2_DIRECTION", "SERVO4_REVERSED", "AHRS_ORIENTATION", "SIM_RC_FAIL"):
+        for bad in (None, True, -1, 0.5):
+            with pytest.raises(ValueError, match=key):
+                check_standard_sitl({**values, key: bad})
+        with pytest.raises(ValueError, match=key):
+            check_standard_sitl({k: v for k, v in values.items() if k != key})

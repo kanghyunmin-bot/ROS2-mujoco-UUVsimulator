@@ -241,6 +241,8 @@ def _site_solver_type(base):
 class NewtonMuJoCoStep:
     """Integrate in Newton once. The source scene provides geometry and mount metadata."""
 
+    _tick_time = None
+
     def __init__(self, mj, model, scene):
         if not mj.__version__.startswith("4.1."):
             raise RuntimeError("Run make setup to install MuJoCo 4.1 for newton-mujoco")
@@ -319,6 +321,8 @@ class NewtonMuJoCoStep:
         data.qvel[:] = result.qvel
         data.qacc[:] = result.qacc
         data.time = result.time
+        if self._tick_time is not None:
+            data.time = self._tick_time(data.time)
         # Update transforms, contact count and velocities for the existing loads,
         # renderer and ray queries. No second acceleration solve or integration.
         mj.mj_fwdPosition(model, data)

@@ -1,0 +1,222 @@
+{
+  "inputs": {
+    "steps": 2000,
+    "dt_s": 0.0005,
+    "mass_kg": 10.011999999999997,
+    "diagonal_kg_m2": [
+      0.099,
+      0.178,
+      0.269
+    ],
+    "loads_sha256": "19658365af5f16eb92796cf93cf80eef29b50e6157eb9640850665a7e39f63af",
+    "native_sha256": "946edbd563036f75df540a6c97dfed07e70b7023b20727f556e504ce5f1df144",
+    "motor_sha256": "f020130519d14fec08d9d8d2e66a7ffc72ba504cb685774d453a719a48fce854",
+    "scene_sha256": "a382d9aa3e557d8925732cfdfdd9cb5774bd1e1942422bd6318266b4ff0aa864",
+    "profile_sha256": "736be5ecfaeaeaadeb2c222ee57797445b9c27351229f06df2ce3a663cb3e155",
+    "scope": "Reduced submerged rigid body. Identical body-axis damping and T200 forcing based on each engine state. No native hydrodynamics, SITL, sensors or rendering.",
+    "notes": [
+      "Mass includes six visual rotors, rotor inertias omitted equally.",
+      "CFD diagonal profile is experimental. No added mass, inflow, contact or free surface.",
+      "T200 is a standalone production model; PWM is synthetic, time constants are priors."
+    ]
+  },
+  "sha256": {
+    "loads.txt": "19658365af5f16eb92796cf93cf80eef29b50e6157eb9640850665a7e39f63af",
+    "motors.csv": "f020130519d14fec08d9d8d2e66a7ffc72ba504cb685774d453a719a48fce854",
+    "native.txt": "946edbd563036f75df540a6c97dfed07e70b7023b20727f556e504ce5f1df144",
+    "stonefish.txt": "b51287fdee87d2860949cb610d4b403c030b0b8763a9978e15fe588fd36f120c",
+    "gazebo.txt": "a2b4b91552f72a49492d316b19fe992cf202bbaf64b8dfa45511930d697e4886",
+    "isaac.txt": "879c141b669fbf8d67df41df4057bf4b8d3de5040a7531c962a3c94597808bfe"
+  },
+  "rmse": {
+    "stonefish": {
+      "com_position_m": 1.4033721581968814e-06,
+      "attitude_rad": 1.1699411064185728e-05,
+      "vertical_m": 1.2085889730256815e-06,
+      "com_velocity_mps": 3.6314725477958784e-06,
+      "angular_velocity_rad_s": 0.00010381925177818854,
+      "endpoint_distance_m": 2.618238931403969e-06,
+      "first_velocity_error_mps": 2.5858793599090686e-20,
+      "sha256": "b51287fdee87d2860949cb610d4b403c030b0b8763a9978e15fe588fd36f120c"
+    },
+    "gazebo": {
+      "com_position_m": 1.2831462276550207e-06,
+      "attitude_rad": 1.1881226142133543e-05,
+      "vertical_m": 1.2436635487855548e-06,
+      "com_velocity_mps": 1.7068682595425577e-05,
+      "angular_velocity_rad_s": 0.00010533907857622326,
+      "endpoint_distance_m": 2.5891426996074767e-06,
+      "first_velocity_error_mps": 1.5152185993940876e-20,
+      "sha256": "a2b4b91552f72a49492d316b19fe992cf202bbaf64b8dfa45511930d697e4886"
+    },
+    "isaac": {
+      "com_position_m": 1.2375614664715917e-06,
+      "attitude_rad": 1.000542937369403e-05,
+      "vertical_m": 1.3746496804553518e-07,
+      "com_velocity_mps": 3.3427123282200655e-06,
+      "angular_velocity_rad_s": 3.2648277397830986e-05,
+      "endpoint_distance_m": 2.461865621376708e-06,
+      "first_velocity_error_mps": 1.6812264647417182e-10,
+      "sha256": "879c141b669fbf8d67df41df4057bf4b8d3de5040a7531c962a3c94597808bfe"
+    }
+  },
+  "runs": [
+    {
+      "native": {
+        "steps": 1800,
+        "warmup": 200,
+        "rss_peak_mib": 325.3203125,
+        "setup_s": 0.345622154,
+        "wall_s": 0.040031528000000004,
+        "cpu_pct": 100.00054207273827,
+        "p50_us": 22.091,
+        "p95_us": 22.823,
+        "p99_us": 24.7364,
+        "rtf": 22.482279467323853
+      },
+      "stonefish": {
+        "steps": 1800,
+        "warmup": 200,
+        "rss_peak_mib": 18.30078125,
+        "setup_s": 0.0026719250000000003,
+        "wall_s": 0.0014123800000000002,
+        "cpu_pct": 100.00127444455458,
+        "p50_us": 0.781,
+        "p95_us": 0.7924499999999997,
+        "p99_us": 0.812,
+        "rtf": 637.222277290814
+      },
+      "gazebo": {
+        "steps": 1800,
+        "warmup": 200,
+        "rss_peak_mib": 101.83203125,
+        "setup_s": 0.161141152,
+        "wall_s": 0.07887316300000001,
+        "cpu_pct": 99.51196200918176,
+        "p50_us": 43.351,
+        "p95_us": 45.856,
+        "p99_us": 47.56450999999999,
+        "rtf": 11.410725343929721
+      },
+      "isaac": {
+        "steps": 1800,
+        "warmup": 200,
+        "rss_peak_mib": 14608.53125,
+        "setup_s": 130.601413712,
+        "wall_s": 0.9115397670000001,
+        "cpu_pct": 2466.896939670214,
+        "p50_us": 486.659,
+        "p95_us": 662.32305,
+        "p99_us": 754.2421400000001,
+        "rtf": 0.9873403581305301,
+        "sampled_process_max_sm_pct": 15,
+        "sampled_process_max_fb_mib": 1785
+      }
+    },
+    {
+      "native": {
+        "steps": 1800,
+        "warmup": 200,
+        "rss_peak_mib": 325.09765625,
+        "setup_s": 0.321946695,
+        "wall_s": 0.040905552000000005,
+        "cpu_pct": 99.94271682240102,
+        "p50_us": 22.562,
+        "p95_us": 23.28305,
+        "p99_us": 25.13801,
+        "rtf": 22.001903311315782
+      },
+      "stonefish": {
+        "steps": 1800,
+        "warmup": 200,
+        "rss_peak_mib": 17.94140625,
+        "setup_s": 0.002727156,
+        "wall_s": 0.001367656,
+        "cpu_pct": 100.00131612042794,
+        "p50_us": 0.752,
+        "p95_us": 0.771,
+        "p99_us": 0.782,
+        "rtf": 658.0602139719344
+      },
+      "gazebo": {
+        "steps": 1800,
+        "warmup": 200,
+        "rss_peak_mib": 101.41796875,
+        "setup_s": 0.162755154,
+        "wall_s": 0.061965386000000004,
+        "cpu_pct": 99.57879064934737,
+        "p50_us": 32.761,
+        "p95_us": 37.32099999999999,
+        "p99_us": 59.22011,
+        "rtf": 14.524237773649952
+      },
+      "isaac": {
+        "steps": 1800,
+        "warmup": 200,
+        "rss_peak_mib": 5985.18359375,
+        "setup_s": 4.374985939,
+        "wall_s": 0.9189455980000001,
+        "cpu_pct": 2468.1671241870404,
+        "p50_us": 486.664,
+        "p95_us": 667.87005,
+        "p99_us": 748.9097,
+        "rtf": 0.9793833301544363,
+        "sampled_process_max_sm_pct": 1,
+        "sampled_process_max_fb_mib": 1785
+      }
+    },
+    {
+      "native": {
+        "steps": 1800,
+        "warmup": 200,
+        "rss_peak_mib": 325.3203125,
+        "setup_s": 0.314496684,
+        "wall_s": 0.040944383,
+        "cpu_pct": 100.00059348800053,
+        "p50_us": 22.603,
+        "p95_us": 23.354499999999998,
+        "p99_us": 25.18741,
+        "rtf": 21.981037057024402
+      },
+      "stonefish": {
+        "steps": 1800,
+        "warmup": 200,
+        "rss_peak_mib": 17.92578125,
+        "setup_s": 0.002739079,
+        "wall_s": 0.001364139,
+        "cpu_pct": 99.99985338737474,
+        "p50_us": 0.752,
+        "p95_us": 0.771,
+        "p99_us": 0.782,
+        "rtf": 659.7568136384929
+      },
+      "gazebo": {
+        "steps": 1800,
+        "warmup": 200,
+        "rss_peak_mib": 101.26953125,
+        "setup_s": 0.161439794,
+        "wall_s": 0.062092653000000005,
+        "cpu_pct": 99.57724789114745,
+        "p50_us": 32.681,
+        "p95_us": 42.6425,
+        "p99_us": 61.520249999999976,
+        "rtf": 14.494468451847274
+      },
+      "isaac": {
+        "steps": 1800,
+        "warmup": 200,
+        "rss_peak_mib": 5985.0078125,
+        "setup_s": 4.498915375,
+        "wall_s": 0.9205052440000001,
+        "cpu_pct": 2466.289526428814,
+        "p50_us": 491.328,
+        "p95_us": 660.338,
+        "p99_us": 758.71375,
+        "rtf": 0.9777239248405628,
+        "sampled_process_max_sm_pct": 1,
+        "sampled_process_max_fb_mib": 1785
+      }
+    }
+  ],
+  "comparable_full_platforms": false
+}

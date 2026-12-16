@@ -12,6 +12,19 @@
 #include <iostream>
 #include <stdexcept>
 #include <vector>
+#include <cstdlib>
+#include <ctime>
+#include <sys/resource.h>
+#include <unistd.h>
+
+static long long nanos(clockid_t clock) {
+    timespec value{};
+    if (clock_gettime(clock, &value)) throw std::runtime_error("Failed to read process clock");
+    return value.tv_sec * 1000000000LL + value.tv_nsec;
+}
+
+static const auto entry = nanos(CLOCK_MONOTONIC);
+static std::filesystem::path timingFile;
 
 using Row = std::array<double, 6>;
 
@@ -83,6 +96,13 @@ public:
 protected:
     void LoopInternal() override {
         std::vector<std::array<double, 14>> states(manager->input.count);
+        std::vector<std::array<long long, 2>> samples;
+        auto sample = [&]() {
+            if (!timingFile.empty())
+                samples.push_back({nanos(CLOCK_MONOTONIC), nanos(CLOCK_PROCESS_CPUTIME_ID)});
+        };
+        if (!timingFile.empty()) samples.reserve(states.size()+1);
+        sample();
         const auto start = std::chrono::steady_clock::now();
         for (auto& row : states) {
             StepSimulation();
@@ -93,10 +113,19 @@ protected:
             const auto w = manager->body->getAngularVelocity();
             row = {manager->getSimulationTime(), p.x(), p.y(), p.z(), q.x(), q.y(), q.z(), q.w(),
                    v.x(), v.y(), v.z(), w.x(), w.y(), w.z()};
+            sample();
         }
         const std::chrono::duration<double> wall = std::chrono::steady_clock::now() - start;
         if (manager->actuator->index != states.size()) throw std::runtime_error("Unexpected update count");
         std::cout << "Stonefish " << states.size() << " steps in " << wall.count() << " s\n";
+        if (!timingFile.empty()) {
+            rusage stats{};
+            if (getrusage(RUSAGE_SELF, &stats)) throw std::runtime_error("Missing process RSS");
+            std::ofstream trace(timingFile);
+            trace << entry << "," << stats.ru_maxrss << "," << getpid() << std::endl;
+            for (const auto& t : samples) trace << t[0] << "," << t[1] << "\n";
+            if (!trace) throw std::runtime_error("Could not write timing trace");
+        }
         stream << std::setprecision(17);
         for (const auto& row : states) {
             for (double x : row) stream << x << " ";
@@ -113,6 +142,11 @@ private:
 
 int main(int argc, char** argv) {
     if (argc != 3 || std::filesystem::exists(argv[2])) return 2;
+    const char* enabled = std::getenv("UUV_FEEDBACK_TIMING");
+    if (enabled && std::string(enabled) == "1") {
+        timingFile = std::filesystem::path(argv[2]).replace_extension(".timing.csv");
+        if (std::filesystem::exists(timingFile)) return 2;
+    }
     Inputs data;
     std::ifstream in(argv[1]);
     if (!(in >> data.count >> data.dt >> data.mass >> data.ix >> data.iy >> data.iz)

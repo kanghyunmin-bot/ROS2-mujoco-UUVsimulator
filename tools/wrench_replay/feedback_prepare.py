@@ -8,12 +8,15 @@ from pathlib import Path
 import sys
 import time
 
+_entry = time.monotonic_ns()
+
 import mujoco as mj
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'uuv_mujoco')]
 from physics.t200 import T200
+from tools.wrench_replay import feedback_timing as trace
 from tools.wrench_replay.feedback_common import read, wrench
 
 
@@ -75,6 +78,8 @@ def prepare(output):
     px = mj.MjModel.from_xml_string(f'''<mujoco><option gravity="0 0 0" timestep="{dt}" integrator="implicit"/><worldbody><body><freejoint/><inertial pos="0 0 0" mass="{mass}" diaginertia="{' '.join(map(str,inertia))}"/></body></worldbody></mujoco>''')
     state = mj.MjData(px)
     rows=[]
+    samples = trace.begin()
+    trace.mark(samples)
     started = time.perf_counter()
     for force in values['motors']:
         mj.mj_kinematics(px,state)
@@ -87,7 +92,9 @@ def prepare(output):
         mj.mj_kinematics(px,state)
         omega=state.xmat[1].reshape(3,3)@state.qvel[3:6]
         rows.append(np.r_[state.time,state.qpos[:3],state.qpos[4:7],state.qpos[3],state.qvel[:3],omega])
+        trace.mark(samples)
     elapsed = time.perf_counter() - started
+    trace.finish(samples, output/'native.txt', _entry)
     print("MuJoCo", count, "steps in", elapsed, "s")
     np.savetxt(output/'native.txt', rows)
     manifest = dict(steps=count,dt_s=dt,mass_kg=mass,diagonal_kg_m2=inertia.tolist(),

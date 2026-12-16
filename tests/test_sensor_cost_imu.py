@@ -99,3 +99,16 @@ def test_quantization_axes_and_runtime_config_replacement(quantum):
     model.config = replace(config, gyro_quantization_rad_s=(0., 0., 0.))
     second = model.sample((1., 0., 0., 0.), truth, (0., 0., 0.), sample_time_s=.0025)
     assert second.angular_velocity_rad_s == tuple(clipped)
+
+
+def test_clipping_and_quantization_preserve_shared_arrays():
+    from bridge.imu_sensor_model import _saturate_and_quantize
+
+    values = np.array([.125, -.375, 2.])
+    limits = np.ones(3)
+    steps = np.full(3, .25)
+    for array in (values, limits, steps):
+        array.setflags(write=False)
+    result, saturated = _saturate_and_quantize(values, limits, steps, None)
+    np.testing.assert_array_equal(result, [0., -.5, 1.])
+    np.testing.assert_array_equal(saturated, [False, False, True])

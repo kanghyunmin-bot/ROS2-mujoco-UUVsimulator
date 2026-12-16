@@ -1,0 +1,572 @@
+{
+  "cases": {
+    "matrix48cpu": {
+      "device": "cpu",
+      "firmware": "6271e15b",
+      "parameters": 1404,
+      "parameter_sha256": "e6ffbbdd0dd969ec9997a57ac2a18adcd74cb6c9f189db8f9a0da70477cf6fb8",
+      "live_sha256": "f34249d63482a72a54e834222d749760daadeb5b75191297dc67c604d4fb7a1b",
+      "clock_gaps": 0,
+      "imu_duplicates": 102,
+      "ping_gaps": 0,
+      "pings": 5535,
+      "pressure_pa_range": [
+        118840.0,
+        123860.0
+      ],
+      "depth": {
+        "paired": 556,
+        "pressure_count": 556,
+        "depth_count": 556,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "dvl": {
+        "losses": 1,
+        "recovered": 1,
+        "invalid_reports": 20,
+        "invalid_twists": 0
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        50.0
+      ],
+      "unpaired_valid": 0,
+      "twist_unmatched": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": 3.08,
+        "disarmed_s": 3.68
+      },
+      "final_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "disarmed": true,
+      "responses": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.6951689679461546
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754581425350293
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128708532150885
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.051952221701222
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4909319236748519
+        }
+      ],
+      "rates_hz": {
+        "/clock": 100.0,
+        "/dvl/data": 10.00483325277912,
+        "/dvl/twist": 9.400676655389077,
+        "/bar30/fluid_pressure": 10.0,
+        "/depth/pose": 10.0,
+        "/mavros/imu/data": 48.795180722891565,
+        "/odometry/filtered": 28.77472262421611,
+        "/mavros/state": 1.0,
+        "/mavros/rc/out": 19.522776572668114
+      },
+      "motion_and_recovery_pass": true
+    },
+    "matrix48cuda": {
+      "device": "cuda",
+      "firmware": "6271e15b",
+      "parameters": 1404,
+      "parameter_sha256": "507f84060e39a6ee266757f9307b788f6fbcfef72969913cc329d61533ab55c5",
+      "live_sha256": "6af98e59509af358ffb76d250601ac5ff713f2e02ea76a61a5e13b0a825c70d6",
+      "clock_gaps": 0,
+      "imu_duplicates": 127,
+      "ping_gaps": 0,
+      "pings": 5525,
+      "pressure_pa_range": [
+        118840.0,
+        123860.0
+      ],
+      "depth": {
+        "paired": 554,
+        "pressure_count": 555,
+        "depth_count": 554,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "dvl": {
+        "losses": 1,
+        "recovered": 1,
+        "invalid_reports": 20,
+        "invalid_twists": 0
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "unpaired_valid": 0,
+      "twist_unmatched": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 4,
+        "active_output_seen": true,
+        "neutral_s": 3.0100000000000002,
+        "disarmed_s": 3.9400000000000004
+      },
+      "final_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "disarmed": true,
+      "responses": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.695168670200384
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38707621956299626
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128855825356845
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.0520112684794836
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.49547763223716235
+        }
+      ],
+      "rates_hz": {
+        "/clock": 100.0,
+        "/dvl/data": 9.99515972894482,
+        "/dvl/twist": 9.390125847047434,
+        "/bar30/fluid_pressure": 10.0,
+        "/depth/pose": 10.0,
+        "/mavros/imu/data": 48.73157767576709,
+        "/odometry/filtered": 29.15155910079768,
+        "/mavros/state": 0.9997500624843789,
+        "/mavros/rc/out": 19.48742746615087
+      },
+      "motion_and_recovery_pass": true
+    },
+    "matrix45cpu": {
+      "device": "cpu",
+      "firmware": "30257f01",
+      "parameters": 1373,
+      "parameter_sha256": "76799563c6bb92d17cbe91a9cb16e7735d8c84ae681c6d5e4ce6b517f1db83cc",
+      "live_sha256": "f3efa355a781f5e12266590564afec26647d5113eab1f221ca4883fa98717101",
+      "clock_gaps": 0,
+      "imu_duplicates": 64,
+      "ping_gaps": 0,
+      "pings": 5529,
+      "pressure_pa_range": [
+        118840.0,
+        123860.0
+      ],
+      "depth": {
+        "paired": 555,
+        "pressure_count": 555,
+        "depth_count": 555,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "dvl": {
+        "losses": 2,
+        "recovered": 2,
+        "invalid_reports": 21,
+        "invalid_twists": 0
+      },
+      "driver_lag_ms": [
+        0.0,
+        25.0,
+        50.0,
+        50.0,
+        60.0
+      ],
+      "unpaired_valid": 0,
+      "twist_unmatched": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": null,
+        "disarmed_s": null
+      },
+      "final_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "disarmed": true,
+      "responses": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.6951689679461546
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.38754581425350293
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.26128708532150885
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.0447610768060835
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.4766215938629042
+        }
+      ],
+      "rates_hz": {
+        "/clock": 100.0,
+        "/dvl/data": 10.002416042522349,
+        "/dvl/twist": 9.39840541193525,
+        "/bar30/fluid_pressure": 10.0,
+        "/depth/pose": 10.0,
+        "/mavros/imu/data": 48.793436293436294,
+        "/odometry/filtered": 29.516908212560388,
+        "/mavros/state": 0.9997500624843789,
+        "/mavros/rc/out": 19.521623580575017
+      },
+      "motion_and_recovery_pass": false
+    },
+    "matrix45cuda": {
+      "device": "cuda",
+      "firmware": "30257f01",
+      "parameters": 1373,
+      "parameter_sha256": "8c2428718ba70d804556e29c1d2c99243a48969a391ba69eb084c91cf34d3331",
+      "live_sha256": "b909220ec5c926aaad9fa9faa0898fa8d567456bbb2f93d9581c7661792c9996",
+      "clock_gaps": 0,
+      "imu_duplicates": 110,
+      "ping_gaps": 0,
+      "pings": 5522,
+      "pressure_pa_range": [
+        118840.0,
+        123880.0
+      ],
+      "depth": {
+        "paired": 554,
+        "pressure_count": 554,
+        "depth_count": 554,
+        "max_error_m": 1.7763568394002505e-15
+      },
+      "dvl": {
+        "losses": 2,
+        "recovered": 2,
+        "invalid_reports": 21,
+        "invalid_twists": 0
+      },
+      "driver_lag_ms": [
+        0.0,
+        30.0,
+        50.0,
+        50.0,
+        70.0
+      ],
+      "unpaired_valid": 0,
+      "twist_unmatched": 0,
+      "interruption": {
+        "start_s": 35.9605,
+        "gap_s": 4.84,
+        "observed_pwm": 97,
+        "observed_states": 5,
+        "active_output_seen": true,
+        "neutral_s": null,
+        "disarmed_s": null
+      },
+      "final_pwm": [
+        1500,
+        1500,
+        1500,
+        1500,
+        1500,
+        1500
+      ],
+      "disarmed": true,
+      "responses": [
+        {
+          "start_s": 18,
+          "rc_channel": 5,
+          "rc_us": 1634.0,
+          "motor_us": [
+            1366.0,
+            1366.0,
+            1634.0,
+            1634.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.6980618100142838
+        },
+        {
+          "start_s": 22,
+          "rc_channel": 6,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1365.0,
+            1635.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 0.3875461074230253
+        },
+        {
+          "start_s": 26,
+          "rc_channel": 3,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1500.0,
+            1500.0,
+            1500.0,
+            1500.0,
+            1635.0,
+            1635.0
+          ],
+          "response": -0.2612870393944822
+        },
+        {
+          "start_s": 30,
+          "rc_channel": 4,
+          "rc_us": 1365.0,
+          "motor_us": [
+            1365.0,
+            1635.0,
+            1635.0,
+            1365.0,
+            1500.0,
+            1500.0
+          ],
+          "response": 1.0324449368885584
+        },
+        {
+          "start_s": 43,
+          "rc_channel": 5,
+          "rc_us": 1395.0,
+          "motor_us": [
+            1605.0,
+            1605.0,
+            1395.0,
+            1395.0,
+            1500.0,
+            1500.0
+          ],
+          "response": -0.47662708195657294
+        }
+      ],
+      "rates_hz": {
+        "/clock": 100.0,
+        "/dvl/data": 9.99274135010888,
+        "/dvl/twist": 9.387853859182192,
+        "/bar30/fluid_pressure": 10.0,
+        "/depth/pose": 10.0,
+        "/mavros/imu/data": 48.80348078317621,
+        "/odometry/filtered": 28.996372430471585,
+        "/mavros/state": 0.999512432959532,
+        "/mavros/rc/out": 19.521044992743107
+      },
+      "motion_and_recovery_pass": false
+    }
+  },
+  "artifact_sha256": {
+    "pressure_to_depth_pose-0": "b21f2b7c4bbb715c4babbb19f8c6354254e2734997c875c8c4f91c3767fd6db2",
+    "dvl_to_twist_bridge-1": "b8d3642ab29d9a609b6c22f8f096c656044a055cbc7ec52bec8211eefc3f8f6b",
+    "joy2mavros-2": "1b5ed22ec64f3cf0549c5d5c0d4e35782afde4e56e5bfbe0ee2b40dd1422aa08",
+    "auv_dvl_a50_sensor-3": "91a8a83d49a3a5644888d18ee240d3a29a2d107dccc2f3d27a02942f38dbf990",
+    "ekf_node-4": "59d26e5741e50a50d0b879959e15e4b422ba2b56dd23a1cd29f4f3fa3ee47f43",
+    "auv_ekf.yaml-5": "e8f801c0cd659ff105e0c5de0d6fa8add1d431177c5e680684d424f9aaf05c73",
+    "ardusub-6": "a9f6d4bab192a4d7cd3c00874d0c98b3a460a015da7ecfaf4c213fd4194eee3a",
+    "mavros_sim_pluginlists.yaml-7": "ffc4605940b21c0cdf72fcf614de634d4818025ea6cde26e5c7cb91958ad3dcf",
+    "mavros_sim_time.yaml-8": "be89721b22f193a456fea6b051ea849abba1fdc79b881f936a2ea76ff34c359a",
+    "ardusub-9": "2b644d29daa91193d52e8829e6cdf01e59650614785336b2ae3d294ec83e5af9",
+    "sub.parm-10": "52f9cc7768e434f8ed4b36a8a39d77e2e21c5a6ef1377d196e12fc1af3ac2ff9",
+    "sub.parm-11": "e903d6aa9a195887490ecec5e7ffe6418b5dc9b2ce88d9e0b05a89879eb4a003",
+    "single45.parm-12": "587adae8f228db747b26419661b1b7aef43964dbe4224cf9617cc0ba3b52d4d2",
+    "single48.parm-13": "153b882f10525a36c7b7354f1377abb966244c3f39d327c39247bb852dd53b0f"
+  }
+}

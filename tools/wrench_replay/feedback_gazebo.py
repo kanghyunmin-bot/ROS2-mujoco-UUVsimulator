@@ -5,8 +5,11 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 
+_entry = time.monotonic_ns()
+
 from gz.sim8 import TestFixture, World, Model, Link, world_entity
 from gz.math7 import Vector3d
+import feedback_timing as trace
 from feedback_common import read, wrench
 
 
@@ -72,6 +75,7 @@ def post(info, ecm):
     previous = (info.sim_time.total_seconds(), *xyz(pose.pos()), *xyz(q), q.w(),
                 *xyz(link.world_linear_velocity(ecm)), *xyz(link.world_angular_velocity(ecm)))
     states.append(previous)
+    trace.mark(samples)
 
 
 with TemporaryDirectory() as d:
@@ -81,11 +85,14 @@ with TemporaryDirectory() as d:
     fixture.on_pre_update(pre)
     fixture.on_post_update(post)
     fixture.finalize()
+    samples = trace.begin()
+    trace.mark(samples)
     start = time.perf_counter()
     cpu_start = time.process_time()
     fixture.server().run(True, n, False)
     elapsed = time.perf_counter()-start
     cpu_s = time.process_time() - cpu_start
+    trace.finish(samples, dst, _entry)
     print("Gazebo in-container process, loop CPU percent", 100. * cpu_s / elapsed,
           "high-water RSS MiB", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
     print("Gazebo", k, "steps in", elapsed, "s")
