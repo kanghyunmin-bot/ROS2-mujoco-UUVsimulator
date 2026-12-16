@@ -25,3 +25,13 @@ def test_bad_fixture_options_fail_before_any_launch(tmp_path, args):
     result = subprocess.run(["bash", "tools/blue_humble/run.sh", str(tmp_path/"unused"), *args])
     assert result.returncode == 2
     assert not (tmp_path/"unused").exists()
+
+
+def test_bad_clock_rejected_before_fixture_setup(tmp_path, monkeypatch):
+    monkeypatch.setenv("UUV_HUMBLE_CLOCK", "unknown")
+    monkeypatch.delenv("ARDUPILOT_ROOT", raising=False)
+    dest = tmp_path / "unused"
+    result = subprocess.run(["bash", "tools/blue_humble/run.sh", str(dest), "cpu", "60", "45"],
+                            capture_output=True, text=True)
+    assert result.returncode == 2 and "UUV_HUMBLE_CLOCK" in result.stderr
+    assert not dest.exists()

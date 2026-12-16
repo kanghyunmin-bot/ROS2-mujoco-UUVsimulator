@@ -28,9 +28,9 @@ class SitlServoRuntime(SitlServoRuntimeState):
             timeout_s=timeout_s,
         ))
 
-    def on_packet(self, pwm_values: list[int]) -> None:
+    def on_packet(self, pwm_values: list[int], *, received_at: float | None = None) -> None:
         with self.lock:
-            apply_servo_packet(self, pwm_values)
+            apply_servo_packet(self, pwm_values, received_at=received_at)
 
     def mapping_label(self) -> str:
         return sitl_servo_mapping_label(self.raw_map, self.servo_signs)

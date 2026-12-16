@@ -175,6 +175,7 @@
   "bridge.rigid_sensors.SensorMounts.observe": "(self, motion: BodyMotion) -> MountInputs",
   "bridge.sensor_runtime.SensorRuntime": "class()",
   "bridge.sensor_runtime.SensorRuntime.__init__": "(self, model: mujoco.MjModel, command_callback: Callable[[float, float, float, float], None], cmd_limit: float=15.0, *, sensor_hz: float=50.0, enable_sitl: bool=False, sitl_ip: str='127.0.0.1', sitl_port: int=9002, sitl_send_port: int=9003, sitl_mavlink_endpoint: str='', sitl_mavlink_servo_hz: float=20.0, sitl_mavlink_target_sysid: int=0, sitl_mavlink_target_compid: int=0, sitl_mavlink_source_sysid: int=255, sitl_mavlink_source_compid: int=190, enable_ping360: bool=True, ping360_config_path: str='', ping360_overrides: dict | None=None) -> None",
+  "bridge.sensor_runtime.SensorRuntime.controller": "controller: Controller | None = None",
   "bridge.sensor_runtime.SensorRuntime.set_sitl_servo_handler": "(self, callback: Callable[[list[int]], None] | None) -> None",
   "bridge.simulation_clock.SimulationClock": "class()",
   "bridge.simulation_clock.SimulationClock.__init__": "(self)",

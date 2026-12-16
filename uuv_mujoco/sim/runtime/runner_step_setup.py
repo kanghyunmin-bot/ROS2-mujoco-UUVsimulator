@@ -76,6 +76,10 @@ def create_runner_step_setup(
         from physics.cpu_fluid import configure_fluid
         configure_fluid(fluid_mode, args, physics.underwater_wrench_runtime)
     mode = os.environ.get("UUV_SCHEDULE", "legacy")
+    if os.environ.get("UUV_CONTROLLER", "inline") != "inline":
+        if (os.environ["UUV_CONTROLLER"] != "process" or mode != "phased"
+                or getattr(control_setup.ros_bridge_runtime.get(), "controller", None) is None):
+            raise ValueError("Expected an active controller process with phased SITL")
     worker = os.environ.get("UUV_PING_WORKER", "0")
     if worker != "0":
         from bridge.ping360_worker import worker_requested

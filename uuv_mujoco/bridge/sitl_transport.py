@@ -31,7 +31,7 @@ class SitlTransport(SitlTransportBindings):
 
     def __init__(
         self,
-        model: mujoco.MjModel,
+        model: mujoco.MjModel | None,
         sitl_ip: str,
         sitl_port: int,
         sitl_send_port: int,
@@ -51,12 +51,11 @@ class SitlTransport(SitlTransportBindings):
         truth_extnav_allowed: bool = True,
     ) -> None:
         self.model = model
-        self._base_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "base_link")
-        self._dvl_altitude_sensor_id = mujoco.mj_name2id(
-            self.model,
-            mujoco.mjtObj.mjOBJ_SENSOR,
-            "dvl_altitude",
-        )
+        # A process adapter receives complete samples and never accesses plant memory.
+        self._base_id = self._dvl_altitude_sensor_id = -1
+        if model is not None:
+            self._base_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "base_link")
+            self._dvl_altitude_sensor_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SENSOR, "dvl_altitude")
 
         self._enu_to_ned = np.asarray(enu_to_ned, dtype=np.float64)
         self._bar30_surface_pressure_pa = float(surface_pressure_pa)

@@ -250,6 +250,14 @@ For the Standard CAD mount, enable the A50 TCP emulator on the simulator with `R
 
 Set `ROS2_UUV_SITL_LOOPBACK_ONLY=1` on the simulator and use `--sitl-ip 127.0.0.1` to bind the JSON servo receiver to loopback. This flag covers that socket only. Bind the separate MAVLink endpoints and DDS to localhost as well. Before any trial, check a full parameter export using `.venv/bin/python tools/blue_package.py params.json`. The check accepts a JSON name/value map or a two-column comma-separated export. It rejects missing channels, reordered motor functions and Heavy configurations. Verify the executable hashes, motor directions and single command owner separately.
 
+### Optional controller process
+
+The default is `UUV_CONTROLLER=inline`. To try one independent Python process for JSON and MAVLink, select `UUV_CONTROLLER=process` in the [phased CPU fixture](validation/blue-standard-phased.md#controller-process). The simulator samples feedback at 400 Hz and polls the shared command at 2 kHz. The child owns both network endpoints. The simulator waits for each local UDP send before leaving the same feedback tick. The send count does not establish receipt by the FCU.
+
+Use the six-motor Standard native Zenoh setup, JSON on IPv4 loopback and a passive `udpin:127.0.0.1:PORT` endpoint. Leave the direct command fallback, command endpoint, QGC relay and replay disabled. Keep managed MAVSDK sessions, the in-process ROS bridge, hardware and wall-clock ExternalNav on their existing paths. A missing worker, a failed send or an acknowledgment timeout stops the trial. Unset `UUV_CONTROLLER` to restore the usual poll thread.
+
+The Humble test launcher accepts `UUV_HUMBLE_CLOCK=boot` to use the tick clock and MAVROS boot timestamps together on either build. The default retains the existing clock policy for each build. Check `clock_mode.txt` in the run directory for the requested mode and the effective tick flag. The 4.5.7 interruption test still fails with boot timestamps. Never infer a successful automatic stop from the final commanded shutdown.
+
 ## Reproduction and limitations
 
 `make test` includes unit tests that run without an external simulator. `make transport-check` requires a local ArduPilot build. It uses dedicated instance 73, TCP 7548 and UDP 14640, 9102 and 9103. While disarmed, it tests one neutral command and its retransmission. It never connects to a physical vehicle. `make docs-check` checks registered public API signatures and documentation links.

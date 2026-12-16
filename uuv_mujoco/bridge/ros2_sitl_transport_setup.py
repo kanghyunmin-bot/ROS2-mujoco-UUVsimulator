@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from .sitl_env import env_flag, env_to_float, env_to_int
@@ -27,10 +28,15 @@ def create_sitl_transport_if_enabled(
     bridge._sitl_cmd_vel_warned = False
     bridge._sitl_prev_vel_sim_t = None
     bridge._sitl_prev_vel_enu = None
+    mode = os.environ.get("UUV_CONTROLLER", "inline")
+    if mode not in ("inline", "process"):
+        raise ValueError("UUV_CONTROLLER must be inline or process")
+    if mode == "process" and (not enable_sitl or not bridge._use_rigid_sensors
+                              or os.environ.get("UUV_SCHEDULE") != "phased"):
+        raise ValueError("Controller process requires native phased SITL")
     if not enable_sitl:
         return None
-    return SitlTransport(
-        model=bridge.model,
+    config = dict(
         sitl_ip=sitl_ip,
         sitl_port=int(sitl_port),
         sitl_send_port=int(sitl_send_port),
@@ -52,6 +58,11 @@ def create_sitl_transport_if_enabled(
             or env_flag("ROS2_UUV_ALLOW_TRUTH_EXTNAV_IN_REAL_PKG_COMPAT", False)
         ),
     )
+    if mode == "process":
+        from .ardusub_controller import ArduSubController
+        bridge.controller = ArduSubController(config, bridge._sitl_poll_thread_hz)
+        return bridge.controller
+    return SitlTransport(model=bridge.model, **config)
 
 
 __all__ = ["create_sitl_transport_if_enabled"]

@@ -6,6 +6,8 @@ from typing import Callable
 
 import mujoco
 
+from sim.controller import Controller
+
 from . import (
     ros2_bridge_servo_api as servo,
     ros2_sitl_poll_thread,
@@ -27,6 +29,8 @@ class SensorRuntime:
     The historical ros2_* helpers below contain the shared kinematics and
     transport code. This class never opens an executor, node or ROS publisher.
     """
+
+    controller: Controller | None = None
 
     def __init__(
         self,
@@ -55,7 +59,9 @@ class SensorRuntime:
 
     def set_sitl_servo_handler(self, callback: Callable[[list[int]], None] | None) -> None:
         """Connect the plant directly without a ROS telemetry mirror."""
-        if self._sitl_transport is not None:
+        if self.controller is not None:
+            self._controller_observer = callback
+        elif self._sitl_transport is not None:
             self._sitl_transport.set_servo_handler(callback)
 
     _env_to_clamped_float = env_to_clamped_float

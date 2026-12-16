@@ -30,7 +30,15 @@ class SimulationStepRuntime(SimulationStepRuntimeState):
         if self.sitl_enabled:
             bridge = self.get_ros_bridge()
             transport = getattr(bridge, "_sitl_transport", None)
-            if transport is not None:
+            controller = getattr(bridge, "controller", None)
+            if controller is not None:
+                command = controller.before_step()
+                if command is not None:
+                    self.sitl_servo_runtime.on_packet(command.pwm, received_at=command.received_at)
+                    observer = getattr(bridge, "_controller_observer", None)
+                    if observer is not None:
+                        observer(command.pwm)
+            elif transport is not None:
                 with bridge._sitl_transport_lock:
                     transport._poll_servo_endpoint()
         thruster_due, thruster_dt = self.thruster_update_due()

@@ -9,7 +9,7 @@ import numpy as np
 from .sitl_servo_pwm import copy_servo_pwm_values, packet_commands_from_pwm, reset_thruster_commands
 
 
-def apply_servo_packet(runtime: object, pwm_values: list[int]) -> None:
+def apply_servo_packet(runtime: object, pwm_values: list[int], *, received_at: float | None = None) -> None:
     copy_servo_pwm_values(runtime.pwm_values, pwm_values)
     reset_thruster_commands(runtime.cmd_norm, runtime.all_thruster_names)
     packet_commands = packet_commands_from_pwm(
@@ -20,7 +20,7 @@ def apply_servo_packet(runtime: object, pwm_values: list[int]) -> None:
     )
     for thr_name, norm in packet_commands.items():
         runtime.cmd_norm[thr_name] = float(np.clip(norm, -1.0, 1.0))
-    runtime.last_wall["value"] = time.monotonic()
+    runtime.last_wall["value"] = time.monotonic() if received_at is None else received_at
 
 
 __all__ = ["apply_servo_packet"]

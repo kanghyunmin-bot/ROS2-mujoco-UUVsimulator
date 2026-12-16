@@ -12,6 +12,7 @@ from .ros2_bridge_sitl_poll import poll_sitl_servo_if_enabled
 
 def publish(self, data) -> None:
     sim_t = float(data.time)
+    controller = getattr(self, "controller", None)
     if getattr(self, "enable_sitl", False):
         native = getattr(self, "native_sensors", None)
         if getattr(native, "_pending_ping", None) is not None:
@@ -93,6 +94,16 @@ def publish(self, data) -> None:
             f"SITL sensor transport remains active: {exc}",
             flush=True,
         )
+
+    finally:
+        # Observations and the controller use the same frozen sample. Finish
+        # the send on this tick even if a downstream observation fails.
+        if controller is not None:
+            if journal is not None:
+                started = time.perf_counter()
+            controller.finish()
+            if journal is not None:
+                journal.send += time.perf_counter() - started
 
 
 def _debug_publish_stage(self, sim_t: float, stage: str) -> None:

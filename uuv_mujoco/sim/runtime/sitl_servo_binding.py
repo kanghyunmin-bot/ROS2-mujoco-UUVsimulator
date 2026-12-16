@@ -29,7 +29,8 @@ def create_and_bind_sitl_servo_runtime(
     )
     if sitl_enabled or plant_replay_direct_rcout:
         active_ros_bridge = ros_bridge_runtime.get()
-        if active_ros_bridge is not None and sitl_enabled:
+        if (active_ros_bridge is not None and sitl_enabled
+                and getattr(active_ros_bridge, "controller", None) is None):
             active_ros_bridge.set_sitl_servo_handler(runtime.on_packet)
         if active_ros_bridge is not None and plant_replay_direct_rcout:
             set_replay_handler = getattr(active_ros_bridge, "set_replay_rcout_handler", None)

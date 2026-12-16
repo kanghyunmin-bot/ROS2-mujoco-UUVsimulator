@@ -8,6 +8,16 @@ fw=${4:-48}
 [[ $device == cpu || $device == cuda ]] || exit 2
 [[ $fw == 48 || $fw == 45 ]] || exit 2
 [[ $WINDOW =~ ^[1-9][0-9]*$ ]] && (( WINDOW >= 45 && WINDOW <= 600 )) || exit 2
+# Preserve the firmware defaults and allow the same boot-time contract on both builds.
+clock_mode=${UUV_HUMBLE_CLOCK:-default}
+case "$clock_mode" in
+    default)
+        export UUV_SITL_TICK_CLOCK=0
+        if [[ $fw == 48 ]]; then export UUV_SITL_TICK_CLOCK=1; fi
+        ;;
+    boot) export UUV_SITL_TICK_CLOCK=1 ;;
+    *) echo "UUV_HUMBLE_CLOCK must be default or boot" >&2; exit 2 ;;
+esac
 root=$(realpath "${ARDUPILOT_ROOT:?Set ARDUPILOT_ROOT to the matching SITL checkout}")
 apps=$(realpath "${HUMBLE_WORKSPACE:?Set HUMBLE_WORKSPACE to the original built workspace}")
 image=${HUMBLE_IMAGE:-uuv-sim:release}
@@ -24,8 +34,7 @@ if [[ $(cat "$dest/image.txt") != "$expected" ]]; then
     echo "The Humble fixture requires the documented image digest" >&2
     exit 2
 fi
-export UUV_SITL_TICK_CLOCK=0
-if [[ $fw == 48 ]]; then export UUV_SITL_TICK_CLOCK=1; fi
+printf '%s %s\n' "$clock_mode" "$UUV_SITL_TICK_CLOCK" > "$dest/clock_mode.txt"
 git rev-parse HEAD > "$dest/revision.txt"
 git status --short > "$dest/tree.txt"
 # Check the tested app and firmware digests before any simulated input.

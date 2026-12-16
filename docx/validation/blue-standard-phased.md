@@ -106,3 +106,50 @@ Mean preparation decreased in all four feedback slots. Slot 10 had 813 and 31 wa
 All four traced runs passed the ten functional checks. Of three extra runs per version with the task journal disabled, two per version passed. One baseline and one candidate recording each had one unmatched final MAVROS IMU stamp after the measurement window. The baseline also completed 119,999 ticks in the window. Both failures are retained and excluded from performance comparisons. All ten 14–74 s windows matched every recorded attitude stamp. The two passing untraced candidates ranged from 0.307% to 1.099% of ticks over budget.
 
 With identical inputs, 20,000 randomized cases agreed on mount quantities, every IMU field and generator state. A separate 30 s six-motor replay matched 60,000 recorded plant states, 12,000 FCU inputs, delivery ticks and encoded sensor payloads before network transport. These results cover simulation equivalence on the tested CPU. Local evidence key `sensor-274a9b8-pomPAn`.
+
+## Controller process
+
+The local experiment `adapter-ac8ae3d-jSRf64` on 17 December 2026 used `ac8ae3d` as its baseline. Set up the [local application fixture](bluerov2-cad.md#unchanged-ros-2-applications-on-local-sitl) and build the [serial FP64 fluid path](blue-standard-cpu-fluid.md) first. Keep the matching ArduSub checkout and use a new output directory for each run.
+
+```bash
+export UUV_FLUID_MODE=serial UUV_SCHEDULE=phased UUV_DVL_WORKER=0 UUV_PING_WORKER=0
+UUV_CONTROLLER=inline bash tools/blue_humble/run.sh /tmp/standard-inline48 cpu 60 48
+UUV_CONTROLLER=process bash tools/blue_humble/run.sh /tmp/standard-process48 cpu 60 48
+```
+
+Use 45 with its matching checkout to test 4.5.7. The stock fixture enables the tick clock and MAVROS boot-time overlay for 4.8.0-dev only. Use `UUV_SCHEDULE_TRACE=1` on both sides to record task timing. Leave it unset for the check without task instrumentation. All runs use the 2 kHz step recorder with 14 s warmup and a 60 s wall window. The 500 µs limit applies to each physics step. An FCU tick includes all work on a step carrying feedback. Its budget is the same 500 µs.
+
+The first implementation serialized every send and acknowledgment before proceeding to the observations. It increased mean main-thread send service from 47.3 to 90.9 µs in the first 4.8 pair. The selected variant submits one frame, overlaps independent observation work and checks a semaphore and send counter before returning. The task journal records submission plus the remaining wait. It excludes overlapping worker computation. Acknowledgment covers local transmission only. A worker failure cannot silently change the mode or overwrite pending feedback.
+
+To repeat the common clock test with a 4.5.7 checkout, run `UUV_HUMBLE_CLOCK=boot UUV_CONTROLLER=process UUV_SCHEDULE_TRACE=1 bash tools/blue_humble/run.sh /tmp/standard-boot45 cpu 60 45` after the exports above. The harness writes the selected policy and tick flag to `clock_mode.txt`. Keep the interruption check enabled even when all IMU timestamps match.
+
+### Fixed input
+
+An unpaced local peer supplied 1,200 alternating 16- and 32-channel JSON servo frames with six active channels. It applied seeded PWM changes at 100 Hz, a step at tick 5,400 and a disarmed heartbeat at tick 5,600 while still sending the active input. Each packet was processed before its matching step in both runs. The test used the production CPU plant, phased calendar, loopback sockets and sensor models. The original and final 6,000-row records matched byte for byte across time, contact count, positions, velocities, control values, applied wrenches and PWM. No contact occurred. All 1,200 feedback packets matched. The 150 IMU, 30 Bar30, 30 A50, 299 Ping360 and 300 clock payload hashes matched in order, excluding wall-time attachments. This test checks computational equivalence for a prescribed input. Live firmware may produce different commands as delivery times vary.
+
+### Individual windows
+
+Timing is in microseconds. The original grid starts at the first scheduled release and advances by exactly 500 µs per step. Overruns count computation above 500 µs. Late finishes use the original grid and include delays inherited from earlier steps. Each traced window has 24,000 feedback ticks out of 120,000 physics steps. CPU time covers the plant thread only. Dashes mark runs without the task journal.
+
+| Run | All p99 | Overruns | Late finishes | Mean FCU tick | Mean FCU tick CPU | FCU overruns | Failed integrity checks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| orig45 | 464.8 | 960 | 1827 | 322.4 | 322.7 | 334 | order, fused, outage |
+| orig48 | 508.5 | 1274 | 2385 | 328.5 | 328.7 | 276 | None |
+| process48 | 500.3 | 1218 | 3417 | 371.6 | 312.3 | 994 | None |
+| over48 | 439.2 | 436 | 1226 | 335.2 | 292.0 | 180 | None |
+| over45 | 459.5 | 743 | 1813 | 334.3 | 295.5 | 471 | order, fused, outage |
+| final48 | 438.4 | 483 | 1245 | 327.9 | 293.2 | 146 | None |
+| repeat48 | 485.4 | 1047 | 2420 | 331.3 | 325.0 | 497 | None |
+| final45 | 486.5 | 969 | 2563 | 337.6 | 301.0 | 468 | order, fused, outage |
+| diagnostic45 | 461.4 | 697 | 1842 | 335.3 | 297.6 | 318 | outage |
+| clean48stock | 446.1 | 740 | 1374 | — | — | — | None |
+| clean48process | 470.0 | 902 | 1931 | — | — | — | None |
+| boot45 | 439.0 | 494 | 1239 | 332.1 | 295.3 | 187 | outage |
+| reverse48process | 434.8 | 429 | 1070 | — | — | — | None |
+| reverse48inline | 623.1 | 2931 | 6042 | — | — | — | None |
+
+Run names ending in 45 or 48 select the respective firmware. The first two rows are inline baselines. The serial wait in process48 was superseded by the overlap prototype in over48 and over45. The final implementation adds checks for unfinished work, a disarmed unread command and invalid configurations. It ran in final48 and final45. The original 4.8 checkout ran again in repeat48. The 4.5.7 diagnostic used the 4.8 clock options in an isolated launcher. The boot45 repeat uses the new public setting. The clean pair compares the original and final 4.8 implementations without task instrumentation. The reverse pair uses the final checkout for both modes in the opposite order. Each firmware kept the same eleven application, configuration and firmware digests throughout. No firmware sources or binaries changed.
+
+Across the two 4.8 runs per mode without the task journal, inline recorded 3,671 computation overruns (1.530%) and 7,416 late finishes (3.090%). The process recorded 1,331 overruns (0.555%) and 3,001 late finishes (1.250%). Each denominator is 240,000 physics steps. Use the individual results to assess variation. The traced reduction in main-thread CPU time cannot establish a lower total CPU cost or a consistent real-time advantage. Keep the process optional.
+
+The 4.5.7 default fixture produced duplicate IMU stamps and unmatched source and fused stamps in both modes. With the common boot clock, check the timestamp results independently of command loss. The 4.5.7 controller retained active PWM during the 4.84 s interruption. All six outputs were neutral after the explicit shutdown. See the [firmware comparison](blue-standard-timing.md#firmware-and-simulated-sensor-failures) for the existing interruption behavior.

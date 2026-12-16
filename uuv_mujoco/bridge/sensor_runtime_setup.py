@@ -81,7 +81,8 @@ def initialize_sensor_runtime(
                 sitl_mavlink_source_compid=int(init["sitl_mavlink_source_compid"]),
             )
         )
-        bridge._start_sitl_poll_thread()
+        if getattr(bridge, "controller", None) is None:
+            bridge._start_sitl_poll_thread()
 
         if attach is not None:
             attach(bridge)

@@ -8,6 +8,8 @@ def shutdown_sitl_transport(self) -> None:
         with self._sitl_transport_lock:
             self._sitl_transport.shutdown()
         self._sitl_transport = None
+        if getattr(self, "controller", None) is not None:
+            self.controller = None
 
 
 __all__ = ["shutdown_sitl_transport"]
