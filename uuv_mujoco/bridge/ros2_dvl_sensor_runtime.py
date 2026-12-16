@@ -337,6 +337,8 @@ def advance_dvl_sensor_runtime(bridge: Any, state: Any) -> DvlSensorDelivery | N
                 device_time_s=timing.config.clock.timestamp(sim_t),
             )
         ]
+    if getattr(state, "prepared_velocity", None) is not None and len(captures) != 1:
+        raise RuntimeError("DVL worker measurement without a unique capture")
     for capture in captures:
         payload = _capture_payload(bridge, state, capture)
         _apply_internal_capture(bridge, capture, payload)
@@ -403,33 +405,45 @@ def _anchor_timing_runtime(bridge: Any, start_time_s: float) -> None:
     bridge._dvl_sensor_needs_time_anchor = False
 
 
-def _capture_payload(
-    bridge: Any,
-    state: Any,
-    capture: SensorCapture,
-) -> _DvlCapturePayload:
-    velocity_value = state.dvl_vel_dvl_frd
+def sample_velocity(model, validity_us, velocity_value, altitude_value, ranges, incidence):
+    """Use one A50 measurement implementation for serial and worker captures."""
     if velocity_value is None:
         velocity_frd = np.zeros(3, dtype=np.float64)
         altitude_m = None
     else:
         velocity_frd = _vector3_array(velocity_value, "state.dvl_vel_dvl_frd")
-        altitude_value = state.dvl_altitude_m
         altitude_m = (
             None
             if altitude_value is None
             else _finite_float(altitude_value, "state.dvl_altitude_m")
         )
 
-    validity_us = _seconds_to_microseconds(capture.device_time_s, "device capture time")
-    sample = bridge._dvl_sensor_model.sample(
+    return model.sample(
         velocity_frd,
         altitude_m,
         time_of_validity_us=validity_us,
         time_of_transmission_us=validity_us,
-        beam_ranges_m=getattr(state, "dvl_beam_ranges_m", None),
-        incidence_cosines=getattr(state, "dvl_beam_incidence_cosines", None),
+        beam_ranges_m=ranges,
+        incidence_cosines=incidence,
     )
+
+
+def _capture_payload(
+    bridge: Any,
+    state: Any,
+    capture: SensorCapture,
+) -> _DvlCapturePayload:
+    validity_us = _seconds_to_microseconds(capture.device_time_s, "device capture time")
+    sample = getattr(state, "prepared_velocity", None)
+    if sample is None:
+        sample = sample_velocity(
+            bridge._dvl_sensor_model, validity_us, state.dvl_vel_dvl_frd,
+            state.dvl_altitude_m if state.dvl_vel_dvl_frd is not None else None,
+            getattr(state, "dvl_beam_ranges_m", None),
+            getattr(state, "dvl_beam_incidence_cosines", None),
+        )
+    elif sample.time_of_validity_us != validity_us:
+        raise RuntimeError("DVL worker measurement clock mismatch")
     angular_velocity_dvl_frd = _modeled_angular_velocity_dvl_frd(bridge, state)
     return _DvlCapturePayload(
         sample=sample,

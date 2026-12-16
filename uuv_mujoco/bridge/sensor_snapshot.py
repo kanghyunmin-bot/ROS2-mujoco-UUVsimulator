@@ -6,6 +6,7 @@ from typing import NamedTuple
 import numpy as np
 
 from .battery import update_battery
+from .dvl_a50_sensor_model import A50SensorSample
 from .ros2_dvl_beam_geometry import dvl_capture_due, dvl_beam_geometry_from_mujoco
 from .ros2_dvl_sensor_runtime import advance_dvl_sensor_runtime
 from .simulation_clock import SimulationClock
@@ -18,16 +19,21 @@ class _A50Input(NamedTuple):
     dvl_beam_ranges_m: tuple | None
     dvl_beam_incidence_cosines: tuple | None
     dvl_altitude_m: None = None
+    prepared_velocity: A50SensorSample | None = None
 
 
-def _advance_a50(owner, geometry, sim_t, snapshot, due):
+def _advance_a50(owner, geometry, sim_t, snapshot, due, worker=None):
     """Advance the device clocks at FCU cadence without building ROS messages."""
-    velocity = ranges = incidence = None
+    velocity = ranges = incidence = sample = None
     if due:
-        velocity = owner._dvl_body_frd_to_dvl_frd @ (owner._bmj_to_frd @ snapshot.dvl_vel_body_bmj)
-        ranges, incidence = dvl_beam_geometry_from_mujoco(owner, geometry)
+        if worker is None:
+            velocity = owner._dvl_body_frd_to_dvl_frd @ (owner._bmj_to_frd @ snapshot.dvl_vel_body_bmj)
+            ranges, incidence = dvl_beam_geometry_from_mujoco(owner, geometry)
+        else:
+            (ranges, incidence), velocity, sample = worker.collect(sim_t)
     # Pending deliveries must drain even on ticks with no new beams.
-    advance_dvl_sensor_runtime(owner, _A50Input(sim_t, snapshot.gyro_bmj, velocity, ranges, incidence))
+    state = _A50Input(sim_t, snapshot.gyro_bmj, velocity, ranges, incidence, prepared_velocity=sample)
+    advance_dvl_sensor_runtime(owner, state)
 
 
 def publish_snapshot(owner, data, sim_t, snapshot, *, general_due=True):
@@ -55,9 +61,17 @@ def publish_snapshot(owner, data, sim_t, snapshot, *, general_due=True):
             if due:
                 journal.mask |= journal.A50
             started = time.perf_counter()
-        geometry = source.geometry(data) if due or (general_due and owner._ping360 is not None) else None
-        if journal is not None and geometry is not None:
-            journal.geometry = time.perf_counter() - started
+        worker = getattr(native, "_dvl_worker", None)
+        if worker is not None and worker.pending:
+            geometry = source.scene
+            if not due or geometry.time != sim_t:
+                raise RuntimeError("DVL capture changed during FCU processing")
+        else:
+            if worker is not None and due:
+                raise RuntimeError("Missing scheduled DVL query")
+            geometry = source.geometry(data) if due or (general_due and owner._ping360 is not None) else None
+            if journal is not None and geometry is not None:
+                journal.geometry = time.perf_counter() - started
         if not device and getattr(native, "_stage_native", False) and owner.enable_sitl:
             native._stage_snapshot(owner, snapshot, geometry, sim_t, general_due, due)
             return
@@ -66,7 +80,7 @@ def publish_snapshot(owner, data, sim_t, snapshot, *, general_due=True):
             from .ros2_publish_state import _forward_dvl_device_deliveries
 
             synchronize_dvl_device_commands(owner, sim_t=sim_t, rot_world_body=snapshot.base_rot_enu)
-        _advance_a50(owner, geometry, sim_t, snapshot, due)
+        _advance_a50(owner, geometry, sim_t, snapshot, due, worker)
         if device:
             _forward_dvl_device_deliveries(owner)
         if geometry is None:

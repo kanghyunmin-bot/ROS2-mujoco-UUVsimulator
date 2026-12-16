@@ -29,6 +29,7 @@ nav:
       - Timing and application checks: validation/blue-standard-timing.md
       - Cyclic scheduling: validation/blue-standard-scheduling.md
       - Ping360 worker: validation/blue-standard-threading.md
+      - A50 DVL worker: validation/blue-standard-dvl-worker.md
       - Calibration: validation/blue-standard-calibration.md
       - Display: validation/blue-standard-display.md
       - Numerical checks: validation/blue-standard-worlds.md

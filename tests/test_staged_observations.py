@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 
-def _run(simulator, staged, device=None, *, graph=None, mode=None, sparse=False):
+def _run(simulator, staged, device=None, *, graph=None, mode=None, sparse=False, dvl=False, commands=False):
     from bridge.sensor_runtime import SensorRuntime
     from bridge.zenoh_sensors import SensorPublisher
     from bridge.ping360_inbox import PingConfigInbox
@@ -45,6 +45,9 @@ def _run(simulator, staged, device=None, *, graph=None, mode=None, sparse=False)
         owner.sensor_input.geometry = record_geometry
         owner._dvl_device_emulator_enabled = True
         owner._dvl_device_emulator = device
+    if dvl:
+        from bridge.dvl_worker import DvlWorker
+        wire._dvl_worker = DvlWorker()
     build = owner._build_and_send_sitl_sensor_snapshot
 
     def capture(data):
@@ -70,6 +73,9 @@ def _run(simulator, staged, device=None, *, graph=None, mode=None, sparse=False)
             d.time = i * .0005
             d.qpos[0] = .02 * np.sin(i)
             d.qvel[:6] = np.array([.3, -.2, -.1, .02, .01, .03]) * np.cos(i)
+            if commands and index == 200:
+                device.dead_reckoning_reset_count += 1
+                device.gyro_calibration_count += 1
             owner.publish(d)
             if i == 0 and len(frames) == 1:
                 if device is not None:
@@ -82,6 +88,10 @@ def _run(simulator, staged, device=None, *, graph=None, mode=None, sparse=False)
                 assert bool(wire._pending_ping) == staged
     finally:
         owner.shutdown()
+    if dvl:
+        assert not wire._dvl_worker.thread.is_alive()
+        assert wire._dvl_worker.completed > 1
+        assert wire._dvl_worker.measured > 0
     assert wire._pending_snapshot is None and wire._pending_ping is None
     assert {k for k, _ in sent} >= {"imu", "bar30", "dvl", "ping360", "battery", "clock"}
     if device is not None:
@@ -197,3 +207,19 @@ def test_scheduled_cpu_sonar_preserves_device_stream_and_capture_times(simulator
 
 def test_sparse_staged_capture_is_flushed_before_reusing_geometry(simulator):
     assert _run(simulator, True, sparse=True) == _run(simulator, False, sparse=True)
+
+@pytest.mark.parametrize("tcp", [True, False])
+def test_a50_worker_matches_static_including_commands_pause_and_rewind(simulator, tcp):
+    def run(enabled):
+        reports = []
+        device = SimpleNamespace(
+            dead_reckoning_reset_count=0, gyro_calibration_count=0, stop=lambda: None,
+            publish_velocity=lambda sample, dt: reports.append(("velocity", sample, dt)),
+            publish_position=lambda packet, **kw: reports.append(("position", packet, kw)),
+        ) if tcp else None
+        output = _run(simulator, False, device, mode="static", dvl=enabled, commands=tcp)
+        if tcp:
+            assert {r[0] for r in reports} == {"position", "velocity"}
+        return output, reports
+
+    assert run(True) == run(False)

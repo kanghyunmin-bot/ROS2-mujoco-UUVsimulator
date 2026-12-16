@@ -76,6 +76,10 @@ def create_runner_step_setup(
     if worker != "0":
         from bridge.ping360_worker import worker_requested
         worker_requested(worker, mode, device)
+    dvl_worker = os.environ.get("UUV_DVL_WORKER", "0")
+    if dvl_worker != "0":
+        from bridge.dvl_worker import DvlWorker, validate_dvl_worker
+        validate_dvl_worker(dvl_worker, mode, device)
     graph = _use_cuda_graph(getattr(args, "engine", "mujoco"), device, getattr(args, "cuda_graph", None))
     if device == "cuda":
         if getattr(args, "ros2", False):
@@ -114,6 +118,9 @@ def create_runner_step_setup(
                plant_replay_direct_rcout, float(os.environ.get("SITL_SCHED_LOOP_RATE", "400")))
         if worker == "1":
             bridge.native_sensors._start_ping_worker(bridge)
+        if dvl_worker == "1":
+            bridge.native_sensors._dvl_worker = DvlWorker()
+            print("[dvl] threaded A50 beams and velocity enabled", flush=True)
     step_runtime = SimulationStepRuntime(
         mujoco=integrator,
         model=initial_setup.model,

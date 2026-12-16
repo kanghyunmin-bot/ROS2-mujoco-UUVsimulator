@@ -8,7 +8,9 @@ Follow the [execution plan](blue-steps-1-8.md). The journal below supersedes the
 
 ## Scheduling follow-up
 
-16 December 2026. The optional [Ping360 worker](../../docx/validation/blue-standard-threading.md) reduced CPU Humble over-budget steps in two matched 60 s pairs. Both worker runs exceeded the per-tick limits. Keep the worker disabled by default and A50 on the plant path. Evidence key `worker-ec18ac6-Ttk9B5`. No changes to physics, rates, OS policy or CUDA.
+16 December 2026. The optional [A50 DVL worker](../../docx/validation/blue-standard-dvl-worker.md) extends static CPU scheduling at baseline `6317c8c`. The plant waited on almost every regular sample. Keep both sensor workers off by default. Same-tick measurements and all ten Humble functional checks passed in the matched runs, but the deadline targets remain open. Evidence key `dvl-6317c8c-m38hdC`.
+
+16 December 2026. The optional [Ping360 worker](../../docx/validation/blue-standard-threading.md) reduced CPU Humble over-budget steps in two matched 60 s pairs. Both worker runs exceeded the per-tick limits. Keep the Ping360 worker disabled by default. This earlier trial kept A50 on the plant path. Evidence key `worker-ec18ac6-Ttk9B5`. No changes to physics, rates, OS policy or CUDA.
 
 16 December 2026. The [cyclic scheduling comparison](../../docx/validation/blue-standard-scheduling.md) records the implementation, matched 60 s windows, failures and recovery path. Local evidence key `schedule-1d8590c-0PeQjT`. The original simulator gates remain the default. Shadow checks table alignment. Static preserves delivery policy. Split moves only CPU sonar with the emulated A50 and increased measured Ping360 receipt age. A separate process-affinity trial improved start delay on this host but missed the deadline limit. No automatic device change, persistent OS settings or new qualification claims. Check complete recordings as well as matched windows before promoting a mode.
 
