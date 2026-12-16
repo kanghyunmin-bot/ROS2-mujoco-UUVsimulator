@@ -31,6 +31,7 @@ nav:
       - Ping360 worker: validation/blue-standard-threading.md
       - A50 DVL worker: validation/blue-standard-dvl-worker.md
       - Phased CPU observations: validation/blue-standard-phased.md
+      - CPU fluid loads: validation/blue-standard-cpu-fluid.md
       - Calibration: validation/blue-standard-calibration.md
       - Display: validation/blue-standard-display.md
       - Numerical checks: validation/blue-standard-worlds.md

@@ -71,6 +71,10 @@ def create_runner_step_setup(
     integrator = mujoco_module
     from physics.engines import _use_cuda_graph
     device = getattr(args, "device", "cpu")
+    fluid_mode = os.environ.get("UUV_FLUID_MODE", "legacy")
+    if fluid_mode != "legacy":
+        from physics.cpu_fluid import configure_fluid
+        configure_fluid(fluid_mode, args, physics.underwater_wrench_runtime)
     mode = os.environ.get("UUV_SCHEDULE", "legacy")
     worker = os.environ.get("UUV_PING_WORKER", "0")
     if worker != "0":

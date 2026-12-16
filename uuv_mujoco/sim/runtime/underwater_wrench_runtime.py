@@ -57,6 +57,8 @@ class UnderwaterWrenchRuntime:
     cached_buoyancy_point_samples: tuple = field(init=False, repr=False)
     previous_initial_depth_hold_active: bool = field(init=False, repr=False)
 
+    cpu_fluid: object | None = field(default=None, init=False, repr=False)
+
     def __post_init__(self) -> None:
         # Component geometry and CoB offsets are immutable for one runtime.
         # Building copied sample arrays every 5 ms added allocations to the
@@ -98,7 +100,6 @@ class UnderwaterWrenchRuntime:
                 self.model.opt.wind[:] = hyd.water_current_world
         current_body = base_rot.T @ hyd.water_current_world
         rel_lin_vel_body = lin_vel_body - current_body
-        rel_lin_vel_world = base_rot @ rel_lin_vel_body
         environment = getattr(hyd, "water_environment_runtime", None)
         surface_height = (
             float(self.water_surface_z)
@@ -112,6 +113,16 @@ class UnderwaterWrenchRuntime:
         )
         hyd.state_fluidcoef_runtime.set_scale(coefficient_scales.mujoco_fluidcoef)
         self.update_dynamic_fluidcoef(rel_lin_vel_body, ang_vel_body)
+
+        if self.cpu_fluid is not None:
+            velocity = np.concatenate((rel_lin_vel_body, ang_vel_body))
+            update_relative_acceleration(self, velocity, dt)
+            self.cpu_fluid.apply(self, base_origin, base_rot, com, surface_height, velocity, lin_vel_body)
+            data.xfrc_applied[base_id, 3:6] += reaction_torque_world_for_rotation(
+                self.thruster_actuator_runtime, base_rot,
+            )
+            self.last_hydrodynamic_state_scales = coefficient_scales
+            return
 
         hydrostatic_result = apply_distributed_hydrodynamics(
             self,
@@ -140,7 +151,7 @@ class UnderwaterWrenchRuntime:
             base_rot=base_rot,
             lin_vel_body=lin_vel_body,
             rel_lin_vel_body=rel_lin_vel_body,
-            rel_lin_vel_world=rel_lin_vel_world,
+            rel_lin_vel_world=base_rot @ rel_lin_vel_body,
             ang_vel_body=ang_vel_body,
             nu_rel_body=nu_rel_body,
             rel_acc_body=rel_acc_body,

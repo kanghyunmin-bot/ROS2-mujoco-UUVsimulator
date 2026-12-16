@@ -16,9 +16,15 @@ export NO_MKDOCS_2_WARNING := 1
 
 help:
 	@echo 'make agent-install | agent-status | agent-check | agent-verify | agent-handoff | agent-watch MODE=status'
+	@echo 'make fluid-cpu  (optional Standard CPU loads, C++17 and OpenMP)'
 	@echo 'make research-setup | research | transport-check | ros2-adapter | blue-setup | blue | viser-setup | viser | motion-check | web-setup | web'
 	@echo 'make setup | run | sitl-setup | sitl | headless [ARGS="--steps 2000"] | test | test-jazzy | ros2-build | ros2'
 	@echo 'make docs-setup | docs | docs-serve | docs-check [BASE=origin/main] | docs-api | docs-snapshot VERSION=vX.Y.Z'
+
+.PHONY: fluid-cpu
+fluid-cpu:
+	$(CXX) -std=c++17 -O3 -fPIC -shared -fopenmp -fno-fast-math -ffp-contract=off \
+		uuv_mujoco/physics/cpu_fluid.cpp -o uuv_mujoco/physics/_cpu_fluid.so
 
 .PHONY: setup run headless test
 setup:

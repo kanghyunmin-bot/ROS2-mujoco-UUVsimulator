@@ -197,6 +197,8 @@ def run(out, engine, scenario, seconds, warmup, profile, extra=(), *, profile_fi
     driver = steps.step_runtime.mujoco
     stats = dict(created_utc=datetime.now(timezone.utc).isoformat(), revision=git("rev-parse", "HEAD"),
                  working_tree=git("status", "--short"), engine=engine, scenario=scenario,
+                 fluid_mode=("cuda" if getattr(driver, "resident_cuda", False)
+                             else os.environ.get("UUV_FLUID_MODE", "legacy")),
                  versions={k: version(k) for k in ("mujoco", "newton", "warp-lang", "mujoco-warp")},
                  profile=profile, arguments=options, dt_s=DT, n=n, warmup_s=warmup, repeats=1,
                  setup_s=created-start, warmup_wall_s=wall_start-created, measured_loop_s=wall,
