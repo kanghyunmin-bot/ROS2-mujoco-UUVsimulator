@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import mujoco
 
 from .ros2_sitl_sensor_kinematics import build_base_kinematic_state
@@ -38,7 +40,12 @@ def build_and_send_sitl_sensor_snapshot(self, data: mujoco.MjData) -> Ros2Sensor
         self._imu_sensor_latest_capture is not None
         and self._bar30_sensor_latest_capture is not None
     ):
+        journal = getattr(self, "job_trace", None)
+        if journal is not None:
+            started = time.perf_counter()
         send_sitl_sensor_state(self, base, imu_dvl, vertical)
+        if journal is not None:
+            journal.send = time.perf_counter() - started
 
     return Ros2SensorSnapshot(
         base_pos_enu=base.base_pos_enu,

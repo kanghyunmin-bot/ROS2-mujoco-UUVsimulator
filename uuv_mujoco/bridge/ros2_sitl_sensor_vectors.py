@@ -13,6 +13,19 @@ from .ros2_state_specific_force import apply_sitl_accel_sign_contract, clipped_s
 from .ros2_sitl_sensor_types import BaseKinematicState, ImuDvlState
 
 
+def _scheduled_accel(owner, force):
+    """Keep a single private vector through sign, clipping, cleanup and scaling."""
+    a = apply_sitl_accel_sign_contract(owner, force)
+    limit = owner._imu_acc_clip_mps2
+    np.clip(a, -limit, limit, out=a)
+    if not np.isfinite(a).all():
+        np.nan_to_num(a, copy=False, nan=0., posinf=0., neginf=0.)
+    a[0] *= owner._imu_accel_xy_scale
+    a[1] *= owner._imu_accel_xy_scale
+    a[2] *= owner._imu_accel_z_scale
+    return a
+
+
 def build_imu_dvl_state(self, data: Any, base: BaseKinematicState, inputs=None) -> ImuDvlState:
     if inputs is not None:
         gyro = inputs.omega_body
@@ -21,10 +34,15 @@ def build_imu_dvl_state(self, data: Any, base: BaseKinematicState, inputs=None) 
             if self._sitl_initial_depth_hold_active:
                 gyro = np.zeros(3)
             force = -(base.base_rot_enu.T @ inputs.motion.gravity_enu)
-        acceleration = clipped_specific_force(self, apply_sitl_accel_sign_contract(self, force))
+        schedule = getattr(self, "schedule", None)
+        if schedule is not None and not schedule.shadow:
+            acceleration = _scheduled_accel(self, force)
+        else:
+            signed = apply_sitl_accel_sign_contract(self, force)
+            acceleration = scaled_accel(self, clipped_specific_force(self, signed))
         velocity = filtered_site_velocity(self, base, inputs.dvl_velocity_body)
         # Only a measured four-beam solution can yield A50 altitude.
-        return ImuDvlState(gyro, scaled_accel(self, acceleration), velocity, None)
+        return ImuDvlState(gyro, acceleration, velocity, None)
 
     # Legacy direct ROS adapter and its explicit MJCF channel contract.
     gyro = self._sensor_slice(self.model, self.sensor_ids, "imu_gyro", data)

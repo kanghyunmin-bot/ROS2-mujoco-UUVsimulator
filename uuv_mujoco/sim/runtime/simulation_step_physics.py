@@ -18,6 +18,9 @@ def apply_common_step_physics(
     thruster_dt: float,
     auto_release_initial_hold: bool,
 ) -> None:
+    journal = getattr(owner, "job_trace", None)
+    if journal is not None and thruster_due and not is_paused:
+        journal.mask |= journal.MOTOR
     thr_dt = thruster_dt if not is_paused else 0.0
     if getattr(owner.mujoco, "resident_cuda", False):
         # PWM decoding, hold/release and observation clocks remain on the host.
@@ -41,6 +44,8 @@ def apply_common_step_physics(
     if thruster_due:
         started = time.perf_counter()
         owner.update_thruster_forces(thr_dt)
+        if journal is not None:
+            journal.motor = time.perf_counter() - started
         record_step_phase(owner, "thrusters", time.perf_counter() - started)
     started = time.perf_counter()
     owner.update_propeller_visuals(thr_dt)

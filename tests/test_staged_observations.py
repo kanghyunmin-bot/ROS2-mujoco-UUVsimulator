@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 
-def _run(simulator, staged, device=None, *, graph=None):
+def _run(simulator, staged, device=None, *, graph=None, mode=None, sparse=False):
     from bridge.sensor_runtime import SensorRuntime
     from bridge.zenoh_sensors import SensorPublisher
     from bridge.ping360_inbox import PingConfigInbox
@@ -24,6 +24,10 @@ def _run(simulator, staged, device=None, *, graph=None):
     wire.session = SimpleNamespace(close=lambda: None)
     owner.native_sensors = wire
     owner.enable_sitl = True
+    if mode in ("shadow", "static", "split"):
+        from sim.scheduling import Calendar
+        owner.schedule = Calendar(mode)
+        wire._schedule_ping = owner.schedule.split_ping
     if graph is not None:
         import mujoco
         driver = sim.steps.step_runtime.mujoco
@@ -50,7 +54,13 @@ def _run(simulator, staged, device=None, *, graph=None):
     owner._build_and_send_sitl_sensor_snapshot = capture
     try:
         d = sim.data
-        for i in [*range(352), 400, 400, 0, 5, 10, 15, 20]:
+        ticks = ([*range(401), 400, *range(21)] if mode
+                 else [*range(352), 400, 400, 0, 5, 10, 15, 20])
+        if sparse:
+            # A sparse call just after a staged general release must flush its
+            # pending ping before the next geometry copy.
+            ticks = [*range(341), 400, 400, 0, 5, 10, 15, 20]
+        for index, i in enumerate(ticks):
             if graph is not None and wire._pending_ping is not None and i != 400:
                 # Launch a real integration on a separate plant buffer while
                 # replaying identical captured sensor poses in both runs.
@@ -63,10 +73,10 @@ def _run(simulator, staged, device=None, *, graph=None):
             owner.publish(d)
             if i == 0 and len(frames) == 1:
                 if device is not None:
-                    assert bool(wire._pending_ping) == (graph is not None)
+                    assert bool(wire._pending_ping) == (graph is not None or mode == "split")
                 assert bool(wire._pending_snapshot) == staged
                 assert (len(sent) == 0) == staged
-            if i == 1:
+            if index == 1:
                 assert wire._pending_snapshot is None and sent
                 assert frames == [0.]
                 assert bool(wire._pending_ping) == staged
@@ -167,3 +177,23 @@ def test_pacing_retains_step_and_sensor_counts(monkeypatch, reserve):
     assert len(calls) == 40 and not any(p for _, p, _ in calls)
     assert [i for i, frame in enumerate(calls) if frame[2]] == [0, 20]
     np.testing.assert_allclose([t for t, _, _ in calls], np.arange(40)*.0005, atol=4.e-6)
+
+def test_scheduled_cpu_sonar_preserves_device_stream_and_capture_times(simulator):
+    def run(mode):
+        reports = []
+        device = SimpleNamespace(
+            dead_reckoning_reset_count=0, gyro_calibration_count=0, stop=lambda: None,
+            publish_velocity=lambda sample, dt: reports.append(("velocity", sample, dt)),
+            publish_position=lambda packet, **kwargs: reports.append(("position", packet, kwargs)),
+        )
+        return _run(simulator, False, device, mode=mode), reports
+
+    baseline = run("legacy")
+    assert {record[0] for record in baseline[1]} == {"position", "velocity"}
+    assert run("shadow") == baseline
+    assert run("static") == baseline
+    assert run("split") == baseline
+
+
+def test_sparse_staged_capture_is_flushed_before_reusing_geometry(simulator):
+    assert _run(simulator, True, sparse=True) == _run(simulator, False, sparse=True)

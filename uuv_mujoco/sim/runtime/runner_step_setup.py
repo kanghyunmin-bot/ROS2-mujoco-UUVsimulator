@@ -102,6 +102,11 @@ def create_runner_step_setup(
             raise ValueError("UUV_SITL_TICK_CLOCK requires the 2 kHz plant")
         integrator._tick_time = tick_time
         print("[physics] SITL clock on the 2 kHz tick grid", flush=True)
+    mode = os.environ.get("UUV_SCHEDULE", "legacy")
+    if mode != "legacy":
+        from sim.scheduling import attach
+        attach(mode, args, initial_setup.model, control_setup.ros_bridge_runtime.get(),
+               plant_replay_direct_rcout, float(os.environ.get("SITL_SCHED_LOOP_RATE", "400")))
     step_runtime = SimulationStepRuntime(
         mujoco=integrator,
         model=initial_setup.model,

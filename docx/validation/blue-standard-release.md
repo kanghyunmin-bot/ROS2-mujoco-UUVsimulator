@@ -10,6 +10,10 @@ uses local simulations and existing recordings only.
 
 ## User impact
 
+- The [optional cyclic schedule](blue-standard-scheduling.md) adds a shadow
+  comparison and a static release table for local Standard SITL. The original
+  scheduler remains the default. No measured replacement met every gate.
+
 - The managed Newton startup allows extra time for the first heartbeat.
   Immediate sensor delivery remains the default. See [timing, dropout and
   sustained operation](blue-standard-timing.md).

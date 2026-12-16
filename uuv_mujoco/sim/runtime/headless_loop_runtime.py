@@ -63,6 +63,12 @@ def run_headless_loop(
     if path := os.environ.get("UUV_STEP_TRACE"):
         from .step_trace import StepTrace
         trace = StepTrace(path, timestep)
+    from sim.scheduling.trace import instrument
+    with instrument(run_step, timestep) as journal:
+        _pace(stop_event, max_steps, viewer_controls, run_step, cadence, reserve, trace, journal)
+
+
+def _pace(stop_event, max_steps, viewer_controls, run_step, cadence, reserve, trace, journal):
     next_step_wall = time.perf_counter()
     next_sensor_wall = next_step_wall
     while not stop_event.is_set():
@@ -98,11 +104,17 @@ def run_headless_loop(
                 next_step_wall=next_step_wall,
                 next_sensor_wall=next_sensor_wall,
             )
-            if trace is not None:
+            if journal is not None:
+                journal.begin(next_step_wall)
+            if trace is not None or journal is not None:
                 started = time.perf_counter()
             run_step(False, publish_ros)
-            if trace is not None:
-                trace.record(next_step_wall, started, time.perf_counter())
+            if trace is not None or journal is not None:
+                finished = time.perf_counter()
+                if journal is not None:
+                    journal.end(started, finished)
+                if trace is not None:
+                    trace.record(next_step_wall, started, finished)
             if max_steps is not None:
                 max_steps -= 1
                 if max_steps == 0:

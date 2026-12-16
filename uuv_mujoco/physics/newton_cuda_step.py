@@ -284,6 +284,9 @@ class NewtonCudaStep:
             started = time.perf_counter()
             wp.synchronize_stream(wp.get_stream(p.device))
             self.sync_s += time.perf_counter() - started
+        journal = getattr(self, "job_trace", None)
+        if journal is not None:
+            started = time.perf_counter()
         view = p.view
         if (not np.isfinite(view).all() or view[44] != p.steps or view[45] or view[46] > p.data.naconmax):
             raise RuntimeError(f"Invalid MJWarp output at tick {p.steps}, counter/overflow/contacts {view[44:47]}")
@@ -305,6 +308,8 @@ class NewtonCudaStep:
         # Only the host query scene is refreshed. No CPU force evaluation or step.
         self.mj.mj_fwdPosition(model, data)
         self.mj.mj_fwdVelocity(model, data)
+        if journal is not None:
+            journal.mirror = time.perf_counter() - started
         if p.steps == 4 or p.steps % 20000 == 0:
             print(f"[physics] CUDA tick={p.steps} graphs={len(p.graphs)} command_bytes={self.upload_bytes} "
                   f"mirror_bytes={p.steps*p.view.nbytes} stream_wait_s={self.sync_s:.6f}", flush=True)

@@ -1,5 +1,6 @@
 """Compute one physical snapshot before optional transport-specific formatting."""
 
+import time
 from typing import NamedTuple
 
 import numpy as np
@@ -35,8 +36,13 @@ def publish_snapshot(owner, data, sim_t, snapshot, *, general_due=True):
     if clock is None:
         clock = owner.simulation_clock = SimulationClock()
     clock.update(sim_t)
+    journal = getattr(owner, "job_trace", None)
     if general_due:
+        if journal is not None:
+            started = time.perf_counter()
         update_battery(owner, data, sim_t)
+        if journal is not None:
+            journal.battery = time.perf_counter() - started
 
     native = getattr(owner, "native_sensors", None)
     source = getattr(owner, "sensor_input", None)
@@ -45,7 +51,13 @@ def publish_snapshot(owner, data, sim_t, snapshot, *, general_due=True):
         # state. Keep command processing and both wire streams immediate.
         device = owner._dvl_device_emulator_enabled
         due = dvl_capture_due(owner, sim_t)
+        if journal is not None:
+            if due:
+                journal.mask |= journal.A50
+            started = time.perf_counter()
         geometry = source.geometry(data) if due or (general_due and owner._ping360 is not None) else None
+        if journal is not None and geometry is not None:
+            journal.geometry = time.perf_counter() - started
         if not device and getattr(native, "_stage_native", False) and owner.enable_sitl:
             native._stage_snapshot(owner, snapshot, geometry, sim_t, general_due, due)
             return

@@ -27,6 +27,7 @@ nav:
   - Standard qualification:
       - Installation and release notes: validation/blue-standard-release.md
       - Timing and application checks: validation/blue-standard-timing.md
+      - Cyclic scheduling: validation/blue-standard-scheduling.md
       - Calibration: validation/blue-standard-calibration.md
       - Display: validation/blue-standard-display.md
       - Numerical checks: validation/blue-standard-worlds.md

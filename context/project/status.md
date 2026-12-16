@@ -1,10 +1,14 @@
 # Project status
 
-Handoff reviewed at `76362a8` on 16 December 2026. The last measured simulator change is `dbe5c43`. Run `make agent-status` and inspect Git before using this summary. The agent state file is local and may be newer than this shared document. Update this page when a task changes priorities, design decisions or validated results, and link evidence rather than copying machine-generated histories.
+Handoff reviewed at `76362a8` on 16 December 2026. The most recent scheduling comparison uses `1d8590c` as the baseline. Run `make agent-status` and inspect Git before using this summary. The agent state file is local and may be newer than this shared document. Update this page when a task changes priorities, design decisions or validated results, and link evidence rather than copying machine-generated histories.
 
 ## Goal and current state
 
 Follow the [execution plan](blue-steps-1-8.md). The journal below supersedes the starting evidence and original priority list. All trials target Standard six on localhost. Physical equipment, other vehicles and the paper campaign remain deferred.
+
+## Scheduling follow-up
+
+16 December 2026. The [cyclic scheduling comparison](../../docx/validation/blue-standard-scheduling.md) records the implementation, matched 60 s windows, failures and recovery path. Local evidence key `schedule-1d8590c-0PeQjT`. The original simulator gates remain the default. Shadow checks table alignment. Static preserves delivery policy. Split moves only CPU sonar with the emulated A50 and increased measured Ping360 receipt age. A separate process-affinity trial improved start delay on this host but missed the deadline limit. No automatic device change, persistent OS settings or new qualification claims. Check complete recordings as well as matched windows before promoting a mode.
 
 ## Qualification journal
 

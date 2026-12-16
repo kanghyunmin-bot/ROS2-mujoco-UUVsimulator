@@ -19,13 +19,23 @@ def publish(self, data) -> None:
         if getattr(native, "_pending_snapshot", None) is not None:
             native._flush_snapshot()
         last = getattr(self, "_fcu_last_pub_t", -1.0)
-        if sim_t < last:
+        schedule = getattr(self, "schedule", None)
+        if sim_t < last or (schedule is not None and schedule.last is not None and sim_t < schedule.last):
             self.last_pub_t = -1.0
             last = -1.0
-        period = 1.0 / float(os.environ.get("SITL_SCHED_LOOP_RATE", "400"))
-        if last >= 0.0 and sim_t + 1e-9 < last + period:
+        if schedule is not None:
+            mask = schedule.slot(sim_t)
+        if schedule is None or schedule.shadow:
+            period = 1.0 / float(os.environ.get("SITL_SCHED_LOOP_RATE", "400"))
+            due = last < 0.0 or sim_t + 1e-9 >= last + period
+            if schedule is not None:
+                schedule.check(schedule.FCU, mask, due)
+            if not due:
+                return
+        elif not mask & schedule.FCU:
             return
-        # A reset or sparse caller can skip the free tick reserved for sonar.
+        # Flushing a staged snapshot above can itself enqueue a ping. A sparse
+        # caller or reset may already need the private scene on this tick.
         if getattr(native, "_pending_ping", None) is not None:
             native._flush_ping()
         self._fcu_last_pub_t = sim_t
@@ -34,10 +44,25 @@ def publish(self, data) -> None:
             link.poll(self._sitl_transport)
             link.draw(data)
         poll_sitl_servo_if_enabled(self)
+        journal = getattr(self, "job_trace", None)
+        if journal is not None:
+            journal.mask |= journal.FCU
+            started = time.perf_counter()
         snapshot = self._build_and_send_sitl_sensor_snapshot(data)
+        if journal is not None:
+            journal.snapshot = time.perf_counter() - started
         if snapshot is None:
             return
-        general_due = publish_time_due(self, sim_t)
+        if schedule is None or schedule.shadow:
+            general_due = publish_time_due(self, sim_t)
+            if schedule is not None:
+                schedule.check(schedule.GENERAL, mask, general_due)
+        else:
+            general_due = bool(mask & schedule.GENERAL)
+            if general_due:
+                self.last_pub_t = sim_t
+        if journal is not None and general_due:
+            journal.mask |= journal.GENERAL
     else:
         if not publish_time_due(self, sim_t):
             return

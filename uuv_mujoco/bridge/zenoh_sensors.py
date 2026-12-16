@@ -4,8 +4,8 @@ from typing import NamedTuple
 import json
 import math
 import os
-import time
 import struct
+import time
 import numpy as np
 
 from .ros2_publish_ping360_sample_cache import submerged_profile
@@ -137,11 +137,12 @@ class SensorPublisher:
             self._send(stream, payload)
         if general_due and owner._ping360 is not None:
             if (getattr(owner, "enable_sitl", False) and not owner._enable_ros
-                    and (not owner._dvl_device_emulator_enabled or self._overlap_ping)
+                    and (not owner._dvl_device_emulator_enabled or self._overlap_ping
+                         or getattr(self, "_schedule_ping", False))
                     and data is owner.sensor_input.scene):
                 # The private acoustic scene is frozen until the next sensor
-                # tick. A50 commands and reports stay immediate. With a device
-                # attached, defer sonar only when it can overlap GPU integration.
+                # tick. A50 commands and reports stay immediate. The split CPU
+                # schedule also permits one tick of sonar deferral with TCP.
                 self._pending_ping = (owner, data, float(data.time))
             else:
                 self._ping(owner, data, float(data.time))
@@ -149,7 +150,13 @@ class SensorPublisher:
     def _ping(self, owner, data, stamp):
         if data.time != stamp:
             raise RuntimeError("Ping360 capture geometry was overwritten")
+        journal = getattr(owner, "job_trace", None)
+        if journal is not None:
+            journal.mask |= journal.PING
+            started = time.perf_counter()
         sample = submerged_profile(owner, data, stamp)
+        if journal is not None:
+            journal.ping = time.perf_counter() - started
         if sample is not None and sample.updated:
             self._send("ping360", dict(capture_s=float(sample.sim_time_s),
                        angle_grad=int(sample.angle_grad), profile=sample.profile.tolist()))
