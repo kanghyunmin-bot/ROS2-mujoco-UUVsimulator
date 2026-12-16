@@ -153,3 +153,44 @@ Run names ending in 45 or 48 select the respective firmware. The first two rows 
 Across the two 4.8 runs per mode without the task journal, inline recorded 3,671 computation overruns (1.530%) and 7,416 late finishes (3.090%). The process recorded 1,331 overruns (0.555%) and 3,001 late finishes (1.250%). Each denominator is 240,000 physics steps. Use the individual results to assess variation. The traced reduction in main-thread CPU time cannot establish a lower total CPU cost or a consistent real-time advantage. Keep the process optional.
 
 The 4.5.7 default fixture produced duplicate IMU stamps and unmatched source and fused stamps in both modes. With the common boot clock, check the timestamp results independently of command loss. The 4.5.7 controller retained active PWM during the 4.84 s interruption. All six outputs were neutral after the explicit shutdown. See the [firmware comparison](blue-standard-timing.md#firmware-and-simulated-sensor-failures) for the existing interruption behavior.
+
+## Balanced CPU calendar
+
+Use `UUV_SCHEDULE=balanced` with the same native Standard CPU setup. Return to `phased` for the previous acoustic plan or unset the variable for legacy behavior. All existing defaults remain in effect.
+
+- Tick 0 still integrates the plant, sends feedback and captures the observation. Save time, joint positions and mocap transforms in private storage. Keep the clock, battery, settings and ready measurements on their original ticks.
+- Tick 1 prepares MuJoCo positions from that snapshot and casts A50 beams if due. Tick 2 advances the A50 model, or scans Ping360 when A50 is idle. On A50 frames, scan Ping360 on tick 3 before sending the same measurement sequence. Ping360 release stays on tick 3.
+- Group the six direct T200 curve lookups at each motor update. Keep per-rotor response, reversal, immersion and wrench accumulation in their original order. All schedules now reuse the PWM mapper's neutral initialization and saturation.
+- For paced headless inline operation, aim the existing 100 Hz telemetry poll at 3.7 ms into the 10 ms cycle. The wall-clock phase follows resume, lag rebasing and rewind. The main thread still polls JSON before every plant step. The process adapter uses its own event loop. No CPU affinity or OS policy changes.
+
+### Short-window comparison
+
+Local evidence `cadence-59caa4f-ZbcHNM`, 17 December 2026. Compare `59caa4f` with the candidate using the [controller fixture](#controller-process), ArduSub 4.8.0-dev and the same Humble image, application files and FP64 serial fluid library. Start from the matching checkout for each row. Use a fresh output directory for each call.
+
+```bash
+export UUV_CONTROLLER=inline UUV_FLUID_MODE=serial UUV_DVL_WORKER=0 UUV_PING_WORKER=0
+unset UUV_SCHEDULE_TRACE UUV_HUMBLE_CLOCK
+UUV_SCHEDULE=phased bash tools/blue_humble/run.sh "$OUT/base1" cpu 60 48
+UUV_SCHEDULE=balanced bash tools/blue_humble/run.sh "$OUT/new1" cpu 60 48
+```
+
+Repeat in reverse order. Each 60 s window after 14 s warmup contained 120,000 ticks. Only step timestamps were enabled. Times below are microseconds. Overruns count computations above 500 µs. Late finishes use the original epoch plus the tick number times 500 µs, including any delay before computation began.
+
+| Run | P50 | P95 | P99 | P99.9 | Max | Overruns | Late | Tick 0 overruns / 6,000 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Phased 1 | 155.0 | 374.8 | 481.2 | 733.5 | 1521.3 | 1020 | 2772 | 387 |
+| Balanced 1 | 156.8 | 354.1 | 399.6 | 609.2 | 1213.2 | 368 | 763 | 42 |
+| Balanced 2 | 158.1 | 356.2 | 406.2 | 626.6 | 1270.6 | 438 | 861 | 49 |
+| Phased 2 | 168.6 | 368.6 | 418.6 | 664.8 | 1210.2 | 513 | 1117 | 63 |
+
+Pooling raw samples, tick 0 P99 decreased from 674.2 to 478.7 µs. Tick 0 late finishes fell from 623 to 168 of 12,000 (1.40% remaining). Across all 48,000 feedback ticks per version, overruns fell from 735 to 241. Across the full plant, overruns fell from 0.639% to 0.336% and original-grid late finishes from 1.620% to 0.677%. Mean tick time changed by only 1.8%. Tick 2 overruns increased from 182 to 237. All four runs passed ten functional checks and reported zero Ping360 sequence gaps.
+
+The size of the improvement varied between pairs. Polling alignment alone produced 1,014 overruns versus 995 in a separate instrumented control. These short trials support the combined option on this host. They provide no hard deadline guarantee or physical calibration evidence.
+
+### Release and data checks
+
+A separate balanced run with `UUV_SCHEDULE_TRACE=1` recorded 24,000 feedback, 6,000 general and 6,000 motor releases, 600 A50 captures and 6,000 Ping360 evaluations. All flags matched the calendar. Of those scans, 5,400 ran on tick 2 and 600 on tick 3. The instrumented run passed the functional checks but finished late 1,737 times in 120,000 steps, exceeding 1%. Keep it separate from the uninstrumented comparison.
+
+For identical input, a local peer alternated 16- and 32-channel JSON servo frames with seeded six-channel commands and an armed-to-disarmed transition. Relative to phased inline, both balanced adapters matched the 6,000 recorded plant, force and PWM rows and the 1,200 feedback packets byte for byte. The ordered sequence of 812 sensor, clock and battery payload hashes, plant send ticks and simulation times also matched. This checks what the simulator sends. It does not guarantee identical wall-clock network arrival times.
+
+A separate balanced process smoke test with 4.8.0-dev passed the ten functional checks. It recorded 1,107 computation overruns and 2,436 original-grid late finishes out of 120,000. The process result is excluded from the inline comparison.

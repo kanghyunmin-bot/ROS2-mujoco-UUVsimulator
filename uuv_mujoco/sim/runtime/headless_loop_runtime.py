@@ -71,6 +71,11 @@ def run_headless_loop(
 def _pace(stop_event, max_steps, viewer_controls, run_step, cadence, reserve, trace, journal):
     next_step_wall = time.perf_counter()
     next_sensor_wall = next_step_wall
+    runtime = getattr(run_step, "__self__", None)
+    get_bridge = getattr(runtime, "get_ros_bridge", None)
+    plan = getattr(get_bridge(), "schedule", None) if get_bridge else None
+    align = bool(getattr(plan, "balanced", False))
+    reanchor = align
     while not stop_event.is_set():
         now_wall = time.perf_counter()
         # Headless publishing is sampled from physics steps, so only the step
@@ -84,6 +89,7 @@ def _pace(stop_event, max_steps, viewer_controls, run_step, cadence, reserve, tr
 
         is_paused = bool(viewer_controls.enable_pause and viewer_controls.paused)
         if is_paused:
+            reanchor = align
             publish_ros = now_wall + 1.0e-9 >= next_sensor_wall
             run_step(True, publish_ros)
             if publish_ros:
@@ -104,6 +110,9 @@ def _pace(stop_event, max_steps, viewer_controls, run_step, cadence, reserve, tr
                 next_step_wall=next_step_wall,
                 next_sensor_wall=next_sensor_wall,
             )
+            if reanchor:
+                plan.poll_origin = next_step_wall - plan.index * cadence.target_dt
+                reanchor = False
             if journal is not None:
                 journal.begin(next_step_wall)
             if trace is not None or journal is not None:
@@ -131,6 +140,7 @@ def _pace(stop_event, max_steps, viewer_controls, run_step, cadence, reserve, tr
             step_count += 1
             now_wall = time.perf_counter()
         if step_count >= cadence.max_catchup_steps and now_wall >= next_step_wall:
+            reanchor = align
             next_step_wall = _drop_excess_lag(
                 next_due=next_step_wall,
                 now_wall=now_wall,

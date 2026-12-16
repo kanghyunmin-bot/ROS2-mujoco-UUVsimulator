@@ -27,9 +27,17 @@ def start_sitl_poll_thread(self) -> None:
     )
 
 
+def _align_poll(next_wall, origin, period, now_wall):
+    """Use the nearest idle slot after tick 7, away from all feedback releases."""
+    target = origin + 7 * .0005 + .0002
+    aligned = target + round((next_wall - target) / period) * period
+    return aligned if aligned > now_wall else aligned + period
+
+
 def sitl_poll_loop(self) -> None:
     period_s = 1.0 / max(float(self._sitl_poll_thread_hz), 1.0)
     next_wall = time.monotonic()
+    last_origin = None
     while not self._sitl_poll_stop.is_set():
         now_wall = time.monotonic()
         if now_wall + 1.0e-9 < next_wall:
@@ -51,8 +59,14 @@ def sitl_poll_loop(self) -> None:
 
         next_wall += period_s
         now_wall = time.monotonic()
-        if now_wall - next_wall > period_s:
+        if now_wall - next_wall > period_s or (last_origin is not None and now_wall >= next_wall):
             next_wall = now_wall + period_s
+            last_origin = None
+        if period_s == .01:
+            origin = getattr(getattr(self, "schedule", None), "poll_origin", None)
+            if origin is not None and origin != last_origin:
+                next_wall = _align_poll(next_wall, origin, period_s, now_wall)
+                last_origin = origin
 
 
 def stop_sitl_poll_thread(self) -> None:

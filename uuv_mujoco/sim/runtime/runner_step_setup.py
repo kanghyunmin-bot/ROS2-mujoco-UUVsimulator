@@ -77,9 +77,9 @@ def create_runner_step_setup(
         configure_fluid(fluid_mode, args, physics.underwater_wrench_runtime)
     mode = os.environ.get("UUV_SCHEDULE", "legacy")
     if os.environ.get("UUV_CONTROLLER", "inline") != "inline":
-        if (os.environ["UUV_CONTROLLER"] != "process" or mode != "phased"
+        if (os.environ["UUV_CONTROLLER"] != "process" or mode not in ("phased", "balanced")
                 or getattr(control_setup.ros_bridge_runtime.get(), "controller", None) is None):
-            raise ValueError("Expected an active controller process with phased SITL")
+            raise ValueError("Expected an active controller process with phased or balanced SITL")
     worker = os.environ.get("UUV_PING_WORKER", "0")
     if worker != "0":
         from bridge.ping360_worker import worker_requested
@@ -124,6 +124,8 @@ def create_runner_step_setup(
         bridge = control_setup.ros_bridge_runtime.get()
         attach(mode, args, initial_setup.model, bridge,
                plant_replay_direct_rcout, float(os.environ.get("SITL_SCHED_LOOP_RATE", "400")))
+        if mode == "balanced":
+            physics.thruster_actuator_runtime._batch_rotors = True
         if worker == "1":
             bridge.native_sensors._start_ping_worker(bridge)
         if dvl_worker == "1":

@@ -233,3 +233,16 @@ def test_fcu_join_before_next_tick_even_on_observation_failure(monkeypatch):
     with pytest.raises(RuntimeError, match="observation failed"):
         ros2_bridge_publish.publish(bridge, SimpleNamespace(time=.003))
     assert events == ["submit", "observe", "finish"] * 2
+
+
+def test_short_servo_packet_clears_unmapped_commands_and_retains_clamps():
+    from sim.runtime.sitl_servo_packet_apply import apply_servo_packet
+
+    names = tuple("abcdef")
+    runtime = SimpleNamespace(all_thruster_names=names, cmd_norm=dict.fromkeys(names, 1.),
+                              pwm_values=[1600] * 6, raw_map=names, last_wall={},
+                              servo_signs=(-2., 2., 1., 1., 1., 1.))
+    apply_servo_packet(runtime, [1800, 1901, 65535, 0, 1400], received_at=3.)
+    assert runtime.cmd_norm == dict(a=-1., b=1., c=0., d=0., e=-.25, f=0.)
+    assert runtime.pwm_values == [1800, 1901, 65535, 0, 1400, 1500]
+    assert runtime.last_wall["value"] == 3.

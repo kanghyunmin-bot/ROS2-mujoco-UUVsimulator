@@ -69,7 +69,12 @@ def publish_snapshot(owner, data, sim_t, snapshot, *, general_due=True):
         else:
             if worker is not None and due:
                 raise RuntimeError("Missing scheduled DVL query")
-            geometry = source.geometry(data) if due or (general_due and owner._ping360 is not None) else None
+            geometry = None
+            if due or (general_due and owner._ping360 is not None):
+                if general_due and getattr(getattr(owner, "schedule", None), "balanced", False):
+                    geometry = source._freeze_pose(data)
+                else:
+                    geometry = source.geometry(data)
             if journal is not None and geometry is not None:
                 journal.geometry = time.perf_counter() - started
         if not device and getattr(native, "_stage_native", False) and owner.enable_sitl:

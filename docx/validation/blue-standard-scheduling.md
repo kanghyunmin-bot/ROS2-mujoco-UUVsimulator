@@ -14,6 +14,8 @@ Only use this option with the six-motor `bluerov2_cad` profile, Newton MuJoCo, Z
 | `UUV_SCHEDULE=shadow` | Use the usual time gates. Raise on disagreement with the precomputed releases. |
 | `UUV_SCHEDULE=static` | Apply the table while keeping the original sonar policy. |
 | `UUV_SCHEDULE=split` | Also allow next-tick Ping360 work on CPU with the A50 emulator. Experimental, with increased receiver delay. |
+| `UUV_SCHEDULE=phased` | [Separate observation and release](blue-standard-phased.md#timing-contract) on the native CPU path. |
+| `UUV_SCHEDULE=balanced` | [Distribute acoustic work and align telemetry](blue-standard-phased.md#balanced-cpu-calendar) with the same phased delivery slots. |
 
 The compiler checks a directed acyclic graph of same-tick dependencies before execution. Each task runs on the first tick at or after its release. Missing inputs, cycles and unrepresentable rates fail early. The runtime installs only the following table, anchored at the first completed plant state.
 

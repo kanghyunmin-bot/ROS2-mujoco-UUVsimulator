@@ -1,4 +1,8 @@
 """Bounded observation work between two consecutive CPU feedback releases."""
+import time
+
+import mujoco
+
 from .ros2_dvl_beam_geometry import dvl_beam_geometry_from_mujoco
 from .ros2_publish_state import _forward_dvl_device_deliveries
 from .sensor_snapshot import _advance_a50
@@ -64,11 +68,21 @@ class ObservationPhases:
         owner = self.owner
         if (self.due or owner._ping360 is not None) and self.scene.time != self.stamp:
             raise RuntimeError("Observation capture geometry was overwritten")
-        if mask == plan.ACOUSTIC and self.due:
-            self.beams = dvl_beam_geometry_from_mujoco(owner, self.scene)
-        # Leave the tick immediately after feedback free when the A50
-        # model slot can take the scan. The output slot never moves.
-        scan_slot = plan.ACOUSTIC if self.due else plan.MODEL
+        if mask == plan.ACOUSTIC:
+            if plan.balanced and self.scene is not None:
+                journal = getattr(owner, "job_trace", None)
+                if journal is not None:
+                    started = time.perf_counter()
+                mujoco.mj_fwdPosition(owner.model, self.scene)
+                if journal is not None:
+                    journal.geometry += time.perf_counter() - started
+            if self.due:
+                self.beams = dvl_beam_geometry_from_mujoco(owner, self.scene)
+        # Keep the scan off the A50 beam and model ticks when balancing.
+        # Only its computation moves. The private pose and release stay fixed.
+        scan_slot = plan.MODEL
+        if self.due:
+            scan_slot = plan.DELIVER if plan.balanced else plan.ACOUSTIC
         if mask == scan_slot:
             self.ping = (self.wire._sample_ping(owner, self.scene, self.stamp)
                          if owner._ping360 is not None else None)

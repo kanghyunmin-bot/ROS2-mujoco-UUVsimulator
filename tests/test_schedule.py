@@ -149,8 +149,9 @@ def test_journal_preserves_completed_work_on_error_and_skips_incomplete_step(tmp
 
 
 @pytest.mark.parametrize("offset", [0., 1.])
-def test_phased_slots_preserve_fcu_and_observation_epochs(offset):
-    plan = Calendar("phased")
+@pytest.mark.parametrize("mode", ["phased", "balanced"])
+def test_phased_slots_preserve_fcu_and_observation_epochs(offset, mode):
+    plan = Calendar(mode)
     for i in range(40):
         stamp = offset + i * .0005
         bits = plan.slot(stamp)
@@ -163,7 +164,8 @@ def test_phased_slots_preserve_fcu_and_observation_epochs(offset):
     assert plan.slot(0.) == plan.FCU | plan.GENERAL
 
 
-def test_phased_rejects_cuda_and_staging():
+@pytest.mark.parametrize("mode", ["phased", "balanced"])
+def test_phased_rejects_cuda_and_staging(mode):
     from types import SimpleNamespace
     from sim.scheduling import attach
 
@@ -172,8 +174,94 @@ def test_phased_rejects_cuda_and_staging():
     model = SimpleNamespace(nu=6, opt=SimpleNamespace(timestep=.0005))
     bridge = SimpleNamespace(native_sensors=SimpleNamespace(), sensor_dt=.01)
     with pytest.raises(ValueError, match="CPU"):
-        attach("phased", args, model, bridge, False, 400)
+        attach(mode, args, model, bridge, False, 400)
     args.device = "cpu"
     bridge.native_sensors._stage_native = True
     with pytest.raises(ValueError, match="unstaged"):
-        attach("phased", args, model, bridge, False, 400)
+        attach(mode, args, model, bridge, False, 400)
+
+
+def test_balanced_poll_uses_a_future_slot_and_reanchors_on_rewind():
+    from bridge.ros2_sitl_poll_thread import _align_poll
+
+    plan = Calendar("balanced")
+    plan.poll_origin = 20.
+    for i in range(7):
+        plan.slot(1. + i * .0005)
+    assert plan.slot(0.) == plan.FCU | plan.GENERAL
+    assert plan.poll_origin == pytest.approx(20.0035)
+    for offset in range(20):
+        due = plan.poll_origin + .0005 * offset
+        aligned = _align_poll(due, plan.poll_origin, .01, due - .01)
+        assert abs(due - aligned) <= .005
+        assert (aligned - plan.poll_origin) % .01 == pytest.approx(.0037)
+    # An in-flight call that finished late must not trigger a burst on rebase.
+    assert _align_poll(20.004, 20., .01, 20.0039) == pytest.approx(20.0137)
+
+
+@pytest.mark.parametrize("mode", ["balanced", "phased"])
+def test_pacing_reanchors_only_balanced_telemetry_after_pause_and_lag(monkeypatch, mode):
+    from types import SimpleNamespace
+    from sim.runtime import headless_loop_runtime as loop
+
+    schedule = Calendar(mode)
+    viewer = SimpleNamespace(enable_pause=True, paused=False)
+    now = [10.]
+    origins = []
+
+    def advance(delay):
+        now[0] += delay
+
+    monkeypatch.setattr(loop, "time", SimpleNamespace(perf_counter=lambda: now[0], sleep=advance))
+
+    class Runtime:
+        def get_ros_bridge(self):
+            return SimpleNamespace(schedule=schedule)
+
+        def run(self, paused, publish):
+            if paused:
+                advance(.1)
+                viewer.paused = False
+                return
+            origins.append(schedule.poll_origin)
+            schedule.slot(len(origins) * .0005)
+            if len(origins) == 1:
+                viewer.paused = True
+            elif len(origins) == 2:
+                advance(.05)
+
+    cadence = SimpleNamespace(target_dt=.0005, sensor_dt=.01, max_sleep_s=.001,
+                              max_step_lag_s=.001, max_sensor_lag_s=.02, max_catchup_steps=1)
+    loop._pace(SimpleNamespace(is_set=lambda: False), 3, viewer, Runtime().run, cadence, 0., None, None)
+    if mode == "balanced":
+        assert origins == pytest.approx([10., 10.1005, 10.149])
+    else:
+        assert origins == [None] * 3
+    assert schedule.index == 3
+
+
+@pytest.mark.parametrize(("mode", "hz", "second"), [
+    ("balanced", 100., .0137), ("phased", 100., .01), ("balanced", 50., .02),
+])
+def test_poll_alignment_is_limited_to_inline_100_hz(monkeypatch, mode, hz, second):
+    import threading
+    from types import SimpleNamespace
+    from bridge import ros2_sitl_poll_thread as polling
+
+    schedule = Calendar(mode)
+    if schedule.balanced:
+        schedule.poll_origin = 10.
+    calls = []
+    now = [10.]
+
+    def sleep(delay):
+        now[0] += delay
+
+    monkeypatch.setattr(polling, "time", SimpleNamespace(monotonic=lambda: now[0], sleep=sleep))
+    bridge = SimpleNamespace(
+        schedule=schedule, _sitl_poll_thread_hz=hz, _sitl_transport_lock=threading.Lock(),
+        _sitl_poll_stop=SimpleNamespace(is_set=lambda: len(calls) == 3),
+        _sitl_transport=SimpleNamespace(poll_servo=lambda: calls.append(now[0])),
+    )
+    polling.sitl_poll_loop(bridge)
+    assert calls == pytest.approx([10., 10. + second, 10. + second + 1. / hz], abs=1.e-9)

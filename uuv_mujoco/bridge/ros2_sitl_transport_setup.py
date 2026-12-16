@@ -32,8 +32,8 @@ def create_sitl_transport_if_enabled(
     if mode not in ("inline", "process"):
         raise ValueError("UUV_CONTROLLER must be inline or process")
     if mode == "process" and (not enable_sitl or not bridge._use_rigid_sensors
-                              or os.environ.get("UUV_SCHEDULE") != "phased"):
-        raise ValueError("Controller process requires native phased SITL")
+                              or os.environ.get("UUV_SCHEDULE") not in ("phased", "balanced")):
+        raise ValueError("Controller process requires native phased or balanced SITL")
     if not enable_sitl:
         return None
     config = dict(

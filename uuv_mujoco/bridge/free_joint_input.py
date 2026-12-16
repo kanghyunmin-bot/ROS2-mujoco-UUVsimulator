@@ -72,10 +72,15 @@ class FreeJointInput:
 
     def geometry(self, data):
         """Update acoustic ray geometry at the current pose, leaving the plant untouched."""
+        scene = self._freeze_pose(data)
+        mj.mj_fwdPosition(self.model, scene)
+        return scene
+
+    def _freeze_pose(self, data):
+        """Copy the exact pose now. Ray preparation may run on the next tick."""
         scene = self.scene
         scene.time = data.time
         scene.qpos[:] = data.qpos
         scene.mocap_pos[:] = data.mocap_pos
         scene.mocap_quat[:] = data.mocap_quat
-        mj.mj_fwdPosition(self.model, scene)
         return scene

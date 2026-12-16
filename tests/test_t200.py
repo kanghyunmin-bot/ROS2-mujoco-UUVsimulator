@@ -121,3 +121,39 @@ def test_fixed_mount_cache_matches_world_wrench(simulator, quat):
     a.update_forces(0., base_id=base)
     for key, expected in zip(fields, cached):
         np.testing.assert_allclose(getattr(a, key), expected, atol=1.e-12, rtol=0.)
+
+
+def test_batch_preserves_scalar_rotor_force_and_wrench(simulator):
+    sim = simulator("--engine", "mujoco", "--profile", "bluerov2_cad")
+    motors = sim.thruster_actuator
+    motors.thruster_global["reaction_torque_gain"] = .011
+    names = motors.all_thruster_names
+    assert len(names) == 6
+    motors.thruster_direct_scale[names[1]] = .83
+    motors.thruster_tau_down[names[3]] = .013
+    rng = np.random.default_rng(216)
+    commands = np.vstack(([1475, 1525, 1474, 1526, 1900, 1100],
+                          [1526, 1474, 1525, 1475, 1100, 1900],
+                          rng.integers(950, 2051, (128, 6))))
+    base = sim.model.body("base_link").id
+
+    def step(dt, batch):
+        motors._batch_rotors = batch
+        motors.update_forces(dt, base_id=base)
+        return (motors.rotor_rpm.copy(), motors.state.copy(), motors.last_static_force_n.copy(),
+                motors.force_cmd.copy(), motors.data.ctrl.tobytes(), motors.last_force_body.tobytes(),
+                motors.last_torque_body.tobytes(), motors.last_reaction_torque_body.tobytes(),
+                motors.last_reaction_torque_world.tobytes())
+
+    for i, pulses in enumerate(commands):
+        select_supply_voltage(motors.perf_cfg, (10., 14.8, 20., 17.2)[i % 4])
+        motors.thruster_global["command_limit"] = .76 if i % 3 == 2 else 1.
+        for name, pulse in zip(names, pulses, strict=True):
+            motors.target[name] = (pulse - 1500.) / 400.
+        dt = (.01, .075, .0005, 0.)[i % 4]
+        rpm, state = motors.rotor_rpm.copy(), motors.state.copy()
+        expected = step(dt, False)
+        motors.rotor_rpm.clear()
+        motors.rotor_rpm.update(rpm)
+        motors.state.update(state)
+        assert step(dt, True) == expected

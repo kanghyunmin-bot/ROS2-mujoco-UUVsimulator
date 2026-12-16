@@ -9,8 +9,8 @@ from bridge.zenoh_sensors import SensorPublisher
 from sim.scheduling import attach
 
 
-@pytest.fixture
-def phased(simulator):
+@pytest.fixture(params=["phased", "balanced"])
+def phased(simulator, request):
     sim = simulator("--engine", "mujoco", "--profile", "bluerov2_cad")
     owner = SensorRuntime(sim.model, lambda *_: None, sensor_hz=100.)
     owner.enable_sitl = True
@@ -25,7 +25,7 @@ def phased(simulator):
     wire._send = lambda key, value: sent.append((key, value, sim.data.time))
     args = SimpleNamespace(sitl=True, engine="newton-mujoco", zenoh=True, device="cpu",
                            profile="bluerov2_cad", thruster_loop_hz=100)
-    attach("phased", args, sim.model, owner, False, 400)
+    attach(request.param, args, sim.model, owner, False, 400)
     sim.data.qpos[2] = -1.1
 
     def tick(i):
@@ -130,6 +130,35 @@ def test_scan_uses_free_model_slot_without_moving_the_release(phased, monkeypatc
     monkeypatch.setattr(wire, "_sample_ping", sample)
     for i in range(204):
         tick(i)
-    assert calls == [(i, i + (1 if i % 200 == 0 else 2)) for i in range(0, 201, 20)]
+    scan_tick = 3 if owner.schedule.balanced else 1
+    assert calls == [(i, i + (scan_tick if i % 200 == 0 else 2)) for i in range(0, 201, 20)]
     emitted = [round(now * 2000) for key, _, now in sent if key == "ping360"]
     assert emitted and all(i % 20 == 3 for i in emitted)
+
+
+def test_acoustic_inputs_are_frozen_before_ray_preparation(phased, monkeypatch):
+    import mujoco
+    import numpy as np
+
+    owner, tick, _, plant = phased
+    scene = owner.sensor_input.scene
+    forward = mujoco.mj_fwdPosition
+    prepared = []
+
+    def record(model, data):
+        if data is scene:
+            prepared.append((plant.time, data.time, data.qpos.copy()))
+        forward(model, data)
+
+    monkeypatch.setattr(mujoco, "mj_fwdPosition", record)
+    poses = []
+    for i in range(24):
+        plant.qpos[2] = -1.0 - .01 * i
+        if i % 20 == 0:
+            poses.append(plant.qpos.copy())
+        tick(i)
+    assert len(prepared) == 2
+    for i, (wall, captured, pose) in enumerate(prepared):
+        assert captured == i * .01
+        assert wall == pytest.approx(captured + (.0005 if owner.schedule.balanced else 0.))
+        np.testing.assert_array_equal(pose, poses[i])

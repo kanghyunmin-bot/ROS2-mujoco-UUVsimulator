@@ -41,14 +41,16 @@ class Calendar:
     FCU, GENERAL, ACOUSTIC, MODEL, DELIVER = 1, 2, 4, 8, 16
 
     def __init__(self, mode="static"):
-        if mode not in ("shadow", "static", "split", "phased"):
-            raise ValueError("UUV_SCHEDULE must be legacy, shadow, static, split or phased")
+        if mode not in ("shadow", "static", "split", "phased", "balanced"):
+            raise ValueError("UUV_SCHEDULE must be legacy, shadow, static, split, phased or balanced")
         self.shadow = mode == "shadow"
+        self.balanced = mode == "balanced"
+        self.poll_origin = None
         self.split_ping = mode == "split"
         rows = compile_cycle((Task("physics", 2000), Task("fcu", 400, ("physics",)),
                               Task("general", 100, ("fcu",))), 2000)
         self.slots = tuple(int("fcu" in row) | (int("general" in row) << 1) for row in rows)
-        if mode == "phased":
+        if mode in ("phased", "balanced"):
             # Reserve idle ticks between the general capture and the next FCU release.
             self.slots = (self.slots[0], self.ACOUSTIC, self.MODEL, self.DELIVER, *self.slots[4:])
         self.last = None
@@ -62,6 +64,8 @@ class Calendar:
                 return 0
             if stamp < self.last:
                 self.epoch += 1
+                if self.poll_origin is not None:
+                    self.poll_origin += self.index * .0005
                 self.index = 0
             elif abs(stamp - self.last - .0005) > 1.e-9:
                 raise ValueError("Expected a contiguous 2 kHz simulation clock")
@@ -85,7 +89,7 @@ def attach(mode, args, model, bridge, replay, loop_hz):
             or bridge.sensor_dt != .01 or getattr(native, "_stage_native", False)):
         raise ValueError("Scheduling requires BlueROV2 Standard Newton SITL, Zenoh, "
                          "2000/400/100 Hz and unstaged observers")
-    if mode == "phased":
+    if mode in ("phased", "balanced"):
         if (getattr(args, "device", "cpu") != "cpu" or getattr(bridge, "_enable_ros", False)
                 or getattr(bridge, "sensor_input", None) is None):
             raise ValueError("Phased observations require a native CPU sensor snapshot")
