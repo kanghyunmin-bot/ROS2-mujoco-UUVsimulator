@@ -29,7 +29,7 @@ Open the [local site](http://127.0.0.1:8000/) and stop the preview with Ctrl+C. 
 
 ## Download the site from GitHub
 
-Find the commit in [Developer docs runs](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/actions?query=workflow%3A%22Developer+docs%22) and download `uuv-docs-<SHA>`.
+Find the commit in [Developer docs runs](https://github.com/UUV-SIM/mujoco-sim/actions?query=workflow%3A%22Developer+docs%22) and download `uuv-docs-<SHA>`.
 Extract the archive and run `python3 -m http.server 8000 --bind 127.0.0.1` from the extracted folder to enable search and internal links. Check `revision.txt` for the code revision.
 
 ## Writing guidelines

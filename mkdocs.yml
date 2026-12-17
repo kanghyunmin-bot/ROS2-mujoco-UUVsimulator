@@ -2,7 +2,7 @@ site_name: UUV-SIM
 site_description: Developer guide to reproducible BlueROV2 experiments
 docs_dir: docx
 site_dir: .docs-build/site
-repo_url: https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator
+repo_url: https://github.com/UUV-SIM/mujoco-sim
 edit_uri: ""  # tools/docsite.py resolves the branch at build time.
 exclude_docs: |
   requirements.txt
