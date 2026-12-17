@@ -77,9 +77,9 @@ Review the [runtime and sensor residuals](docx/architecture.md#newton-and-sensor
 
 ## Branches and documentation
 
-Simulator development takes place on `feature/simulator-only`. The `main` branch preserves the previous release baseline. The `legacy` branch contains competition code and the original runtime environment. Use the [complete historical checkout](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/tree/89000c154978aa106a6b4eccedf40ad01f8aa735) to reproduce earlier experiments.
+Simulator development takes place on `feature/simulator-only`. The `main` branch preserves the previous release baseline. The `legacy` branch contains competition code and the original runtime environment. Use the [complete historical checkout](https://github.com/UUV-SIM/mujoco-sim/tree/89000c154978aa106a6b4eccedf40ad01f8aa735) to reproduce earlier experiments.
 
-The [developer guide](docx/index.md) includes API references generated from registered Python docstrings and C++ Doxygen comments. Run `make docs-setup`, then `make docs-check BASE=origin/main`. GitHub Actions attaches the HTML site to each [Developer docs run](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/actions?query=workflow%3A%22Developer+docs%22+branch%3Afeature%2Fsimulator-only).
+The [developer guide](docx/index.md) includes API references generated from registered Python docstrings and C++ Doxygen comments. Run `make docs-setup`, then `make docs-check BASE=origin/main`. GitHub Actions attaches the HTML site to each [Developer docs run](https://github.com/UUV-SIM/mujoco-sim/actions?query=workflow%3A%22Developer+docs%22+branch%3Afeature%2Fsimulator-only).
 Write user-facing text, documentation and code comments in English. See the [contribution guidelines](AGENTS.md).
 
 ## Quick start without SITL
