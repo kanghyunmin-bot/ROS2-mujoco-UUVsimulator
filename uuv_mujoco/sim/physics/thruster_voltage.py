@@ -122,7 +122,13 @@ def select_supply_voltage(config: dict, voltage: float) -> None:
     config["selected_voltage"] = voltage
 
 
-def load_voltage_trace(path: Path, config: dict, *, time_offset_s: float = 0.0) -> dict:
+def load_voltage_trace(
+    path: Path,
+    config: dict,
+    *,
+    time_offset_s: float = 0.0,
+    hold_max_age_s: float | None = None,
+) -> dict:
     """Load voltage [V] with an explicit source-to-simulation time offset [s].
 
     Optional ``<path>.json`` metadata binds source provenance and interpolation
@@ -130,6 +136,13 @@ def load_voltage_trace(path: Path, config: dict, *, time_offset_s: float = 0.0) 
     labelled unverified; they are not retroactively certified as ESC measurements.
     """
     path = path.expanduser()
+    if hold_max_age_s is not None and (
+        isinstance(hold_max_age_s, bool)
+        or not isinstance(hold_max_age_s, (int, float))
+        or not np.isfinite(hold_max_age_s)
+        or hold_max_age_s <= 0.0
+    ):
+        raise ValueError("voltage hold maximum age must be positive and finite")
     if not np.isfinite(time_offset_s):
         raise ValueError("voltage trace time_offset_s must be finite")
     with path.open(newline="") as stream:
@@ -184,6 +197,17 @@ def load_voltage_trace(path: Path, config: dict, *, time_offset_s: float = 0.0) 
             raise ValueError("voltage trace contains an unsupported measurement gap")
         if metadata.get("outside_trace") not in {"hold", "error"}:
             raise ValueError("voltage trace outside_trace must be hold or error")
+    # Only the caller selects the time sampling policy, never CSV metadata.
+    metadata.pop("hold_max_age_s", None)
+    metadata.pop("sample_times", None)
+    if hold_max_age_s is not None:
+        # Compare in the simulation clock. Subtracting a large offset at query
+        # time can round an instant just before a sample up to the sample itself.
+        with np.errstate(over="ignore", invalid="ignore"):
+            times = samples[:, 0] + time_offset_s
+        if not np.isfinite(times).all() or not np.all(times[1:] > times[:-1]):
+            raise ValueError("voltage sample clock is not representable")
+        metadata.update(hold_max_age_s=float(hold_max_age_s), sample_times=times)
     return {
         **metadata,
         "csv_sha256": digest,
@@ -197,7 +221,26 @@ def update_supply_voltage(config: dict, sim_time: float) -> None:
     trace = config.get("voltage_trace")
     if trace is None:
         return
-    source_time = float(sim_time) - trace.get("time_offset_s", 0.0)
+    voltage = _trace_voltage(trace, float(sim_time))
+    if voltage != config["selected_voltage"]:
+        select_supply_voltage(config, voltage)
+
+
+def _trace_voltage(trace: dict, sim_time: float) -> float:
+    limit = trace.get("hold_max_age_s")
+    if limit is not None:
+        times = trace["sample_times"]
+        if not np.isfinite(sim_time) or sim_time < times[0]:
+            raise ValueError("invalid replay time or before the first voltage sample")
+        if trace["outside_trace"] == "error" and sim_time > times[-1]:
+            raise ValueError("simulation time is outside recorded ESC voltage coverage")
+        index = times.searchsorted(sim_time, side="right") - 1
+        # The rounded expiry itself is valid, including decimal sample times.
+        if sim_time > float(times[index]) + limit:
+            raise ValueError("stale voltage sample at motor update")
+        return float(trace["voltage"][index])
+
+    source_time = sim_time - trace.get("time_offset_s", 0.0)
     if not np.isfinite(source_time):
         raise ValueError("voltage replay time must be finite")
     if (
@@ -205,6 +248,4 @@ def update_supply_voltage(config: dict, sim_time: float) -> None:
         and not trace["time"][0] <= source_time <= trace["time"][-1]
     ):
         raise ValueError("simulation time is outside recorded ESC voltage coverage")
-    voltage = float(np.interp(source_time, trace["time"], trace["voltage"]))
-    if voltage != config["selected_voltage"]:
-        select_supply_voltage(config, voltage)
+    return float(np.interp(source_time, trace["time"], trace["voltage"]))

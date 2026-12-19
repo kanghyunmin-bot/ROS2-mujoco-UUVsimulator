@@ -7,6 +7,41 @@ import os
 import numpy as np
 
 from bridge.sitl_env import env_flag, env_to_float
+from bridge.sitl_json_payload import JSON_TIMING_MODE_ENV, _json_timing_flags
+
+
+_SERVO_HZ = "ROS2_UUV_SITL_SENSOR_REPLAY_SERVO_HZ"
+
+
+def _fixed_replay_rate(transport: object) -> int | None:
+    raw = os.getenv(_SERVO_HZ)
+    if raw is None:
+        return None
+    value = raw.strip()
+    if not (value.isascii() and value.isdecimal() and len(value) <= 5 and 1 <= int(value) <= 65535):
+        raise ValueError(f"{_SERVO_HZ} must be an integer between 1 and 65535")
+    if (
+        transport._sensor_replay_clock != "servo_frame"
+        or not transport._sensor_replay_frames
+        or not transport._sensor_replay_immediate_reply
+        or not env_flag("ROS2_UUV_SITL_JSON_SERVO_FALLBACK", True)
+        or any(_json_timing_flags())
+    ):
+        raise ValueError(
+            f"{_SERVO_HZ} requires JSON servo input, sensor replay data, servo_frame, immediate replies "
+            f"and {JSON_TIMING_MODE_ENV}=lockstep"
+        )
+    # Historical parsing falls back to zero on malformed values and clamps
+    # negative delays. A declared replay schedule must fail closed instead.
+    for name in ("START_DELAY_S", "TIME_OFFSET_S", "REAL_START_S"):
+        key = "ROS2_UUV_SITL_SENSOR_REPLAY_" + name
+        try:
+            seconds = float(os.getenv(key, "0"))
+        except ValueError as exc:
+            raise ValueError(f"{_SERVO_HZ} requires a numeric {key}") from exc
+        if not np.isfinite(seconds) or (name == "START_DELAY_S" and seconds < 0):
+            raise ValueError(f"invalid {key} for {_SERVO_HZ}")
+    return int(value)
 
 
 def configure_sensor_replay_timing(transport: object) -> None:
@@ -61,6 +96,7 @@ def configure_sensor_replay_clock(transport: object) -> None:
         "ROS2_UUV_SITL_SENSOR_REPLAY_CLOCK",
         "sim_time",
     ).strip().lower()
+    transport._sensor_replay_servo_hz = _fixed_replay_rate(transport)
     if transport._sensor_replay_clock in {"sim_time", "servo_frame"}:
         return
     print(

@@ -19,6 +19,7 @@ def apply_custom_hydrodynamics(
     rel_acc_body: np.ndarray,
     coefficient_scales,
     submerged: float,
+    dt: float | None = None,
 ) -> None:
     hyd = runtime.hydrodynamics
     data = runtime.data
@@ -59,6 +60,31 @@ def apply_custom_hydrodynamics(
         nu_rel_body, rel_acc_body, immersed_linear_damping,
         immersed_quadratic_damping, immersed_added_mass,
     )
+
+    memory = getattr(runtime, "planar_fluid_memory", None)
+    # A paused frame evaluates loads at the next step's timestamp. It must
+    # leave both the parcel velocity and its integration clock untouched.
+    if memory is not None and dt != 0.:
+        if np.any(hyd.added_mass_diag[:2]):
+            raise ValueError("Planar fluid memory requires zero diagonal XY added mass")
+        matrix = getattr(hyd, "full_matrix_hydrodynamics", None)
+        if matrix is not None and matrix.active and np.any(matrix.config.added_mass_6x6[:2]):
+            raise ValueError("Planar fluid memory conflicts with full-matrix XY added mass")
+        if runtime.initial_depth_hold.get("active", False):
+            memory.reset()
+        else:
+            velocity = nu_rel_body[:2]
+            damping = immersed_linear_damping[:2]
+            # Preserve the existing quadratic drag and all other axes.
+            hydro_wrench_body[:2] += damping * velocity + memory.force(
+                data.time, runtime.model.opt.timestep if dt is None else dt, base_rot[:, :2],
+                velocity, damping, submerged,
+            )
+
+    disk = getattr(runtime, "transverse_disk", None)
+    if disk is not None and submerged > 0.:
+        # Standard site motors hold signed newtons between command updates.
+        hydro_wrench_body += submerged * disk.wrench(nu_rel_body, data.ctrl)
 
     data.xfrc_applied[base_id, 0:3] += base_rot @ hydro_wrench_body[:3]
     data.xfrc_applied[base_id, 3:6] += base_rot @ hydro_wrench_body[3:]

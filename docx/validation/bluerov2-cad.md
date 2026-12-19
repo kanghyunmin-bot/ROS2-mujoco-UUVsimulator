@@ -16,6 +16,100 @@ Buoyancy uses 48 rectangular strips covering the four float regions and 14 circu
 
 Both devices share the same double-precision clipping functions. CPU records a reusable Warp command. CUDA evaluates the individual cuts in parallel and accumulates the moments in CPU order. No new drag or added-mass coefficients were inferred from visual surfaces. The stock fitted values and measured T200 tables keep their existing roles.
 
+## Matched Standard-six open-loop regression
+
+On 18 December 2026 we compared the Newton MuJoCo CPU CAD plant with Stonefish 1.5 using processed [DFKI BlueROV2 v3 observations](https://zenodo.org/records/17360027) (CC BY 4.0). Both received the same measured release and six T200 force histories reconstructed from held PWM and voltage. We retained one second of motor history, refreshed forces at 80 Hz, integrated at 2 kHz and scored at 10 Hz. After release neither engine received measured state updates. The vehicle was fully submerged in still water with no modeled tether force. Low measured tension does not establish zero load at the vehicle.
+
+The four configurations each used the same 11-parameter bounds and 27 proposals per fit. Each had a joint fit on six three-second starts from random and circle and two single-record fits. We froze all twelve fits before opening the regression inputs. Six-second shifts within the two source recordings provided four development checks. At five seconds, fitting only the opposite recording gave 27.11° CAD and 29.73° Stonefish attitude RMSE on those four starts. Neither primary model pair completed either 30-second shifted comparison. All twelve nonoverlapping serpentine starts met the input requirements. This recording was excluded from these fits but had been examined previously. There were no new independent recordings.
+
+### Common complete starts
+
+Each cell gives cumulative RMSE with equal weight per start. The attitude metric uses the shortest three-dimensional rotation angle. Yaw uses wrapped Euler differences. Relative depth uses the rotated Bar30 site. Both models must reach the stated horizon. No extrapolation or replacement starts were allowed.
+
+| Horizon | Paired starts | CAD attitude | Stonefish attitude | CAD yaw | Stonefish yaw | CAD depth | Stonefish depth |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 s | 12/12 | 9.08° | 7.06° | 5.18° | 1.93° | 0.024 m | 0.017 m |
+| 5 s | 12/12 | 26.43° | 17.53° | 21.77° | 9.39° | 0.072 m | 0.099 m |
+| 10 s | 11/12 | 37.06° | 20.43° | 34.55° | 14.33° | 0.135 m | 0.213 m |
+| 30 s | 6/12 | 71.36° | 49.54° | 70.67° | 48.01° | 0.407 m | 0.476 m |
+
+At five seconds CAD improved from 41.35° to 26.43° and Stonefish from 37.12° to 17.53°. Fitted CAD had lower error on three starts. Leaving out one start at a time put the CAD excess over Stonefish between 1.49% and 60.44%. At 30 seconds only four starts had all four pre- and post-fit traces. On that fixed subset CAD went from 67.29° to 67.90° and Stonefish from 42.78° to 31.51°. These subsets and one shared recording limit interpretation.
+
+Fitted CAD completed seven runs, reached a COM boundary four times and made contact once. Stonefish completed seven and reached a boundary five times. The native adapter used COM bounds without the same tank-wall contact model. CAD missed the zero-contact target. Only Stonefish met the one-second cumulative yaw target of 2°. Both missed the five- and 30-second targets of 5° and 15° and the 30-second depth target of 0.15 m.
+
+### Sensitivity and timing
+
+The separate surface-drag model retained CAD buoyancy and evaluated 96 nonzero-area stations. After its own matched fit it reduced five-second attitude RMSE from 26.43° to 21.65° on the same 12 starts, with lower error on 11. For the 51 samples with absolute measured body yaw rate at least 30°/s, yaw-rate RMSE fell from 28.44 to 19.38°/s. For 549 slower samples it rose from 3.57 to 3.70°/s. Stonefish scored 9.30 and 4.54°/s respectively. Disabling external added mass in Stonefish and refitting changed its five-second attitude error from 17.53° to 18.25°. The two simulated effective masses were 49.105 and 10.012 kg. The refit prevents attribution to inertia alone.
+
+Across the joint-fit CAD evaluation steps, unpaced CPU compute P99 was 0.119 ms and the maximum was 0.374 ms. None of 731,355 steps exceeded 0.5 ms. The native Stonefish run reported about 0.655 ms per step on average, without a per-step distribution. The measurements exclude real controller scheduling, firmware latency and sensor delivery. See [live timing](#live-deadlines-on-cpu-and-cuda) for the separate workload.
+
+### Verify a local archive
+
+Set `STUDY` to the completed R139 archive and `DIGEST` to the independently retained SHA-256 of its `results.sha256` manifest. From the simulator root run
+
+```bash
+.venv/bin/python -m tools.blue_open_loop "$STUDY" --sha256 "$DIGEST"
+```
+
+The reader verifies the archived regression split, joint fit records, common inputs, stop events and reported paired attitude, yaw, horizontal and pressure-depth errors. It reads stored traces without importing study code, training or advancing either solver. It omits RMSE when no paired starts complete a horizon. Append `--export-cad new-profile.json` to create a separate `transfer` profile after verification. Existing paths are refused. This export is specific to the study and does not change the default profile.
+
+## DFKI tracking start
+
+The standalone six-thruster replay supports a measured horizontal start.
+Use it only when the tracked point represents `base_link` and tracking
+coordinates, origin and clock are registered to the scene. The code does
+no clock, mounting or map registration. The input uses offline interpolation.
+Choose a new output directory for each command.
+
+```bash
+tools=uuv_mujoco/real2sim
+.venv/bin/python "$tools/prepare_dfki_bluerov2.py" "$raw/random" "$prepared" \
+    --trial random --tracking-start
+depth=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1]))["initial_pressure_depth_m"])' "$prepared/metadata.json")
+.venv/bin/python "$tools/replay_bluerov2_dfki.py" --real "$prepared/real.csv" \
+    --pwm "$prepared/pwm.csv" --voltage "$prepared/voltage.csv" --depth-m "$depth" \
+    --depth-reference pressure --tracking-start --output "$replay"
+```
+
+The preparation flag appends tracking XY in metres and world velocity XYZ
+in metres per second to `real.csv`. The replay flag reads that first row,
+uses onboard roll, pitch, yaw and body rates, and rotates world velocity
+into the same body frame. Height comes from the requested depth reference.
+An incomplete first row, unavailable Bar30 site for pressure mode, or
+release mismatch stops the run. Check `tracking_start` in `run.json` for
+the raw pose, velocity and errors before the first physics step. This is
+an initial condition check. It cannot establish subsequent tracking accuracy.
+Omitting both flags preserves the original CSV layout and starting convention.
+
+## Passive body resistance on CPU
+
+For a local six-channel measured-command replay, the Python CPU body transfer
+hook can take a `PassiveBodyResistance` object in place of the original two
+transfer coefficients. Both use the water-relative body twist at the center
+of mass in forward, left, up coordinates. Use the same import root as the
+runtime, `sim.physics.passive_body`. The caller supplies all coefficients.
+
+The linear 6 by 6 matrix must be symmetric positive semidefinite. Each
+quadratic coefficient must be nonnegative. An optional low-rate yaw term
+uses the monotone turn law. An `Exchange(i, j, driver, scale, absolute)`
+contributes a matched pair of forces or moments with zero net power. The
+solver applies immersion once. Supply zero background damping on the axes
+already modeled and disable overlapping memory, lift and residual terms.
+The separate transverse-disk model uses signed motor forces in newtons.
+
+No shipped profile selects this object. The six-axis measurements, live
+deadlines and generalization must be checked separately for each application.
+Run `python -m pytest tests/test_passive_body.py tests/test_experimental_loads.py`
+in the project environment to check the energy and input contracts.
+
+## Voltage sampling for recorded motion
+
+By default, `--thruster-voltage-trace` interpolates in time between the previous and next voltage samples. This uses a later measurement. To reproduce the voltage known at each motor update, add `--thruster-voltage-hold-max-age-s` with a positive age limit in seconds. For example, with a 0.15 s limit a sample at 0.10 s still supplies the update at 0.24 s. In the absence of a new sample, an update at 0.26 s fails. The measured T200 curves still interpolate across supply voltages.
+
+The CSV starts at zero. Align its first actual measurement using `--thruster_voltage_time_offset_s`. Use a negative offset when the first sample arrived before release. For example, a first sample from 80 ms before simulation time zero uses `--thruster_voltage_time_offset_s=-0.08`. Keep the true sample age. The selector checks time zero and refuses a missing or stale initial voltage. The same rule applies at each motor update. A sidecar with `outside_trace=error` also rejects updates after the final sample. Unverified voltage logs retain their original provenance.
+
+This option only changes voltage sampling. The timing of command, pose and sensor streams must be checked separately. Past-only sampling does not validate an ESC measurement or establish replay accuracy.
+
 ## Recorded motion
 
 The offline experiment keeps the previously fitted heave parameters, applies the CAD profile to the DFKI pool and compares two starts. The reference has a zero motor state. The candidate integrates up to one second of previous PWM and terminal voltage at 80 Hz. It uses the reference start when less than 0.8 s is available. Actual initial rotor speeds are unobserved.
@@ -343,3 +437,13 @@ Within each device, every PWM row and contact flag matched before and after. CPU
 After optimization, the CPU versus CUDA position RMSE was 2.994 mm, depth RMSE 1.365 mm and attitude RMSE 0.000973 rad. Contact presence differed on 155 ticks. These values compare two simulators. The smooth-motion acceptance thresholds do not apply to this contact trajectory.
 
 See the [timing and replay data](blue-deadlines.json) for exact revisions, step trace hashes, sensor counts and per-device comparisons. Use the [station commands](#repeated-station-runs) with `bluerov2_cad`, 60 seconds and the revisions above. The application workloads use the same external package setup as the earlier 4.8.0-dev runs, with a 60 s window starting 14 s into the step trace.
+
+## Full spatial added inertia on CPU
+
+For an active `hydrodynamic_matrices` profile, `added_mass_feedback` defaults to `"previous_step"`. At setup the CPU runtime checks the largest absolute eigenvalue of the full added inertia relative to the dry root inertia about its center of mass. It rejects values at or above one, with a numerical margin of 1e-12. This conservative bound covers the delayed acceleration feedback in unconstrained motion. It does not guarantee stability for other forces or sudden changes in immersion. Static evaluations with a supplied acceleration are unchanged.
+
+For unconstrained, fully immersed Standard six motion set `hydrodynamic_matrices.added_mass_feedback` to `"coupled"` in a separate profile. Use the CPU MuJoCo or Newton–MuJoCo path with a free root, aligned principal axes, constant `current_world` and the default flat waterline. Leave `current_field` and `free_surface` disabled. Contact, active constraints, partial immersion and a binding force or torque cap cause an error. Disable overlapping diagonal terms and any horizontal memory that would duplicate the matrix added mass. Resident GPU and the optional native CPU fluid backend do not implement this mode.
+
+The runtime assembles current controls, buoyancy, other permitted loads and reaction torque first. A private non-stepping dynamics evaluation gives the free relative COM acceleration a0 and body mobility K. The applied wrench W solves (I + A K) W = f(v) − A a0. Here A denotes the positive added-inertia matrix and f contains its velocity-dependent terms and the matrix damping. The main data advances only once. This handles the acceleration term within the current tick. Velocity and immersion are still evaluated at the current state. Pausing and the initial depth hold suppress the coupled load.
+
+Run `pytest -q tests/test_coupled_added_mass.py tests/test_full_matrix_hydrodynamics.py` in the project environment. For example, a synthetic upward load from 1% excess buoyancy on the standard 10.012 kg assembly with 16 kg added in heave produces about 0.03776 m/s² from the first tick. The delayed response grew to roughly 42.8 m/s² in 15 ticks before the setup check. The injected mass tests the equation only. No measured coefficient, controller accuracy, timing guarantee or operational profile change follows from this check.

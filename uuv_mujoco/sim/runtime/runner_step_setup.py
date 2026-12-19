@@ -29,6 +29,14 @@ def create_runner_step_setup(
     plant_replay_direct_rcout: bool,
 ) -> RunnerStepSetup:
     physics = physics_setup.physics
+    engine = getattr(args, "engine", "mujoco")
+    device = getattr(args, "device", "cpu")
+    # The coupled mobility is computed from MuJoCo's current CPU mass matrix.
+    # The legacy semi-implicit solver and resident GPU own different dynamics.
+    wrench = getattr(physics, "underwater_wrench_runtime", None)
+    if (getattr(wrench, "coupled_inertia", None) is not None
+            and (device != "cpu" or engine not in ("mujoco", "newton-mujoco"))):
+        raise ValueError("Coupled added mass requires CPU mujoco or newton-mujoco")
     model_io = physics_setup.model_io
     remote_view = None
     if os.environ.get('UUV_REMOTE_VIEW_DIR'):
@@ -70,7 +78,6 @@ def create_runner_step_setup(
 
     integrator = mujoco_module
     from physics.engines import _use_cuda_graph
-    device = getattr(args, "device", "cpu")
     fluid_mode = os.environ.get("UUV_FLUID_MODE", "legacy")
     if fluid_mode != "legacy":
         from physics.cpu_fluid import configure_fluid
@@ -88,7 +95,7 @@ def create_runner_step_setup(
     if dvl_worker != "0":
         from bridge.dvl_worker import DvlWorker, validate_dvl_worker
         validate_dvl_worker(dvl_worker, mode, device)
-    graph = _use_cuda_graph(getattr(args, "engine", "mujoco"), device, getattr(args, "cuda_graph", None))
+    graph = _use_cuda_graph(engine, device, getattr(args, "cuda_graph", None))
     if device == "cuda":
         if getattr(args, "ros2", False):
             raise ValueError("Use the Zenoh ROS adapter with newton-mujoco")
@@ -104,10 +111,10 @@ def create_runner_step_setup(
             integrator._during_integration = getattr(native, "_flush_ping", None)
             if integrator._during_integration is not None:
                 native._overlap_ping = True
-    elif getattr(args, "engine", "mujoco") == "newton":
+    elif engine == "newton":
         from physics.legacy.semi_implicit import NewtonStep
         integrator = NewtonStep(mujoco_module, initial_setup.model)
-    elif getattr(args, "engine", "mujoco") == "newton-mujoco":
+    elif engine == "newton-mujoco":
         if getattr(args, "ros2", False):
             raise ValueError("Use the Zenoh ROS adapter with newton-mujoco")
         from physics.newton_mujoco_step import NewtonMuJoCoStep

@@ -15,6 +15,7 @@ def reset_sensor_replay_runtime_state(transport: object) -> None:
     transport._sensor_replay_current_frame = None
     transport._sensor_replay_last_clock_t_s: float | None = None
     transport._sensor_replay_ready = False
+    transport._sensor_replay_servo_error: str | None = None
     transport._sitl_json_first_frame_count: int | None = None
     transport._sitl_json_latest_frame_count: int | None = None
     transport._sitl_json_latest_frame_rate_hz: int | None = None

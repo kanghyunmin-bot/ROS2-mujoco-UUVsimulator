@@ -64,6 +64,12 @@ def add_profile_args(
         help="Simulation time [s] corresponding to voltage CSV time 0; align this with the recorded RC replay origin.",
     )
     parser.add_argument(
+        "--thruster-voltage-hold-max-age-s",
+        type=float,
+        default=None,
+        help="Use only the latest recorded voltage at each motor update. Fail if absent or older than this many seconds. Default: interpolate in time.",
+    )
+    parser.add_argument(
         "--buoyancy-scale",
         type=float,
         default=None,

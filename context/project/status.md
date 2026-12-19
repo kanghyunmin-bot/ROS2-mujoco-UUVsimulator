@@ -6,6 +6,32 @@ Handoff reviewed at `76362a8` on 16 December 2026. The Ping360 worker comparison
 
 Follow the [execution plan](blue-steps-1-8.md). The journal below supersedes the starting evidence and original priority list. All trials target Standard six on localhost. Physical equipment, other vehicles and the paper campaign remain deferred.
 
+## Matched Standard-six open-loop regression
+
+18 December 2026. The [matched DFKI comparison](../../docx/validation/bluerov2-cad.md#matched-standard-six-open-loop-regression) used the same six held motor forces and fitting budget on UT27 and Stonefish 1.5. At five seconds the fitted CAD and Stonefish attitude errors were 26.43 and 17.53 degrees across 12 starts. Only six starts reached 30 seconds in both models. The surface-drag control reduced five-second attitude error to 21.65 degrees, with a small increase in slow yaw-rate error. The previously examined serpentine recording is regression evidence only. The accuracy and contact targets remain open. `tools.blue_open_loop` verifies a completed archive and can export a separate CAD profile. No fitted profile is enabled by default.
+
+Pausing either CPU engine now preserves the optional horizontal water state and its timestamp until physics advances again. The two-frame pause test compares restart motion with continuous motion and still rejects a repeated advancing timestamp.
+
+## DFKI tracking start
+
+18 December 2026. The standalone [tracking start](../../docx/validation/bluerov2-cad.md#dfki-tracking-start) can preserve measured horizontal position and world velocity, then verify the released joint against the source at time zero. This requires a registered tracker frame and a matching tracked point. The original replay and calibration defaults are unchanged.
+
+## Passive body resistance for offline studies
+
+18 December 2026. The [CPU body transfer option](../../docx/validation/bluerov2-cad.md#passive-body-resistance-on-cpu) accepts symmetric nonnegative resistance and power-neutral velocity couplings. The original two-coefficient law is unchanged. The operator supplies an experiment-specific object. No profile is activated, and no live or physical accuracy claim follows from the energy tests.
+
+## Coupled added inertia on CPU
+
+On 18 December 2026 the [full-matrix CPU path](../../docx/validation/bluerov2-cad.md#full-spatial-added-inertia-on-cpu) gained an explicit coupled option for free, fully immersed Standard six operation. The previous-step mode now checks the complete inertia spectrum. Synthetic heave, oblique coupling and reversed six-channel commands exercise the response on MuJoCo and Newton–MuJoCo. See `tests/test_coupled_added_mass.py` for the closed-form and rejection cases. No shipped profile enables this option. Vehicle-specific identification, contact coupling and end-to-end timing remain open.
+
+## Recorded actuator voltage
+
+18 December 2026. [Past-only voltage sampling](../../docx/validation/bluerov2-cad.md#voltage-sampling-for-recorded-motion) is optional. Set a positive maximum sample age to reject missing or stale input. Existing replays retain linear time interpolation. Sensor timing and the force calibration remain separate checks.
+
+## Replay time base
+
+18 December 2026. [Fixed-rate JSON sensor replay](../../docx/communication.md#fixed-rate-json-sensor-replay) can use an independently known controller cadence. A 401 Hz nominal header on a 400 Hz schedule biases time by 137 ms in 55 s. The opt-in check covers archived Standard-six counts and an in-memory immediate reply path. This is separate from CPU deadlines and physical trajectory accuracy.
+
 ## Scheduling follow-up
 
 17 December 2026. [Balanced CPU scheduling](../../docx/validation/blue-standard-phased.md#balanced-cpu-calendar) is opt-in for Standard six. On local 4.8.0-dev inline, two 60 s runs per version reduced paired over-budget counts on the combined release from 450 to 91 of 12,000. Overall original-grid late finishes fell from 3,889 to 1,624 of 240,000. Both candidate runs met the short-window targets. Combined releases alone still finished late 1.40% of the time. Retain existing defaults and check the remaining model-slot tail before broader use. Local key `cadence-59caa4f-ZbcHNM`.

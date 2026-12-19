@@ -86,3 +86,7 @@ def test_start_failure_releases_both_processes(tmp_path, monkeypatch):
     args = popen.call_args_list[1].args[0]
     assert "--ros2" not in args
     assert args[args.index("--sitl-mavlink-endpoint") + 1] == "none"
+    firmware = popen.call_args_list[0].args[0]
+    assert [arg for arg in firmware if arg.startswith("--home")] == [
+        "--home=-35.363262,149.165237,0,353"
+    ]

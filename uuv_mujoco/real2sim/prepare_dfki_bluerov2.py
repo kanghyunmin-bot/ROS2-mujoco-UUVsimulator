@@ -19,6 +19,8 @@ SOURCE_ARCHIVE_MD5 = "f357044a1d6d1f76164c8c94048ef2ae"
 PRESSURE_ATMOSPHERIC_PA = 103520.0
 ASSUMED_WATER_DENSITY_KG_M3 = 1025.0
 GRAVITY_M_S2 = 9.80665
+TRACKING_COLUMNS = ("tracking_x_m", "tracking_y_m", "tracking_vx_mps",
+                    "tracking_vy_mps", "tracking_vz_mps")
 
 
 def read_csv(path: Path) -> np.ndarray:
@@ -51,7 +53,7 @@ def save(path: Path, values: np.ndarray, names: list[str]) -> None:
     np.savetxt(path, values, delimiter=",", header=",".join(names), comments="", fmt="%.9f")
 
 
-def prepare(source: Path, output: Path, trial: str) -> dict:
+def prepare(source: Path, output: Path, trial: str, *, tracking_start: bool = False) -> dict:
     filenames = ["attitude", "battery", "pose", "pressure2", "qtm_rov", "rc-out", "velocity"]
     streams = {name: read_csv(source / f"{name}.csv") for name in filenames}
     velocity, pose, attitude = (streams[name] for name in ("velocity", "pose", "attitude"))
@@ -87,7 +89,7 @@ def prepare(source: Path, output: Path, trial: str) -> dict:
         vvalues, battery_valid = interpolate(battery, ["voltages_01"], times, 0.25)
         battery_valid &= (vvalues[:, 0] >= 10) & (vvalues[:, 0] <= 20)
         return (body_v, position, attitude_values, pvalues, vvalues, body_valid, marker_valid,
-                pose_valid, attitude_valid, pressure_valid, battery_valid)
+                pose_valid, attitude_valid, pressure_valid, battery_valid, world_v)
 
     original_times = velocity["time"]
     original = sample(original_times)
@@ -103,13 +105,19 @@ def prepare(source: Path, output: Path, trial: str) -> dict:
     attitude_times = attitude["time"][(attitude["time"] >= start) & (attitude["time"] <= end)]
     times = np.unique(np.round(np.r_[original_times[original_times >= start], attitude_times, dense], 9))
     (body_v, position, attitude_values, pvalues, vvalues, body_valid, marker_valid,
-     pose_valid, attitude_valid, pressure_valid, battery_valid) = sample(times)
+     pose_valid, attitude_valid, pressure_valid, battery_valid, world_v) = sample(times)
     pressure_initial = float(pvalues[0, 0])
     depth_initial = (pressure_initial - PRESSURE_ATMOSPHERIC_PA) / (ASSUMED_WATER_DENSITY_KG_M3 * GRAVITY_M_S2)
     initial_body_velocity = body_v[0].tolist()
     initial_rate = attitude_values[0, 3:].tolist()
     rows = np.column_stack([times, body_v[:, :2], -position[:, 2], np.rad2deg(attitude_values[:, :3]), body_v[:, 2], attitude_values[:, 3:]])
     names = ["t_s", "surge_mps", "sway_mps", "depth_m", "roll_deg", "pitch_deg", "yaw_deg", "heave_mps", "roll_rate_radps", "pitch_rate_radps", "yaw_rate_radps"]
+    if tracking_start:
+        tracking = np.column_stack([position[:, :2], world_v])
+        if not np.isfinite(tracking[0]).all():
+            raise ValueError("Tracking start requires a complete first position and velocity")
+        rows = np.column_stack([rows, tracking])
+        names.extend(TRACKING_COLUMNS)
     output.mkdir(parents=True, exist_ok=True)
     save(output / "real.csv", rows, names)
     save(output / "validity.csv", np.column_stack([times, body_valid, marker_valid, pose_valid, attitude_valid, pressure_valid, battery_valid]),
@@ -140,6 +148,12 @@ def prepare(source: Path, output: Path, trial: str) -> dict:
         "coverage": {"samples": len(times), "body_velocity_valid": int(body_valid.sum()), "pose_valid": int(pose_valid.sum()), "attitude_valid": int(attitude_valid.sum())},
         "gap_limits_s": {"marker": 0.04001, "velocity": 0.04, "pose": 0.04, "attitude": 0.25, "pressure": 0.25, "battery": 0.25},
     }
+    if tracking_start:
+        metadata["tracking_start"] = {
+            "columns": list(TRACKING_COLUMNS),
+            "frame": "Local tracking world, no clock or mounting correction",
+            "sampling": "Offline interpolation on real.csv timestamps",
+        }
     (output / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
     return metadata
 
@@ -150,8 +164,11 @@ def main() -> None:
     parser.add_argument("output", type=Path)
     parser.add_argument("--trial", choices=("random", "circle", "serpentine", *(f"{n}m" for n in range(5, 16))),
                         required=True)
+    parser.add_argument("--tracking-start", action="store_true",
+                        help="Keep tracking world XY and XYZ velocity for an aligned replay")
     args = parser.parse_args()
-    print(json.dumps(prepare(args.source, args.output, args.trial), indent=2))
+    print(json.dumps(prepare(args.source, args.output, args.trial,
+                             tracking_start=args.tracking_start), indent=2))
 
 
 if __name__ == "__main__":

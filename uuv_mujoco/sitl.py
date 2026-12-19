@@ -107,7 +107,9 @@ def simulation(ardupilot_root, *, sdk_port=14540, sim_port=9002, ros2=False,
     with ExitStack() as cleanup:
         log = cleanup.enter_context((work / "ardusub.log").open("w"))
         fcu = subprocess.Popen([
-            str(binary), "-I", str(options.sitl_instance), "--model", "JSON", "--sim-address", "127.0.0.1",
+            str(binary), "-I", str(options.sitl_instance), "--model", "JSON",
+            # Keep the default horizontal site and heading but put the water surface at MSL.
+            "--home=-35.363262,149.165237,0,353", "--sim-address", "127.0.0.1",
             "--sim-port-out", str(sim_port), "--sim-port-in", str(sim_port + 1),
             f"--serial0=udpclient:127.0.0.1:{sdk_port}",
             "--serial1=udpclient:127.0.0.1:14550" if qgc else "--serial1=none",

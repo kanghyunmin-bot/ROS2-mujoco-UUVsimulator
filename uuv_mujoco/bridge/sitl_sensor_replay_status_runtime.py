@@ -30,6 +30,10 @@ def sensor_replay_status(self) -> dict[str, object]:
         json_frame_count=self._sitl_json_latest_frame_count,
         json_frame_rate_hz=self._sitl_json_latest_frame_rate_hz,
     )
+    fixed_hz = getattr(self, "_sensor_replay_servo_hz", None)
+    if fixed_hz is not None:
+        status["servo_clock_hz"] = fixed_hz
+        status["servo_clock_error"] = self._sensor_replay_servo_error
     live_payload = getattr(self, "_sitl_last_json_payload_status", None)
     if isinstance(live_payload, dict):
         status.update(live_payload)

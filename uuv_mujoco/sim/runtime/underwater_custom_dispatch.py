@@ -12,6 +12,7 @@ from sim.runtime.underwater_hydrodynamics_custom import apply_custom_hydrodynami
 def apply_or_clear_custom_hydrodynamics(
     runtime: Any,
     *,
+    dt: float,
     base_rot: np.ndarray,
     lin_vel_body: np.ndarray,
     rel_lin_vel_world: np.ndarray,
@@ -23,6 +24,7 @@ def apply_or_clear_custom_hydrodynamics(
     if runtime.use_custom_hydrodynamics:
         apply_custom_hydrodynamics(
             runtime,
+            dt=dt,
             base_rot=base_rot,
             lin_vel_body=lin_vel_body,
             rel_lin_vel_world=rel_lin_vel_world,

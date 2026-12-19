@@ -45,6 +45,9 @@ def select_thruster_performance_config(
             flush=True,
         )
     trace_path = getattr(args, "thruster_voltage_trace", None)
+    hold_age = getattr(args, "thruster_voltage_hold_max_age_s", None)
+    if hold_age is not None and not trace_path:
+        raise ValueError("--thruster-voltage-hold-max-age-s requires --thruster-voltage-trace")
     if trace_path:
         if not perf_cfg.get("active"):
             raise ValueError(
@@ -54,9 +57,12 @@ def select_thruster_performance_config(
             Path(trace_path),
             perf_cfg,
             time_offset_s=float(getattr(args, "thruster_voltage_time_offset_s", 0.0)),
+            hold_max_age_s=hold_age,
         )
         update_supply_voltage(perf_cfg, 0.0)
         trace = perf_cfg["voltage_trace"]
+        if hold_age is not None:
+            print(f"[thruster perf] past-only voltage, maximum age {hold_age:g} s", flush=True)
         print(
             f"[thruster perf] voltage trace: {trace_path}; reference={trace['voltage_reference']}, "
             f"sim offset={trace['time_offset_s']:g}s, outside={trace['outside_trace']}; "

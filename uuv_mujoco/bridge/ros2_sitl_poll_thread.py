@@ -56,6 +56,9 @@ def sitl_poll_loop(self) -> None:
             if not getattr(self, "_sitl_poll_error_reported", False):
                 self._sitl_poll_error_reported = True
                 print(f"[ros2_bridge] SITL poll thread warning: {exc}", flush=True)
+            if getattr(transport, "_sensor_replay_servo_error", None) is not None:
+                # The foreground poll will surface the latched error.
+                break
 
         next_wall += period_s
         now_wall = time.monotonic()

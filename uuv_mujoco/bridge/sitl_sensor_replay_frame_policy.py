@@ -17,6 +17,10 @@ def _sensor_replay_frame_at(self, sim_t: float) -> SensorReplayFrame | None:
         return _hold_waiting_for_servo_clock(self, frames)
 
     t_s, held_frame = _replay_time_after_start_policy(self, frames, sim_t, float(clock_t))
+    if getattr(self, "_sensor_replay_servo_hz", None) is not None:
+        # A delayed RC edge and the data offset move the recording cursor.
+        # Neither is a reason to restart or jump the firmware's wire clock.
+        self._sensor_replay_current_payload_t_s = float(clock_t)
     if held_frame is not None:
         return held_frame
 

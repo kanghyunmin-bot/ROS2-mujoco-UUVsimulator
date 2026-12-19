@@ -1,9 +1,8 @@
 """Validated full-matrix Fossen hydrodynamics for a rigid underwater vehicle.
 
-The model is opt-in and deliberately independent from the active MuJoCo
-runtime.  It provides a calibration seam for a constant 6-DOF added-mass
-matrix and symmetric linear and quadratic damping matrices without silently
-changing the accepted diagonal model.
+The force law is independent of the engine. The CPU runtime can supply a
+previous relative acceleration or solve jointly for the present acceleration
+and reaction wrench. Both modes are opt-in and leave diagonal profiles alone.
 """
 
 from __future__ import annotations
@@ -43,6 +42,7 @@ class HydrodynamicMatricesConfig:
     quadratic_damping_6x6: np.ndarray
     max_force_n: float
     max_torque_nm: float
+    added_mass_feedback: str = "previous_step"
 
 
 class FullMatrixHydrodynamics:
@@ -123,6 +123,13 @@ class FullMatrixHydrodynamics:
         if not self.active:
             return np.zeros(6, dtype=np.float64)
 
+        return _limit_wrench(
+            self._unlimited_wrench(velocity_body, acceleration_body),
+            max_force_n=self.config.max_force_n,
+            max_torque_nm=self.config.max_torque_nm,
+        )
+
+    def _unlimited_wrench(self, velocity_body, acceleration_body):
         velocity = _vector6(velocity_body, label="velocity_body")
         acceleration = _vector6(acceleration_body, label="acceleration_body")
         cfg = self.config
@@ -156,11 +163,37 @@ class FullMatrixHydrodynamics:
             raise FloatingPointError(
                 "full-matrix hydrodynamics produced a non-finite wrench"
             )
-        return _limit_wrench(
-            wrench,
-            max_force_n=cfg.max_force_n,
-            max_torque_nm=cfg.max_torque_nm,
-        )
+        return wrench
+
+    def coupled_wrench_body(
+        self,
+        velocity_body: np.ndarray,
+        free_acceleration_body: np.ndarray,
+        inverse_inertia_body: np.ndarray,
+    ) -> np.ndarray:
+        """Solve the fully immersed, unconstrained acceleration and wrench.
+
+        All arguments refer to the same COM. With dry response a = a0 + K W
+        and water reaction W = f(nu) - A a, solve (I + A K) W = f(nu) - A a0.
+        Applying a cap afterwards would violate that equation.
+        """
+        if not self.active:
+            return np.zeros(6, dtype=np.float64)
+        inverse = _matrix6(inverse_inertia_body, label="inverse_inertia_body")
+        if (not np.allclose(inverse, inverse.T, rtol=1.e-10, atol=1.e-12)
+                or np.linalg.eigvalsh(inverse)[0] <= 0.):
+            raise ValueError("A symmetric positive definite inverse inertia is required")
+        cfg = self.config
+        rhs = self._unlimited_wrench(velocity_body, free_acceleration_body)
+        with np.errstate(over="raise", invalid="raise"):
+            system = np.eye(6) + cfg.added_mass_6x6 @ inverse
+            wrench = np.linalg.solve(system, rhs)
+        if not np.isfinite(wrench).all():
+            raise FloatingPointError("Non-finite coupled hydrodynamic wrench")
+        if (np.linalg.norm(wrench[:3]) > cfg.max_force_n
+                or np.linalg.norm(wrench[3:]) > cfg.max_torque_nm):
+            raise ValueError("Coupled added mass exceeds the configured wrench limit")
+        return wrench
 
 
 def parse_hydrodynamic_matrices(
@@ -214,6 +247,11 @@ def parse_hydrodynamic_matrices(
         raise ValueError(
             f"{_CONFIG_KEY}.reference_point currently supports only center_of_mass"
         )
+    feedback = value.get("added_mass_feedback", "previous_step")
+    if not isinstance(feedback, str) or feedback not in ("previous_step", "coupled"):
+        raise ValueError(
+            f"{_CONFIG_KEY}.added_mass_feedback must be previous_step or coupled"
+        )
     added_mass = _symmetric_passive_matrix(
         value.get("added_mass_6x6"),
         label=f"{_CONFIG_KEY}.added_mass_6x6",
@@ -237,6 +275,7 @@ def parse_hydrodynamic_matrices(
         calibration_status=calibration_status,
         provenance=provenance,
         reference_point=reference_point,
+        added_mass_feedback=feedback,
         added_mass_6x6=added_mass,
         linear_damping_6x6=linear_damping,
         quadratic_damping_6x6=quadratic_damping,

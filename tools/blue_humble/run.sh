@@ -59,7 +59,8 @@ graph=--no-cuda-graph
 if [[ $device == cuda ]]; then graph=--cuda-graph; fi
 (
     cd "$dest"
-    exec "$root/build/sitl/bin/ardusub" -I 19 --model JSON --sim-address 127.0.0.1 \
+    # Global altitude feeds AP_Baro_SITL. JSON depth is relative to a sea-level surface.
+    exec "$root/build/sitl/bin/ardusub" -I 19 --model JSON --home=-35.363262,149.165237,0,353 --sim-address 127.0.0.1 \
         --sim-port-out 15802 --sim-port-in 15803 --serial0=udpclient:127.0.0.1:15620 \
         --serial1=udpclient:127.0.0.1:15621 --serial2=udpclient:127.0.0.1:15622 \
         --defaults "$root/Tools/autotest/default_params/sub.parm,$here/single$fw.parm"

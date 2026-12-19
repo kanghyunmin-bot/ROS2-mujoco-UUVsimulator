@@ -23,7 +23,10 @@ def force_with_local_inflow(
 ) -> float:
     """Return static thrust corrected by the water velocity at its site."""
 
-    if not config.enabled or abs(static_force_n) <= 1.0e-12:
+    disk = getattr(runtime, "axial_disk", None)
+    if disk is not None and config.enabled:
+        raise ValueError("Only one thruster inflow model can be enabled")
+    if (disk is None and not config.enabled) or abs(static_force_n) <= 1.0e-12:
         runtime.last_inflow_multiplier[name] = 1.0
         runtime.last_axial_advance_speed_mps[name] = 0.0
         return float(static_force_n)
@@ -41,6 +44,15 @@ def force_with_local_inflow(
         if sid >= 0
         else base_rot @ thrust_axis_local
     )
+    if disk is not None:
+        axis_norm = float(np.linalg.norm(thrust_axis_world))
+        if not np.isfinite(axis_norm) or axis_norm < 1.e-9:
+            raise ValueError("Invalid disk axis")
+        speed = float((site_velocity_world - water_velocity_world) @ thrust_axis_world / axis_norm)
+        factor = disk.multiplier(static_force_n, speed)
+        runtime.last_inflow_multiplier[name] = factor
+        runtime.last_axial_advance_speed_mps[name] = speed * np.sign(static_force_n)
+        return float(static_force_n * factor)
     result = apply_thruster_inflow(
         static_force_n,
         command_fraction=command_fraction,

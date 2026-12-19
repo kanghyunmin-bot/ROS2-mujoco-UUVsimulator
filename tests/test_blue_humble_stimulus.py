@@ -35,3 +35,14 @@ def test_bad_clock_rejected_before_fixture_setup(tmp_path, monkeypatch):
                             capture_output=True, text=True)
     assert result.returncode == 2 and "UUV_HUMBLE_CLOCK" in result.stderr
     assert not dest.exists()
+
+
+def test_humble_sub_home_matches_json_water_surface():
+    import shlex
+
+    script = Path("tools/blue_humble/run.sh").read_text().replace('\\\n', " ")
+    launch, = [line for line in script.splitlines() if 'exec "$root/build/sitl/bin/ardusub"' in line]
+    args = shlex.split(launch)
+    assert [arg for arg in args if arg.startswith("--home")] == [
+        "--home=-35.363262,149.165237,0,353"
+    ]

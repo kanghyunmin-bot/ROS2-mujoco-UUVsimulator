@@ -7,6 +7,7 @@ from typing import Callable
 
 import numpy as np
 
+from sim.runtime.coupled_added_mass import prepare_matrix_feedback
 from sim.runtime.thruster_actuator_wrench import reaction_torque_world_for_rotation
 from sim.runtime.underwater_hydrodynamics_runtime import (
     apply_hydrodynamic_wrenches,
@@ -59,7 +60,10 @@ class UnderwaterWrenchRuntime:
 
     cpu_fluid: object | None = field(default=None, init=False, repr=False)
 
+    coupled_inertia: object | None = field(default=None, init=False, repr=False)
+
     def __post_init__(self) -> None:
+        self.coupled_inertia = prepare_matrix_feedback(self)
         # Component geometry and CoB offsets are immutable for one runtime.
         # Building copied sample arrays every 5 ms added allocations to the
         # hottest vehicle-wrench path without changing any physics.
@@ -148,6 +152,7 @@ class UnderwaterWrenchRuntime:
         rel_acc_body = update_relative_acceleration(self, nu_rel_body, dt)
         apply_hydrodynamic_wrenches(
             self,
+            dt=dt,
             base_rot=base_rot,
             lin_vel_body=lin_vel_body,
             rel_lin_vel_body=rel_lin_vel_body,
@@ -164,6 +169,18 @@ class UnderwaterWrenchRuntime:
             self.thruster_actuator_runtime,
             base_rot,
         )
+
+        if self.coupled_inertia is not None:
+            # The dry solve must see the current site inputs, all other fluid
+            # loads and the motor reaction torque before applying any matrix load.
+            self.last_full_matrix_wrench_body.fill(0.)
+            if dt > 0. and not self.initial_depth_hold.get("active", False):
+                wrench = self.coupled_inertia.wrench(
+                    data, base_rot, nu_rel_body, hydrostatic_result.submerged,
+                )
+                data.xfrc_applied[base_id, :3] += base_rot @ wrench[:3]
+                data.xfrc_applied[base_id, 3:] += base_rot @ wrench[3:]
+                self.last_full_matrix_wrench_body[:] = wrench
 
         self.last_buoy_force = hydrostatic_result.buoy_force_world
         self.last_buoy_point = hydrostatic_result.buoy_point_world

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import time
 
+from .sitl_sensor_replay_servo_clock import check_replay_clock
+
 from .sitl_json_servo_packet_state import (
     json_servo_packet_can_drive_plant,
     record_json_servo_client,
@@ -13,6 +15,7 @@ from .sitl_json_servo_warnings import warn_json_servo_client_status
 
 
 def _poll_servo_endpoint(self) -> None:
+    check_replay_clock(self)
     self.sitl_sock = self._json_servo_receiver.socket
     if not self.sitl_sock:
         return

@@ -22,6 +22,9 @@ def apply_full_matrix_hydrodynamics(
         if hasattr(runtime, "last_full_matrix_wrench_body"):
             runtime.last_full_matrix_wrench_body[:] = 0.0
         return
+    if model.config.added_mass_feedback == "coupled":
+        # Applied once after all other external loads have been assembled.
+        return
     # Matrix coefficients and generalized velocity are explicitly referenced
     # to the MuJoCo inertial centre, matching xfrc_applied's torque convention.
     wrench_body = model.wrench_body(nu_rel_body, rel_acc_body) * float(

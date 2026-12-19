@@ -38,6 +38,72 @@ def initial_state(real: np.ndarray) -> np.void:
     return real[np.flatnonzero(valid)[0]]
 
 
+def _number(value: float) -> str:
+    """Argparse may read a negative exponent token as another option."""
+    token = str(float(value))
+    if token.startswith("-") and "e" in token:
+        return np.format_float_positional(float(value), unique=True, trim="-")
+    return token
+
+
+def release_arguments(real, seed, *, tracking_start=False):
+    """Use the same attitude to orient the hull and convert tracking velocity."""
+    roll, pitch, yaw = (float(seed[name]) for name in ANGLE)
+    rpy = np.deg2rad([roll, -pitch, 90.0 - yaw])
+    omega = AXES * [seed[name] for name in RATE]
+    velocity = AXES * [seed[name] for name in VELOCITY]
+    release = None
+    args = []
+    if tracking_start:
+        from prepare_dfki_bluerov2 import TRACKING_COLUMNS
+        from sim.runtime.measured_release import measured_release
+
+        if seed["t_s"] != real["t_s"][0]:
+            raise ValueError("Tracking start cannot skip an incomplete first row")
+        if not set(TRACKING_COLUMNS).issubset(real.dtype.names):
+            raise ValueError("Prepare the DFKI track with --tracking-start first")
+        tracking = np.array([seed[name] for name in TRACKING_COLUMNS])
+        if not np.isfinite(tracking).all():
+            raise ValueError("Missing tracking position or velocity at release")
+        stamp = float(seed["t_s"])
+        # Only XY is registered. The depth request sets the vertical datum.
+        release = measured_release(stamp, [[stamp, *tracking[:2], 0.0]],
+                                   [[stamp, *tracking[2:]]], [[stamp, *rpy, *omega]])
+        args.extend(["--initial-position-xy", *map(_number, release.xy)])
+        velocity = release.velocity_body
+    args.extend(["--initial-rpy-rad", *map(_number, rpy),
+                 "--hold-initial-depth-until-release",
+                 "--release-linear-velocity-body", *map(_number, velocity),
+                 "--release-angular-velocity-body", *map(_number, omega)])
+    return args, release
+
+
+def verify_tracking_start(initial, release, depth_reference, target_depth):
+    """Read the released free joint and actual depth before the first step."""
+    p, v = initial.world_qpos_adr, initial.world_qvel_adr
+    qpos = initial.data.qpos[p:p + 7]
+    qvel = initial.data.qvel[v:v + 6]
+    if depth_reference == "pressure":
+        if initial.base_state.bar30_site_id < 0:
+            raise ValueError("Tracking start requires the requested Bar30 site")
+        depth = initial.bar30_depth_now_m()
+    elif depth_reference == "base_link":
+        depth = initial.water_surface_z - qpos[2]
+    else:
+        raise ValueError("Unknown depth reference")
+    errors = release.check_free_joint(qpos, qvel, depth, target_depth)
+    return {
+        "frame_assumption": "Tracking world matches ENU and tracks base_link",
+        "position_world_m": qpos[:3].tolist(),
+        "rotation_wxyz": qpos[3:].tolist(),
+        "velocity_world_mps": qvel[:3].tolist(),
+        "omega_body_radps": qvel[3:].tolist(),
+        "depth_m": float(depth),
+        "absolute_error": dict(zip(("xy_m", "rotation_rad", "velocity_mps",
+                                    "omega_radps", "depth_m"), errors)),
+    }
+
+
 def record_state(initial, stamp: float, floor: int, attitude_deg) -> list[float]:
     data = initial.data
     rotation = data.xmat[initial.base_id].reshape(3, 3)
@@ -65,6 +131,10 @@ def run(args: argparse.Namespace) -> None:
     from sim.runtime.vehicle_manifest import load_vehicle_manifest, parse_thrusters
 
     manifest_path = getattr(args, "vehicle_manifest", None)
+    tracking_start = getattr(args, "tracking_start", False)
+    if tracking_start and manifest_path:
+        raise ValueError("Tracking start requires BlueROV2 Standard")
+    launch_args, release = release_arguments(real, seed, tracking_start=tracking_start)
     manifest = load_vehicle_manifest(manifest_path) if manifest_path else None
     motor_count = len(parse_thrusters(manifest)[2]) if manifest else 6
     pwm = read_rows(args.pwm)
@@ -97,16 +167,12 @@ def run(args: argparse.Namespace) -> None:
 
         def attitude_deg(rotation, _quaternion):
             return Rotation.from_matrix(rotation).as_euler("xyz", degrees=True)
-    roll, pitch, yaw = (float(seed[name]) for name in ANGLE)
     command = [
         "--vehicle", "custom" if manifest else "bluerov2_standard", "--headless",
         "--pwm-layout", "standard" if manifest else args.pwm_layout,
         "--scene", str(scene), "--profile", args.profile,
         "--initial-bar30-depth-m" if depth_reference == "pressure" else "--initial-depth-m", str(args.depth_m),
-        "--initial-rpy-rad", *map(str, np.deg2rad([roll, -pitch, 90.0 - yaw])),
-        "--hold-initial-depth-until-release",
-        "--release-linear-velocity-body", *map(str, AXES * [seed[name] for name in VELOCITY]),
-        "--release-angular-velocity-body", *map(str, AXES * [seed[name] for name in RATE]),
+        *launch_args,
         "--thruster-voltage-trace", str(args.voltage.resolve()),
     ]
     if manifest_path:
@@ -156,6 +222,8 @@ def run(args: argparse.Namespace) -> None:
             packets.append((start, rows[cursor, 0], cursor))
         if not initial.initial_depth_runtime.release("DFKI measured start"):
             raise RuntimeError("Could not release the initial pose")
+        if release is not None:
+            launch_report = verify_tracking_start(initial, release, depth_reference, args.depth_m)
         with (args.output / "simulation.csv").open("w", newline="") as stream:
             writer = csv.writer(stream)
             writer.writerow(COLUMNS)
@@ -207,6 +275,8 @@ def run(args: argparse.Namespace) -> None:
             voltage_reference="recorded pack voltage proxy",
             model_fingerprint=model_fingerprint, arguments=command, sha256=hashes,
         )
+        if release is not None:
+            result["tracking_start"] = launch_report
         (args.output / "run.json").write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps(result, indent=2), flush=True)
     finally:
@@ -236,6 +306,9 @@ if __name__ == "__main__":
     parser.add_argument("--vehicle-manifest", type=Path)
     parser.add_argument("--thruster-perf-file", type=Path)
     parser.add_argument("--depth-reference", choices=("base_link", "pressure"), default="pressure")
+    parser.add_argument("--tracking-start", action="store_true",
+                        help="Use measured XY and world velocity. Requires tracking axes, origin "
+                             "and timestamps aligned to the scene and a tracked base_link.")
     parser.add_argument("--viewer", action="store_true")
     parser.add_argument("--playback-rate", type=float, default=1.0)
     run(parser.parse_args())

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from math import ulp
+
 from bridge.sitl_replay import SensorReplayFrame
 from bridge.sitl_sensor_replay_hold_policy import _hold_rc_preroll, _hold_until_rc_input
 
@@ -51,6 +53,10 @@ def _replay_time_after_start_policy(
         return 0.0, _hold_until_rc_input(self, frames)
     _mark_first_rc_clock(self, sim_t, clock_t)
     start_clock_t = float(self._sensor_replay_first_rc_clock_t) + float(self._sensor_replay_start_delay_s)
+    # On the tick boundary 0.1 + 0.2 can round one ULP beyond 120/400.
+    if (getattr(self, "_sensor_replay_servo_hz", None) is not None
+            and abs(clock_t - start_clock_t) <= ulp(start_clock_t)):
+        start_clock_t = float(clock_t)
     if float(clock_t) < start_clock_t:
         return 0.0, _hold_rc_preroll(self, frames, clock_t)
     _start_replay_after_preroll(self, sim_t, start_clock_t)

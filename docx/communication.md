@@ -51,6 +51,21 @@ The default endpoint is `tcp/127.0.0.1:7448`. Prefix each key with `uuv/bluerov2
 
 `vehicle.monotonic_s` and manual command expiry use the monotonic clock on the same Ubuntu host. Commands continue to age while physics is paused. The shared simulation clock does not correct hardware clock offsets or drift across a physical FCU, DVL and other computers. Measure those separately.
 
+### Fixed-rate JSON sensor replay
+
+In an isolated replay with a known servo schedule, set the following variables for that process only. Keep the JSON servo input enabled (the default). Supply a valid sensor preview CSV through the existing replay loader. This example assumes a verified 400 Hz controller. Check the actual loop rate independently before using it.
+
+```bash
+export ROS2_UUV_SITL_JSON_TIMING_MODE=lockstep
+export ROS2_UUV_SITL_SENSOR_REPLAY_CLOCK=servo_frame
+export ROS2_UUV_SITL_SENSOR_REPLAY_IMMEDIATE_REPLY=1
+export ROS2_UUV_SITL_SENSOR_REPLAY_SERVO_HZ=400
+```
+
+Each received servo count must advance by one, including across the first RC edge. Repeats, gaps, resets, counter wrap and headers more than 1 Hz from the declared rate stop this strict replay. The transport latches the first failure in `servo_clock_error` and blocks subsequent polls and replies. Restart from a clean session after a discontinuity. An adjacent nominal rate can occur in lockstep. The status retains the received `json_frame_rate_hz` and adds `servo_clock_hz` for the declared rate. Payload timestamps start at zero on the first count. Delayed RC input, pre-roll and time offsets affect the sample selection only. Preview interpolation remains offline and may use two bracketing measurements.
+
+When the rate is unset, the default clock remains `sim_time`. The existing `servo_frame` option still derives time from the header unless a rate is declared. This setting does not tune the controller or change physics stepping.
+
 ## Write paths
 
 ### Ping360

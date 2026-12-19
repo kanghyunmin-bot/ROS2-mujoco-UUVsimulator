@@ -2,8 +2,26 @@
 
 from __future__ import annotations
 
+from .sitl_sensor_replay_servo_clock import check_replay_clock
+
 
 def record_json_servo_frame_state(self, servo_packet) -> None:
+    check_replay_clock(self)
+    fixed_hz = getattr(self, "_sensor_replay_servo_hz", None)
+    if fixed_hz is not None:
+        # A nominal header can differ by one Hz in lockstep. Never silently
+        # rescale the tick history or continue through a transport discontinuity.
+        rate = servo_packet.frame_rate_hz
+        previous = self._sitl_json_latest_frame_count
+        if rate <= 0 or abs(rate - fixed_hz) > 1:
+            self._sensor_replay_servo_error = f"servo header {rate} Hz conflicts with replay clock {fixed_hz} Hz"
+        elif previous is not None and servo_packet.frame_count != previous + 1:
+            self._sensor_replay_servo_error = (
+                f"discontinuous servo replay count {previous} -> {servo_packet.frame_count}"
+            )
+        if self._sensor_replay_servo_error is not None:
+            self._sensor_replay_ready = False
+            check_replay_clock(self)
     if servo_packet.frame_rate_hz <= 0:
         return
     self._sitl_json_latest_frame_rate_hz = int(servo_packet.frame_rate_hz)
