@@ -2,13 +2,13 @@
 
 ## Baseline before documentation automation
 
-[Commit 24708fee09](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/tree/24708fee09e3d81d7f99d5eb29ba68616d51879e) preserves the original paths. Before citing a historical result or figure, verify the exact commit and experimental settings that produced it.
+[Commit 24708fee09](https://github.com/UUV-SIM/mujoco-sim/tree/24708fee09e3d81d7f99d5eb29ba68616d51879e) preserves the original paths. Before citing a historical result or figure, verify the exact commit and experimental settings that produced it.
 
 | Resource | Source and purpose |
 | --- | --- |
-| BlueROV2 Standard | [Vehicle geometry, T200 layout and motor directions](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/blob/24708fee09e3d81d7f99d5eb29ba68616d51879e/docs/contracts/BLUEROV2_MODEL.md) |
-| Real2Sim | [DFKI inputs and replay procedure](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/blob/24708fee09e3d81d7f99d5eb29ba68616d51879e/docs/contracts/REAL2SIM_QUICKSTART.md) |
-| Experiment records | [Original analysis scripts and report locations](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/blob/24708fee09e3d81d7f99d5eb29ba68616d51879e/document/README.md) |
+| BlueROV2 Standard | [Vehicle geometry, T200 layout and motor directions](https://github.com/UUV-SIM/mujoco-sim/blob/24708fee09e3d81d7f99d5eb29ba68616d51879e/docs/contracts/BLUEROV2_MODEL.md) |
+| Real2Sim | [DFKI inputs and replay procedure](https://github.com/UUV-SIM/mujoco-sim/blob/24708fee09e3d81d7f99d5eb29ba68616d51879e/docs/contracts/REAL2SIM_QUICKSTART.md) |
+| Experiment records | [Original analysis scripts and report locations](https://github.com/UUV-SIM/mujoco-sim/blob/24708fee09e3d81d7f99d5eb29ba68616d51879e/document/README.md) |
 
 ## Record an experiment for publication
 

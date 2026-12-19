@@ -102,13 +102,13 @@ Changes to physics equations, coordinate frames and voltage interpolation can le
 
 ### Simulator-only branch
 
-- In C++, use `#include "depth_conversion.hpp"` and `uuv_sim::pose_z_to_positive_down_depth`. The [full version](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/tree/legacy) retains competition code and headers in the `auv_buoy_vision_control` namespace. Argument order, units and sign handling are unchanged.
+- In C++, use `#include "depth_conversion.hpp"` and `uuv_sim::pose_z_to_positive_down_depth`. The [full version](https://github.com/UUV-SIM/mujoco-sim/tree/legacy) retains competition code and headers in the `auv_buoy_vision_control` namespace. Argument order, units and sign handling are unchanged.
 - Import the corresponding `sim.contracts` submodule directly in place of `bridge.sitl_contract`. The full version retains unused GUI readiness indicators, competition contact materials, older SLAM evaluation and input checks, experiment-specific sensor settings and geometry for unmounted sonar. The simulator keeps the Ping360 model and messages.
 - Run `make docs-check BASE=origin/legacy` to compare APIs and `make test` to check thruster and sensor behavior.
 
 ### Standalone BlueROV2 layout
 
-The [original project](https://github.com/kanghyunmin-bot/ROS2-mujoco-UUVsimulator/tree/89000c154978aa106a6b4eccedf40ad01f8aa735) preserves competition control, perception and training, the previous GUI and earlier experiments. Use that commit for historical reproduction.
+The [original project](https://github.com/UUV-SIM/mujoco-sim/tree/89000c154978aa106a6b4eccedf40ad01f8aa735) preserves competition control, perception and training, the previous GUI and earlier experiments. Use that commit for historical reproduction.
 
 | Previous path or behavior | Current equivalent |
 | --- | --- |
