@@ -1,10 +1,27 @@
 # UUV-SIM · BlueROV2 Standard
 
-Run a six-thruster BlueROV2 Standard using Newton 1.9.0 SolverMuJoCo on CPU with MuJoCo 4.1.0. The default scene is an empty 10 × 5 × 5 m pool. Each thruster uses the T200 model. ROS 2 and ArduSub SITL are optional.
+Simulate a six-thruster BlueROV2 Standard in a 10 × 5 × 5 m pool. The default CPU solver is Newton 1.9.0 SolverMuJoCo with MuJoCo 4.1.0. Each thruster uses a T200 model. You can run the vehicle on its own, connect a local ArduSub flight controller, or replay recorded motor commands.
 
-See [Standard setup, release notes and qualification limits](docx/validation/blue-standard-release.md) for the tested configurations.
+## Quick start without SITL
 
-For repository checks, Git hooks, local validation records and selective tests, see the [automation guide](context/project/automation.md). Run `make agent-status` to inspect this checkout.
+On Ubuntu 24.04, install Python 3.12, Make and Python venv. From the repository root, run one second of simulated time without a display, ROS 2 or flight firmware.
+
+```bash
+make setup
+make headless ARGS="--steps 2000"
+```
+
+The default pool uses a 0.5 ms physics step. The DFKI replay scene uses 1 ms. Use `make run` to open the MuJoCo viewer or `make headless` to run until Ctrl+C.
+
+| Task | Where to start |
+| --- | --- |
+| Pilot the six-thruster CAD model | [Local ArduSub and web instruments](#pilot-bluerov2-with-mujoco-viewer-and-web-instruments) |
+| Compare the simulation with recordings | [DFKI replay and Real2Sim](#dfki-replay-and-real2sim) |
+| Bring your own vehicle geometry and bags | [Import and calibration](#import-a-vehicle-and-calibrate-it) |
+| Choose a CPU solver or use CUDA | [Engine selection](#engine-selection) |
+| Connect an application | [MAVSDK](#run-ardusub-sitl-with-mavsdk) or the [ROS 2 bridge](#optional-ros-2-sensor-bridge) |
+
+See the [installation and release notes](docx/validation/blue-standard-release.md) for tested configurations and known limits.
 
 ## Pilot BlueROV2 with MuJoCo Viewer and web instruments
 
@@ -34,6 +51,19 @@ make blue
 
 For browser 3D, install `make viser-setup` before launch. Select **Viser 3D** in the web station or run `make blue ARGS="--viewer viser"` on a remote host. Use `make blue ARGS="--viewer none"` for instruments without a local window. The existing `make viser` shortcut starts the web 3D view with the original CFD profile.
 
+## DFKI replay and Real2Sim
+
+Download the [DFKI recordings](https://zenodo.org/records/17360027) separately. Keep the recordings used for calibration separate from evaluation data. Inspect the available replay options with `.venv/bin/python uuv_mujoco/real2sim/real2sim_auto.py --help`.
+
+- **Vehicle dynamics.** Replay measured motor PWM and voltage to compare the simulated motion with the recorded motion. Use the same initial state, actuator timing and evaluation interval for each solver. See [recorded motion](docx/validation/bluerov2-cad.md#recorded-motion) and the [30-second replay](docx/validation/bluerov2-cad.md#thirty-second-replay-with-a-frozen-fit).
+- **Controller response.** In a live SITL run, the firmware generates motor outputs from pilot commands and simulated sensors. Inspect command timing and PWM alongside motion. The [controller tests](docx/validation/blue-standard-phased.md#controller-process) document the firmware builds and interruption behavior.
+
+For a measured start, check that the tracking point, coordinate frame and clock match your scene. Follow the [DFKI tracking example](docx/validation/bluerov2-cad.md#dfki-tracking-start) and choose how to sample [recorded voltage](docx/validation/bluerov2-cad.md#voltage-sampling-for-recorded-motion). For firmware replay, check the [JSON sensor clock](docx/communication.md#fixed-rate-json-sensor-replay).
+
+The [matched Stonefish comparison](docx/validation/bluerov2-cad.md#matched-standard-six-open-loop-regression) reports errors and the number of runs that reached each horizon. Both models reached 5 seconds on all 12 starts and 30 seconds on six paired starts. Use the [archive checker](docx/validation/bluerov2-cad.md#verify-a-local-archive) to verify a completed study. Its fitted profiles are opt-in.
+
+The [archived evaluation](docx/validation/real2sim-score.md) scores relative depth and body angular rates. Position and linear velocity comparisons require a corresponding motion reference. The [UT27 study](docx/validation/ut27-follow-up.md) reports a shorter-horizon depth improvement on previously analyzed data. That fit remains experimental.
+
 ## Import a vehicle and calibrate it
 
 Select **Calibration** or run `make viser ARGS="--calibration-only"` to work offline. Choose **Create from model and bags** to assemble an input folder and review missing physical data. The [vehicle import guide](docx/vehicle-lab.md) covers ROS 2 bag checks, CPU calibration, optional CUDA screening and saved replays. The [six-motor example](docx/vehicle-lab.md#local-ardusub-and-viser) also supports local ArduSub control with the generated 3D model.
@@ -60,8 +90,10 @@ use `make viser DEVICE=cuda` or `make research DEVICE=cuda ARGS="--check"`.
 The station reports the execution device. CUDA uses Newton/MJWarp with
 resident thrust and hull loads. `GRAPH=0` selects plain kernel launches.
 The default remains CPU. Viser waits for a measured CUDA clock ratio of at least 0.8 before starting a maneuver. See [the timing and deadline results](docx/vehicle-lab.md#live-gpu-timing).
-See the [UT27 follow-up measurements](docx/validation/ut27-follow-up.md)
-for the depth refit, repeated closed-loop timing and remaining limits.
+The [balanced CPU schedule](docx/validation/blue-standard-phased.md#balanced-cpu-calendar)
+is opt-in. The timing study reports both computation time and late finishes
+against the original clock. An average of 2,000 steps per second can still
+include late steps.
 Direct CUDA lost the flight-controller connection in the three
 [original trials](docx/validation/ut27-gpu.md) and the follow-up attempt
 on the test host. For independent vehicle simulation,
@@ -77,22 +109,12 @@ Review the [runtime and sensor residuals](docx/architecture.md#newton-and-sensor
 
 ## Branches and documentation
 
-Simulator development takes place on `feature/simulator-only`. The `main` branch preserves the previous release baseline. The `legacy` branch contains competition code and the original runtime environment. Use the [complete historical checkout](https://github.com/UUV-SIM/mujoco-sim/tree/89000c154978aa106a6b4eccedf40ad01f8aa735) to reproduce earlier experiments.
+Use [main](https://github.com/UUV-SIM/mujoco-sim/tree/main) for the simulator and [feature/simulator-only](https://github.com/UUV-SIM/mujoco-sim/tree/feature/simulator-only) for ongoing development. The [legacy branch](https://github.com/UUV-SIM/mujoco-sim/tree/legacy) preserves competition code and the original runtime environment. For reproducibility, use the [historical checkout](https://github.com/UUV-SIM/mujoco-sim/tree/89000c154978aa106a6b4eccedf40ad01f8aa735) or the [previous main snapshot](https://github.com/UUV-SIM/mujoco-sim/tree/24708fee09e3d81d7f99d5eb29ba68616d51879e).
 
 The [developer guide](docx/index.md) includes API references generated from registered Python docstrings and C++ Doxygen comments. Run `make docs-setup`, then `make docs-check BASE=origin/main`. GitHub Actions attaches the HTML site to each [Developer docs run](https://github.com/UUV-SIM/mujoco-sim/actions?query=workflow%3A%22Developer+docs%22+branch%3Afeature%2Fsimulator-only).
 Write user-facing text, documentation and code comments in English. See the [contribution guidelines](AGENTS.md).
 
-## Quick start without SITL
-
-Run these commands from the repository root on Ubuntu 24.04 with Python 3.12, Make and Python venv installed.
-
-```bash
-make setup
-make headless ARGS="--steps 2000"
-make test
-```
-
-Use `make run` in a graphical session to open the MuJoCo viewer. With no step limit, `make headless` runs until Ctrl+C. The integration step is 0.5 ms for the default pool and 1 ms for the DFKI replay scene. Throughput depends on the runtime environment.
+Run `make test` for regression tests. The [automation guide](context/project/automation.md) covers Git hooks and selective checks. Use `make agent-status` to inspect this checkout.
 
 ## Repository layout
 
@@ -149,5 +171,5 @@ For external ArduSub SITL, use the VECTORED frame and JSON interface. `make head
 ## Validation scope
 
 - The default vehicle defines IMU and Bar30 locations. Physical mounting and measurement accuracy still require independent validation for DVL and Ping360.
-- Run `.venv/bin/python uuv_mujoco/real2sim/real2sim_auto.py --help` for replay instructions. Supply the [original DFKI recordings](https://zenodo.org/records/17360027) separately and keep fitting and evaluation data distinct.
+- Compare [matched replays and motion references](docx/validation/bluerov2-cad.md#matched-replay-and-motion-reference) before drawing conclusions about physical accuracy.
 - See the [migration guide](docx/migration.md) for competition missions, YOLO, HAN, VLA and RL training, and the original GUI.

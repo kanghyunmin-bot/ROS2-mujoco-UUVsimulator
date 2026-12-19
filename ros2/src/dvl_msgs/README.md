@@ -1,4 +1,4 @@
-# dvl_msgs 
+# dvl_msgs
 ROS2 custom message structure for use in the Water Linked DVL-A50 Sensor.
 ## Messages (.msg)
 - [DVL](msg/DVL.msg): Holds speed, altitude and diagnostic information.
@@ -7,4 +7,3 @@ ROS2 custom message structure for use in the Water Linked DVL-A50 Sensor.
 - [ConfigCommand](msg/ConfigCommand.msg): Command structure used to configurate the sensor.
 - [ConfigStatus](msg/ConfigStatus.msg): Shows the current status of the sensor parameters.
 - [CommandResponse](msg/CommandResponse.msg): Response after using [ConfigCommand](msg/ConfigCommand.msg).
-
